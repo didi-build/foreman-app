@@ -19,6 +19,7 @@ design/<area>/<feature>/
 
 ## Features
 
-| Area    | Feature        | Spec                                                             |
-| ------- | -------------- | ---------------------------------------------------------------- |
-| gallery | Example button | [gallery/example-button/spec.md](gallery/example-button/spec.md) |
+| Area    | Feature              | Spec                                                             |
+| ------- | -------------------- | ---------------------------------------------------------------- |
+| gallery | Chat and planning v1 | [gallery/chat/spec.md](gallery/chat/spec.md)                     |
+| gallery | Example button       | [gallery/example-button/spec.md](gallery/example-button/spec.md) |
