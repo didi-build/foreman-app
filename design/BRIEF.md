@@ -36,10 +36,23 @@ Avoid:
 
 ## 4. Visual system
 
-- Colours: Open. A small named set with one accent. The first design item's options each propose
-  one, and Didi's pick becomes Locked here.
-- Typefaces: Open, proposed the same way. One or two, system fonts or font files copied into the
-  repository. Locked: no web fonts.
+- Colours: Locked, from Didi's pick on the chat's design item (the plain-notes option,
+  2026-12-07). A small named set with one accent, green:
+
+  | Name        | Light   | Dark    | Used for                                   |
+  | ----------- | ------- | ------- | ------------------------------------------ |
+  | surface     | #FAFAF7 | #16171A | the page background                        |
+  | surface-2   | #FFFFFF | #1F2125 | cards, such as the plan card and questions |
+  | surface-3   | #E1EAE3 | #1A221D | Didi's draft bubble: the green, muted      |
+  | text        | #18181B | #ECECEE | body text and headings                     |
+  | text-muted  | #6B6B70 | #9A9AA0 | secondary text and timestamps              |
+  | accent      | #2F6B4F | #7FBF9C | the one accent: the recommended choice     |
+  | accent-soft | #E6F1EA | #1D2A23 | Didi's message bubble                      |
+  | border      | #E6E4DD | #2C2E33 | hairlines and card edges                   |
+
+- Typefaces: Locked, from the same pick: the phone's system font stack for everything
+  (`system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`), body text at 16 pixels with a line
+  height of 1.5. The type scale above and below body text is Open. Locked: no web fonts.
 - Spacing: Open. One scale, on a base of 4 or 8 pixels.
 - Corner radius and shadows: Open. Keep them quiet.
 - Light and dark: Locked. Both, following the phone's setting. Every option shows both.
@@ -78,6 +91,15 @@ motion is always respected.
     marked, and "Answer in my own words".
   - The plan card is pinned at the top and fills in as Didi answers (title, plan, product
     direction, whether it needs Didi). A tap opens it full screen, and each part can be edited.
+    In the card, Plan and Direction put the label on its own line above the value; Needs Didi
+    stays on one line.
+  - The Council's ordinary messages sit flat on the page, with no card, no bubble and no
+    "Council" label. Only the structured parts have cards: the plan card, question cards and
+    Didi's own messages, which are green bubbles labelled "Didi".
+  - A choice's "recommended" label sits inside the choice's box, along its top edge above the
+    choice text, so the text keeps the full width.
+  - A reply Didi has not sent yet is Didi's bubble in a muted draft state (the green greyed out,
+    the text muted), with "Draft, waiting to send" in small text directly below it.
   - "Looked at" tags show what the Council read.
   - After submitting, one line per milestone, and a line when something is stuck or needs Didi.
   - A marker shows where an old part of a long chat was summarized.
