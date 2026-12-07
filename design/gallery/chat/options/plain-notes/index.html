@@ -1,0 +1,508 @@
+<!--
+  Option A — plain notes.
+
+  For: Didi, who runs Foreman and shapes plans with the Council on a phone.
+  One job: read one current question with its choices, see the plan card pinned
+  at the top, and follow the recent chat and the running cost.
+  Surface: a chat the Council drives, written like notes on a phone.
+
+  Plan:
+  Colours (light, then dark):
+    surface         #FAFAF7  / #16171A  the page background, a warm off-white
+    surface-2       #FFFFFF  / #1F2125  message bubbles, the plan card
+    text            #18181B  / #ECECEE  body text, headings
+    text-muted      #6B6B70  / #9A9AA0  secondary text, timestamps, plan body
+    accent          #2F6B4F  / #7FBF9C  one strong accent: the recommended choice
+                                       and the recommended milestone tick
+    border          #E6E4DD  / #2C2E33  hairlines between notes, plan card edge
+  Typefaces:
+    system-ui stack for everything (a phone system app, plain and familiar)
+    one scale, body 16px line height 1.5, headings 22px / 18px at 1.2 to 1.3
+  Layout:
+    375px wide, one column. A header with the project picker on the left and the
+    running cost on the right. A pinned compact plan card under the header.
+    The chat scrolls underneath: message bubbles, a question card with stacked
+    choice buttons, a summary marker, then more bubbles with milestone and
+    stuck lines.
+  Idea: the chat feels like one long note Didi wrote down while the Council
+  spoke. Plain rectangles, hairlines, no gradients and no glass.
+
+  Each component below is wrapped in an element with data-component="<name>",
+  so the screenshot step records it. Components in this option, in the order
+  they appear: running-cost, project-picker, plan-card, message-bubble,
+  question, summary-marker, milestone-line, stuck-line, looked-at-tags.
+-->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chat option A — plain notes</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --surface: #fafaf7;
+        --surface-2: #ffffff;
+        --text: #18181b;
+        --text-muted: #6b6b70;
+        --accent: #2f6b4f;
+        --accent-soft: #e6f1ea;
+        --border: #e6e4dd;
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        line-height: 1.5;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --surface: #16171a;
+          --surface-2: #1f2125;
+          --text: #ececee;
+          --text-muted: #9a9aa0;
+          --accent: #7fbf9c;
+          --accent-soft: #1d2a23;
+          --border: #2c2e33;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--surface);
+        color: var(--text);
+        font-size: 16px;
+      }
+      .page {
+        max-width: 375px;
+        margin: 0 auto;
+        padding: 12px 16px 96px;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 4px 0 12px;
+        border-bottom: 1px solid var(--border);
+      }
+      .topbar h1 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+      }
+      .bubble {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 12px 14px;
+        margin: 12px 0;
+      }
+      .bubble--council {
+        border-top-left-radius: 4px;
+      }
+      .bubble--didi {
+        background: var(--accent-soft);
+        border-color: transparent;
+        border-top-right-radius: 4px;
+      }
+      .bubble p {
+        margin: 0 0 8px;
+      }
+      .bubble p:last-child {
+        margin-bottom: 0;
+      }
+      .bubble .who {
+        display: block;
+        font-size: 12px;
+        color: var(--text-muted);
+        margin-bottom: 6px;
+      }
+      .bubble--didi .who {
+        color: var(--accent);
+      }
+      .planner-card {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 14px;
+        margin: 12px 0;
+      }
+      .planner-card .planner-card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 8px;
+      }
+      .planner-card h2 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .planner-card .planner-card-label {
+        font-size: 11px;
+        text-transform: none;
+        color: var(--text-muted);
+        letter-spacing: 0.04em;
+      }
+      .planner-card dl {
+        margin: 0;
+        display: grid;
+        grid-template-columns: 88px 1fr;
+        row-gap: 6px;
+        column-gap: 8px;
+        font-size: 14px;
+      }
+      .planner-card dt {
+        color: var(--text-muted);
+      }
+      .planner-card dd {
+        margin: 0;
+      }
+      .planner-card .planner-card-open {
+        display: inline-block;
+        margin-top: 10px;
+        font-size: 13px;
+        color: var(--accent);
+        text-decoration: none;
+      }
+      .planner-card .planner-card-open::after {
+        content: " ›";
+      }
+      .planner-card .kept {
+        background: var(--accent-soft);
+        color: var(--accent);
+        border-radius: 4px;
+        padding: 1px 4px;
+        font-size: 12px;
+      }
+      .question-card {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 14px;
+        margin: 12px 0;
+      }
+      .question-card h3 {
+        margin: 0 0 4px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-muted);
+      }
+      .question-card .question-card-prompt {
+        margin: 0 0 12px;
+        font-size: 16px;
+      }
+      .question-card ol {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .question-card li button {
+        width: 100%;
+        text-align: left;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 14px;
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .question-card li button.is-recommended {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+      .question-card li button .marker {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        border: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+      .question-card li button.is-recommended .marker {
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+      .question-card li button .label {
+        flex: 1;
+      }
+      .question-card li button .rec {
+        font-size: 12px;
+        color: var(--accent);
+        margin-left: 4px;
+      }
+      .question-card .answer-own {
+        display: block;
+        margin-top: 12px;
+        font-size: 13px;
+        color: var(--accent);
+        text-decoration: none;
+      }
+      .question-card .answer-own::before {
+        content: "› ";
+      }
+      .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 8px 0 0;
+      }
+      .tags .tag {
+        font-size: 12px;
+        color: var(--text-muted);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 2px 8px;
+        background: var(--surface);
+      }
+      .tags .label {
+        font-size: 12px;
+        color: var(--text-muted);
+        margin-right: 4px;
+      }
+      .milestone,
+      .stuck {
+        display: flex;
+        gap: 10px;
+        padding: 10px 0;
+        font-size: 14px;
+      }
+      .milestone::before {
+        content: "✓";
+        color: var(--accent);
+        flex-shrink: 0;
+      }
+      .stuck::before {
+        content: "·";
+        color: var(--text-muted);
+        flex-shrink: 0;
+        font-size: 18px;
+        line-height: 1;
+      }
+      .milestone .when,
+      .stuck .when {
+        margin-left: auto;
+        color: var(--text-muted);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      .stuck a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+      .summary-marker {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 16px 0;
+        color: var(--text-muted);
+        font-size: 12px;
+      }
+      .summary-marker::before,
+      .summary-marker::after {
+        content: "";
+        flex: 1;
+        border-top: 1px solid var(--border);
+      }
+      .cost {
+        font-size: 12px;
+        color: var(--text-muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .picker {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        color: var(--text);
+        text-decoration: none;
+      }
+      .picker .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      .picker::after {
+        content: "▾";
+        font-size: 10px;
+        color: var(--text-muted);
+      }
+      .draft {
+        background: var(--surface-2);
+        border: 1px dashed var(--border);
+        border-radius: 14px;
+        padding: 12px 14px;
+        margin: 12px 0;
+        font-size: 14px;
+        color: var(--text-muted);
+      }
+      .draft strong {
+        display: block;
+        font-size: 12px;
+        color: var(--text);
+        margin-bottom: 4px;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page" aria-label="Chat">
+      <header class="topbar">
+        <a
+          class="picker"
+          href="#"
+          data-component="project-picker"
+          data-variant="compact"
+        >
+          <span class="dot" aria-hidden="true"></span>
+          launchpad
+        </a>
+        <span class="cost" data-component="running-cost" data-variant="line">
+          $0.42 this chat
+        </span>
+      </header>
+
+      <section
+        class="planner-card"
+        aria-label="Plan"
+        data-component="plan-card"
+        data-variant="compact"
+      >
+        <div class="planner-card-head">
+          <h2>Ship the chat on the phone</h2>
+          <span class="planner-card-label">Draft plan</span>
+        </div>
+        <dl>
+          <dt>Plan</dt>
+          <dd>Council shapes the plan with Didi, one question at a time.</dd>
+          <dt>Direction</dt>
+          <dd>
+            <span class="kept">Didi kept</span>
+            Mobile first. One column at 375px.
+          </dd>
+          <dt>Needs Didi</dt>
+          <dd>No</dd>
+        </dl>
+        <a class="planner-card-open" href="#">Open plan</a>
+      </section>
+
+      <article class="bubble bubble--council" data-component="message-bubble" data-variant="council">
+        <span class="who">Council</span>
+        <p>
+          The form-trial onboarding is the bigger lift because it owns the
+          submission flow. Let us start there.
+        </p>
+        <p>
+          The chat should pick up where the last run left off, not start fresh
+          every time.
+        </p>
+      </article>
+
+      <article class="bubble bubble--didi" data-component="message-bubble" data-variant="didi">
+        <span class="who">Didi</span>
+        <p>Yes. The submission must never double.</p>
+      </article>
+
+      <article class="bubble bubble--council" data-component="message-bubble" data-variant="council">
+        <span class="who">Council</span>
+        <p>Which project should this chat be for?</p>
+        <p class="tags">
+          <span class="label">Looked at</span>
+          <span class="tag" data-component="looked-at-tags" data-variant="tag">launchpad/forms.py</span>
+          <span class="tag" data-component="looked-at-tags" data-variant="tag">launchpad/queue.py</span>
+          <span class="tag" data-component="looked-at-tags" data-variant="tag">launchpad/runs.json</span>
+        </p>
+      </article>
+
+      <section
+        class="question-card"
+        aria-label="Question"
+        data-component="question"
+        data-variant="with-recommendation"
+      >
+        <h3>Question 3 of 5</h3>
+        <p class="question-card-prompt">
+          Should the chat pin the plan card at the top of every screen?
+        </p>
+        <ol>
+          <li>
+            <button type="button" class="is-recommended">
+              <span class="marker" aria-hidden="true"></span>
+              <span class="label">Yes, pinned at the top</span>
+              <span class="rec">recommended</span>
+            </button>
+          </li>
+          <li>
+            <button type="button">
+              <span class="marker" aria-hidden="true"></span>
+              <span class="label">Yes, but collapsible</span>
+            </button>
+          </li>
+          <li>
+            <button type="button">
+              <span class="marker" aria-hidden="true"></span>
+              <span class="label">No, only on the first screen</span>
+            </button>
+          </li>
+        </ol>
+        <a class="answer-own" href="#">Answer in my own words</a>
+      </section>
+
+      <div class="summary-marker" data-component="summary-marker" data-variant="line">
+        Summarized 12 earlier messages
+      </div>
+
+      <article class="bubble bubble--council" data-component="message-bubble" data-variant="council">
+        <span class="who">Council</span>
+        <p>Plan submitted. The first item is up next.</p>
+      </article>
+
+      <ul style="list-style: none; padding: 0; margin: 0">
+        <li
+          class="milestone"
+          data-component="milestone-line"
+          data-variant="completed"
+        >
+          <span>Submit plan to Foreman</span>
+          <span class="when">2 min ago</span>
+        </li>
+        <li
+          class="milestone"
+          data-component="milestone-line"
+          data-variant="running"
+        >
+          <span>Pull request opened</span>
+          <span class="when">just now</span>
+        </li>
+        <li
+          class="stuck"
+          data-component="stuck-line"
+          data-variant="needs-didi"
+        >
+          <span>
+            <a href="#">Review the changelog edits</a>
+          </span>
+          <span class="when">needs Didi</span>
+        </li>
+      </ul>
+
+      <div class="draft" aria-label="Draft, waiting to send">
+        <strong>Draft, waiting to send</strong>
+        "Yes, but only on screens that show the plan."
+      </div>
+    </main>
+  </body>
+</html>
