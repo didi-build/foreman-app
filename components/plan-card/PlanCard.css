@@ -1,0 +1,132 @@
+.plan-card {
+  --plan-surface-2: var(--surface-2, #ffffff);
+  --plan-text: var(--text, #18181b);
+  --plan-text-muted: var(--text-muted, #6b6b70);
+  --plan-accent: var(--accent, #2f6b4f);
+  --plan-accent-soft: var(--accent-soft, #e6f1ea);
+  --plan-border: var(--border, #e6e4dd);
+  font-family: inherit;
+  background: var(--plan-surface-2);
+  border: 1px solid var(--plan-border);
+  border-radius: 14px;
+  padding: 14px;
+  margin: 12px 0;
+}
+
+.plan-card--full {
+  margin: 0;
+  border-radius: 0;
+  border-left: 0;
+  border-right: 0;
+  min-height: 100%;
+}
+
+.plan-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.plan-card__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--plan-text);
+}
+
+.plan-card--full .plan-card__title {
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.plan-card__state {
+  font-size: 11px;
+  color: var(--plan-text-muted);
+  letter-spacing: 0.04em;
+}
+
+.plan-card__rows {
+  margin: 0;
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.plan-card__row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.plan-card__row--inline {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.plan-card__term {
+  color: var(--plan-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  margin: 0;
+}
+
+.plan-card__definition {
+  margin: 0;
+  color: var(--plan-text);
+}
+
+.plan-card__kept {
+  background: var(--plan-accent-soft);
+  color: var(--plan-accent);
+  border-radius: 4px;
+  padding: 1px 4px;
+  font-size: 12px;
+  margin-right: 4px;
+}
+
+.plan-card__open {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--plan-accent);
+  text-decoration: none;
+  min-height: 44px;
+  line-height: 44px;
+}
+
+.plan-card__open::after {
+  content: " ›";
+}
+
+.plan-card__submit {
+  display: inline-block;
+  margin-top: 16px;
+  background: var(--plan-accent);
+  color: var(--plan-accent-soft);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 12px 18px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.plan-card__submit:focus-visible {
+  outline: 2px solid var(--plan-accent);
+  outline-offset: 2px;
+}
+
+.plan-card__submit:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.plan-card--loading .plan-card__submit {
+  position: relative;
+}
