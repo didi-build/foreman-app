@@ -36,12 +36,23 @@ Avoid:
 
 ## 4. Visual system
 
-- Colours: Open. A small named set with one accent. The first design item's options each propose
-  one, and Didi's pick becomes Locked here.
-- Typefaces: Open, proposed the same way. One or two, system fonts or font files copied into the
-  repository. Locked: no web fonts.
-- Spacing: Open. One scale, on a base of 4 or 8 pixels.
-- Corner radius and shadows: Open. Keep them quiet.
+- Colours: Locked (plain-notes option, 2026-12-07). Eight tokens, one accent:
+  `--surface` `#FAFAF7` / `#16171A` (page background, a warm off-white),
+  `--surface-2` `#FFFFFF` / `#1F2125` (cards, bubbles),
+  `--surface-3` `#E1EAE3` / `#1A221D` (draft Didi bubble, green but muted),
+  `--text` `#18181B` / `#ECECEE` (body text and headings),
+  `--text-muted` `#6B6B70` / `#9A9AA0` (timestamps, plan body, secondary text),
+  `--accent` `#2F6B4F` / `#7FBF9C` (recommended choice, milestone tick, "Didi" label),
+  `--accent-soft` `#E6F1EA` / `#1D2A23` (Didi bubble background, recommended choice background, kept chip),
+  `--border` `#E6E4DD` / `#2C2E33` (hairlines between notes, plan card edge, summary rule).
+- Typefaces: Locked (plain-notes option, 2026-12-07). One type stack for everything:
+  `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`. Body 16 px line height 1.5; headings
+  22 px and 18 px at line height 1.2 to 1.3.
+- Spacing: Locked (plain-notes option, 2026-12-07). One scale on a 4 px base, with 2 px half-steps
+  where smaller increments are needed: 2, 4, 6, 8, 10, 12, 14, 16 px.
+- Corner radius and shadows: Locked (plain-notes option, 2026-12-07). No shadows, only hairlines
+  and one accent border. Cards and bubbles 14 px, choice buttons 10 px, kept chip 4 px, tag pills
+  fully rounded (999 px).
 - Light and dark: Locked. Both, following the phone's setting. Every option shows both.
 
 ## 5. Layout and platform
@@ -83,6 +94,18 @@ motion is always respected.
   - A marker shows where an old part of a long chat was summarized.
   - Each chat shows its running cost.
   - The Council's notes are labelled "Council's notes, not approved by Didi".
+- Patterns settled by the plain-notes option (2026-12-07):
+  - Ordinary Council messages are flat on the page: no card, no bubble, no "Council" label. Only
+    the question card, the plan card and Didi's own bubble carry chrome.
+  - The plan card's Plan and Direction rows stack the label on its own line above the value, so
+    the two columns don't feel tight. The Needs Didi row stays on one line.
+  - Hand-edited parts of the plan that Didi kept are marked with a small "Didi kept" chip in the
+    accent colour.
+  - A question's recommended choice shows its "Recommended" label inside the choice's box, along
+    the top edge above the choice text, so the choice text gets the full width.
+  - Didi's unsent reply renders as a draft of the Didi bubble: same "Didi" label and green, but
+    muted (greyed-out green background and muted text), with a small "Draft, waiting to send"
+    line directly below the bubble and attached to it.
 - Network states are part of the design: offline, a submission waiting to send, and the chat
   catching up.
 
