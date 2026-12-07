@@ -30,8 +30,14 @@ export function MessageBubble({
 
   if (variant === "didi-draft") {
     return (
-      <div className="message-bubble__draft-wrap" data-component="message-bubble" data-variant={variant}>
-        <article className="message-bubble message-bubble--didi-draft">{content}</article>
+      <div
+        className="message-bubble__draft-wrap"
+        data-component="message-bubble"
+        data-variant={variant}
+      >
+        <article className="message-bubble message-bubble--didi-draft">
+          {content}
+        </article>
         <small className="message-bubble__draft-marker">{draftMarkerText}</small>
       </div>
     );
@@ -43,7 +49,11 @@ export function MessageBubble({
       : "message-bubble message-bubble--didi";
 
   return (
-    <article className={className} data-component="message-bubble" data-variant={variant}>
+    <article
+      className={className}
+      data-component="message-bubble"
+      data-variant={variant}
+    >
       {content}
     </article>
   );
