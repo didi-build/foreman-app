@@ -1,0 +1,13 @@
+.running-cost {
+  --running-text-muted: var(--text-muted, #6b6b70);
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--running-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.running-cost--loading,
+.running-cost--error,
+.running-cost--offline {
+  font-style: normal;
+}

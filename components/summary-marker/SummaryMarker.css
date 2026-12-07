@@ -1,0 +1,22 @@
+.summary-marker {
+  --summary-text-muted: var(--text-muted, #6b6b70);
+  --summary-border: var(--border, #e6e4dd);
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0;
+  color: var(--summary-text-muted);
+  font-size: 12px;
+}
+
+.summary-marker::before,
+.summary-marker::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--summary-border);
+}
+
+.summary-marker__label {
+  white-space: nowrap;
+}

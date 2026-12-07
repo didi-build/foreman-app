@@ -1,0 +1,54 @@
+.stuck-line {
+  --stuck-text: var(--text, #18181b);
+  --stuck-text-muted: var(--text-muted, #6b6b70);
+  --stuck-accent: var(--accent, #2f6b4f);
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  font-size: 14px;
+  list-style: none;
+}
+
+.stuck-line__dot {
+  color: var(--stuck-text-muted);
+  flex-shrink: 0;
+  width: 18px;
+  text-align: center;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.stuck-line__link {
+  color: var(--stuck-accent);
+  text-decoration: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.stuck-line__link:focus-visible {
+  outline: 2px solid var(--stuck-accent);
+  outline-offset: 2px;
+}
+
+.stuck-line__label--offline {
+  color: var(--stuck-text-muted);
+}
+
+.stuck-line__when {
+  margin-left: auto;
+  color: var(--stuck-text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.stuck-line--disabled .stuck-line__link {
+  opacity: 0.6;
+}
+
+.stuck-line--offline .stuck-line__link {
+  pointer-events: none;
+  opacity: 0.6;
+}

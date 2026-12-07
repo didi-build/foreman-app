@@ -1,0 +1,51 @@
+.project-picker {
+  --picker-text: var(--text, #18181b);
+  --picker-text-muted: var(--text-muted, #6b6b70);
+  --picker-accent: var(--accent, #2f6b4f);
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--picker-text);
+  text-decoration: none;
+  min-height: 44px;
+}
+
+.project-picker:focus-visible {
+  outline: 2px solid var(--picker-accent);
+  outline-offset: 2px;
+}
+
+.project-picker__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--picker-accent);
+  flex-shrink: 0;
+}
+
+.project-picker__name {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-picker__chevron {
+  font-size: 10px;
+  color: var(--picker-text-muted);
+}
+
+.project-picker--loading {
+  color: var(--picker-text-muted);
+}
+
+.project-picker--offline {
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+.project-picker--offline .project-picker__chevron {
+  opacity: 0.5;
+}

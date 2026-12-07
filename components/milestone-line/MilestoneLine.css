@@ -1,0 +1,53 @@
+.milestone-line {
+  --milestone-text: var(--text, #18181b);
+  --milestone-text-muted: var(--text-muted, #6b6b70);
+  --milestone-accent: var(--accent, #2f6b4f);
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  font-size: 14px;
+  list-style: none;
+}
+
+.milestone-line__tick {
+  color: var(--milestone-accent);
+  flex-shrink: 0;
+  width: 18px;
+  text-align: center;
+}
+
+.milestone-line__label {
+  flex: 1;
+  color: var(--milestone-text);
+}
+
+.milestone-line__when {
+  margin-left: auto;
+  color: var(--milestone-text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.milestone-line--running .milestone-line__tick,
+.milestone-line--running .milestone-line__label {
+  color: var(--milestone-text-muted);
+}
+
+.milestone-line--running .milestone-line__tick {
+  opacity: 0.6;
+}
+
+.milestone-line--disabled {
+  opacity: 0.6;
+}
+
+.milestone-line--offline .milestone-line__tick {
+  color: var(--milestone-text-muted);
+}
+
+.milestone-line__offline-note {
+  color: var(--milestone-text-muted);
+  font-size: 12px;
+}
