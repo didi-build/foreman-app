@@ -16,6 +16,7 @@ export type PlanCardProps = {
   loading?: boolean;
   onOpen?: () => void;
   onSubmit?: () => void;
+  onEdit?: () => void;
 };
 
 function renderParts(text: string, keptParts: string[]): ReactNode {
@@ -54,6 +55,7 @@ export function PlanCard({
   loading = false,
   onOpen,
   onSubmit,
+  onEdit,
 }: PlanCardProps) {
   const stateLabel = state === "submitted" ? "Submitted" : "Draft plan";
   const classes = ["plan-card"];
@@ -97,15 +99,27 @@ export function PlanCard({
           Open plan
         </a>
       ) : (
-        <button
-          type="button"
-          className="plan-card__submit"
-          onClick={() => onSubmit?.()}
-          disabled={loading}
-          aria-label="Submit plan"
-        >
-          Submit plan
-        </button>
+        <div className="plan-card__actions">
+          <a
+            className="plan-card__edit"
+            href="#"
+            onClick={(event) => {
+              event.preventDefault();
+              onEdit?.();
+            }}
+          >
+            Edit
+          </a>
+          <button
+            type="button"
+            className="plan-card__submit"
+            onClick={() => onSubmit?.()}
+            disabled={loading}
+            aria-label="Submit plan"
+          >
+            Submit plan
+          </button>
+        </div>
       )}
     </section>
   );

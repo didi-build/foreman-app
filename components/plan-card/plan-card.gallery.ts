@@ -69,5 +69,16 @@ export const planCardGallery: GalleryEntry = {
         state: "draft",
       },
     },
+    {
+      name: "edit",
+      props: {
+        variant: "full",
+        title: "Ship the chat on the phone",
+        plan: "Council shapes the plan with Didi, one question at a time.",
+        direction: "Mobile first. One column at 375px.",
+        needsDidi: false,
+        state: "draft",
+      },
+    },
   ],
 };

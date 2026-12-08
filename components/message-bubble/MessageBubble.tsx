@@ -16,6 +16,7 @@ export function MessageBubble({
   draftMarkerText = "Draft, waiting to send",
   children,
 }: MessageBubbleProps) {
+  const hasParagraphs = paragraphs.length > 0;
   const content = (
     <>
       {variant !== "council" ? <span className="message-bubble__who">Didi</span> : null}
@@ -29,6 +30,20 @@ export function MessageBubble({
   );
 
   if (variant === "didi-draft") {
+    if (!hasParagraphs && draftMarkerText === "") {
+      return null;
+    }
+    if (!hasParagraphs) {
+      return (
+        <div
+          className="message-bubble__draft-wrap"
+          data-component="message-bubble"
+          data-variant={variant}
+        >
+          <small className="message-bubble__draft-marker">{draftMarkerText}</small>
+        </div>
+      );
+    }
     return (
       <div
         className="message-bubble__draft-wrap"
@@ -41,6 +56,10 @@ export function MessageBubble({
         <small className="message-bubble__draft-marker">{draftMarkerText}</small>
       </div>
     );
+  }
+
+  if (!hasParagraphs) {
+    return null;
   }
 
   const className =
