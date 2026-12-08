@@ -10,8 +10,8 @@ function QuestionGalleryPreview(props: QuestionProps) {
         role="note"
         aria-label="Empty state warning"
       >
-        <strong>Warning:</strong> 0 choices is not a valid state. A Question always
-        has 2 to 4 choices.
+        <strong>Warning:</strong> 0 choices is not a valid state. A Question always has
+        2 to 4 choices.
       </div>
     );
   }
@@ -141,4 +141,3 @@ export const questionGallery: GalleryEntry = {
     },
   ],
 };
-
