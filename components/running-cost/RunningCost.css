@@ -1,0 +1,10 @@
+.running-cost {
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.running-cost--placeholder {
+  color: var(--text-muted);
+  font-style: italic;
+}
