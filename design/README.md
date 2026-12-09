@@ -2,6 +2,8 @@
 
 This folder holds design specs for Launchpad-derived repos. Specs are organized by area and feature, not by ticket.
 
+**Note:** Design/ HTML pages are served directly by Foreman for screenshots and do not appear under the gallery preview route.
+
 ## Layout
 
 ```
