@@ -42,7 +42,7 @@ describe("RunningCost", () => {
   it("renders default value when cost is undefined and no states are active", () => {
     const { container } = render(<RunningCost />);
     expect(container.textContent).toBe("$0.00");
-    expect(container.querySelector(".running-cost--placeholder")).toBeTruthy();
+    expect(container.querySelector(".running-cost--placeholder")).toBeNull();
   });
 
   it("prioritizes loading state over others", () => {

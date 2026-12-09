@@ -50,5 +50,5 @@ export function RunningCost({
   }
 
   // Fallback for undefined cost with no states
-  return <div className="running-cost running-cost--placeholder">$0.00</div>;
+  return <div className="running-cost">$0.00</div>;
 }
