@@ -1,25 +1,27 @@
-# Design specs
+# Design
 
-This folder holds design specs for Launchpad-derived repos. Specs are organized by area and feature, not by ticket.
-
-**Note:** Design/ HTML pages are served directly by Foreman for screenshots and do not appear under the gallery preview route.
+This folder is designer-only (see [Who edits what](../docs/component-gallery.md#who-edits-what)). It holds the design brief, the two options of a design item in progress, and older features' specs. The flow is in [docs/design-workflow.md](../docs/design-workflow.md).
 
 ## Layout
 
 ```
-design/<area>/<feature>/
-  spec.md      purpose, variants, copy, and decisions
+design/
+  BRIEF.md                          the design brief, when the project has one
+  <area>/<feature>/options/<name>/  one option of a design item in progress
+    components/                     the option's new or changed components
+    screens/<screen>.screen.tsx     the option's screens
+  <area>/<feature>/spec.md          an older feature's spec
 ```
 
-- To change a feature later, edit its existing `spec.md` in place. Git history is the record; do not add per-ticket copies.
+- Option folders exist only while a design item is in progress. After Diadem's pick, Foreman removes the options not picked, the Designer moves the picked one into `components/` and `screens/`, and no option folder remains at the merge (Foreman's ADR 0120).
+- A new design item writes no spec. An older feature's `spec.md` stays as its history; git history is the record, so do not add copies.
 - No ticket numbers in folder or file names.
-- Spec PRs touch only files under `design/`. See [docs/component-gallery.md](../docs/component-gallery.md) for who may edit specs versus gallery components.
 
 ## The design brief
 
-[BRIEF.md](BRIEF.md) in this folder tells the Designer who the app is for, how it should feel and which visual choices are fixed. The Designer reads it first on every design item. A choice marked Open is the Designer's to propose; once Didi picks an option, it is written there as Locked.
+[BRIEF.md](BRIEF.md) in this folder tells the Designer who the app is for, how it should feel and which visual choices are fixed. The Designer reads it first on every design item. A choice marked Open is the Designer's to propose; once Diadem picks an option, it is written there as Locked.
 
-## Features
+## Older features' specs
 
 | Area    | Feature        | Spec                                                             |
 | ------- | -------------- | ---------------------------------------------------------------- |
