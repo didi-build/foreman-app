@@ -1,0 +1,21 @@
+.chat-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--page-padding);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.chat-top-bar-project {
+  margin: 0;
+  font-size: var(--font-small);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.chat-top-bar-state {
+  margin: 0;
+  font-size: var(--font-meta);
+  color: var(--text-muted);
+}

@@ -1,0 +1,27 @@
+.didi-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin: 0 0 var(--space-5);
+}
+
+.didi-bubble {
+  max-width: 80%;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: var(--font-body);
+  line-height: 1.5;
+}
+
+.didi-bubble--draft {
+  background: var(--surface-3);
+  color: var(--text-muted);
+}
+
+.didi-draft-caption {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-meta);
+  color: var(--text-muted);
+}

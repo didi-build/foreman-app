@@ -1,0 +1,6 @@
+.council-message {
+  margin: 0 0 var(--space-5);
+  font-size: var(--font-body);
+  line-height: 1.5;
+  color: var(--text);
+}

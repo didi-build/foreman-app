@@ -1,0 +1,64 @@
+/*
+ * calm-spread option tokens — Open lines of design/BRIEF.md, expressed as CSS variables.
+ * Colours and font stack come from the Locked lines of BRIEF.md (the plain-notes set).
+ * Type scale, spacing, radius and shadows are this option's proposal; the brief marks
+ * them Open.
+ */
+:root {
+  /* Locked colours: plain-notes set, Didi's pick on 2026-12-07. */
+  --surface: #fafaf7;
+  --surface-2: #ffffff;
+  --surface-3: #e1eae3;
+  --text: #18181b;
+  --text-muted: #6b6b70;
+  --accent: #2f6b4f;
+  --accent-soft: #e6f1ea;
+  --border: #e6e4dd;
+
+  /* Locked font stack: system-ui only, no web fonts. */
+  font-family:
+    system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+
+  /* Open: type scale (Locked: body 16 / 1.5). */
+  --font-meta: 12px;
+  --font-small: 14px;
+  --font-body: 16px;
+  --font-section: 20px;
+  --font-card-title: 24px;
+  --font-screen-title: 32px;
+
+  /* Open: spacing scale on a 4 px base. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* Open: radius and shadows, kept quiet. */
+  --radius-input: 4px;
+  --radius-card: 8px;
+  --radius-choice: 12px;
+  --shadow-card: none;
+
+  /* Layout: phone first, 375 px. */
+  --page-padding: 20px;
+  --safe-top: 44px;
+  --safe-bottom: 34px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #16171a;
+    --surface-2: #1f2125;
+    --surface-3: #1a221d;
+    --text: #ececee;
+    --text-muted: #9a9aa0;
+    --accent: #7fbf9c;
+    --accent-soft: #1d2a23;
+    --border: #2c2e33;
+  }
+}
