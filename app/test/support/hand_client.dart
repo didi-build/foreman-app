@@ -19,7 +19,7 @@ class HandClient implements ForemanClient {
 
   Future<void> _take(String command) async {
     commands.add(command);
-    if (refuses) throw const Refused('offline');
+    if (refuses) throw Exception('offline');
   }
 
   @override

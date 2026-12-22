@@ -101,10 +101,10 @@ class SampleClient implements ForemanClient {
   Future<void> buildPlan(String workId, int planVersion) async {
     final work = _workOf(workId);
     if (work.stage != WorkStage.ready) {
-      throw const Refused('The plan is not ready to build');
+      throw const Problem('The plan is not ready to build');
     }
     if (work.planVersion != planVersion) {
-      throw const Refused('The plan has changed');
+      throw const Problem('The plan has changed');
     }
     final planned = stepsFor(team: work.team, settled: work.settled);
     _updateWork(
@@ -129,7 +129,7 @@ class SampleClient implements ForemanClient {
   Future<void> pickDesign(String workId, String option) async {
     final need = _workOf(workId).need;
     if (need is! DesignPick || !need.options.contains(option)) {
-      throw const Refused('There is no such design to pick');
+      throw const Problem('There is no such design to pick');
     }
     _updateWork(
       workId,
@@ -201,7 +201,7 @@ class SampleClient implements ForemanClient {
 
   Work _workOf(String id) => _workspace.works.firstWhere(
     (work) => work.id == id,
-    orElse: () => throw const Refused('There is no such work'),
+    orElse: () => throw const Problem('There is no such work'),
   );
 
   void _updateWork(String id, Work Function(Work) change) => _update(
@@ -215,7 +215,7 @@ class SampleClient implements ForemanClient {
 
   Conversation _conversationOf(String id) =>
       _workspace.conversations[id] ??
-      (throw const Refused('There is no such chat'));
+      (throw const Problem('There is no such chat'));
 
   void _updateConversation(String id, Conversation conversation) => _update(
     _workspace.copyWith(

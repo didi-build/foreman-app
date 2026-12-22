@@ -18,8 +18,8 @@ typedef _Follower = ({
 /// The client for Foreman's service (Foreman's ADR 0126 and 0128).
 ///
 /// While someone follows, one question is always open: the service holds it until something
-/// changes, and the app asks the next one at once. Didi can talk here and sign in and out. Plans
-/// are not built and settings not changed through it yet.
+/// changes, and the app asks the next one at once. Didi can talk here, start a build, and
+/// sign in and out. Settings are not changed through it yet.
 class LiveClient implements ForemanClient, Account {
   LiveClient({
     required this._http,
@@ -270,7 +270,7 @@ class LiveClient implements ForemanClient, Account {
     'id': newMessageId(),
   });
 
-  Future<void> _post(String path, Map<String, String> body) async {
+  Future<void> _post(String path, Map<String, Object> body) async {
     final answer = await _http
         .post(
           _service.resolve(path),
@@ -278,6 +278,7 @@ class LiveClient implements ForemanClient, Account {
           body: jsonEncode(body),
         )
         .timeout(_giveUpAfter);
+    if (answer.statusCode == 409) throw _planChanged;
     if (answer.statusCode != 204) {
       throw Exception('$path answered ${answer.statusCode}');
     }
@@ -302,13 +303,28 @@ class LiveClient implements ForemanClient, Account {
     _show();
   }
 
+  // Building
+
+  @override
+  Future<void> buildPlan(String workId, int planVersion) async {
+    final work = _sent?.works.where((work) => work.id == workId).firstOrNull;
+    final plan = work?.plan;
+    if (plan == null || work?.planVersion != planVersion) throw _planChanged;
+    await _post('works/build', {
+      'workId': workId,
+      'version': planVersion,
+      'hash': plan.hash,
+    });
+  }
+
+  static const _planChanged = Problem(
+    'The plan has changed. Look at the new one first.',
+  );
+
   // Not yet
 
   Future<void> _notYet() async =>
-      throw const Refused('Foreman cannot take this yet');
-
-  @override
-  Future<void> buildPlan(String workId, int planVersion) => _notYet();
+      throw const Problem('Foreman cannot take this yet');
 
   @override
   Future<void> pickDesign(String workId, String option) => _notYet();

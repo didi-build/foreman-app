@@ -380,28 +380,48 @@ void main() {
     expect(find.text('Export a note'), findsOneWidget);
   });
 
-  testWidgets('does not offer to build a plan yet', (tester) async {
+  testWidgets('starts the build of the plan Didi sees, and says when it is '
+      'not the newest', (tester) async {
     final work = (serviceExample['works'] as List).first as Map;
+    final plan = {
+      'version': 3,
+      'hash': 'hash-3',
+      'plan': 'Keep notes on the phone.',
+      'productDirection': 'Notes are taken on the road.',
+    };
     service.workspace = {
       ...serviceExample,
       'works': [
         {
           ...work,
           'stage': 'ready',
+          'plan': plan,
           'needs': [
             {...(work['needs'] as List).first as Map, 'kind': 'approval'},
           ],
         },
       ],
     };
+    var isNewest = false;
+    final asked = <Object?>[];
+    service.answer = (request) async {
+      if (request.url.path != '/api/app/works/build') {
+        return service.holdsUntilChanged(request);
+      }
+      asked.add(jsonDecode(request.body));
+      return http.Response('', isNewest ? 204 : 409);
+    };
     await open(tester, at: '/dashboard');
-    expect(find.text('Notes that work offline'), findsOneWidget);
-    expect(find.text('Build it'), findsNothing);
-    expect(find.text('Change'), findsOneWidget);
-    await expectLater(
-      service.connect(way).buildPlan('thread-1', 2),
-      throwsException,
-    );
+    await tap(tester, 'Build it');
+    expect(find.textContaining('The plan has changed'), findsOneWidget);
+
+    isNewest = true;
+    await tap(tester, 'Build it');
+    expect(find.textContaining('The plan has changed'), findsNothing);
+    expect(asked, [
+      for (var tap = 0; tap < 2; tap++)
+        {'workId': work['id'], 'version': 3, 'hash': 'hash-3'},
+    ]);
   });
 
   for (final brightness in Brightness.values) {

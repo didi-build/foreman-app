@@ -379,7 +379,7 @@ const mainChat = 'main';
 
 class Workspace {
   const Workspace({
-    required this.readOnly,
+    required this.settingsReadOnly,
     required this.today,
     required this.projects,
     required this.works,
@@ -391,8 +391,8 @@ class Workspace {
     required this.log,
   });
 
-  /// Real work, which can be talked about and not changed here yet: no "Build it" and no settings.
-  final bool readOnly;
+  /// The real settings, which can be seen and not changed here yet.
+  final bool settingsReadOnly;
 
   /// Today, as YYYY-MM-DD, by the server's clock.
   final String today;
@@ -424,7 +424,7 @@ class Workspace {
     List<CostEntry>? costs,
     List<LogEvent>? log,
   }) => Workspace(
-    readOnly: readOnly,
+    settingsReadOnly: settingsReadOnly,
     today: today,
     projects: projects ?? this.projects,
     works: works ?? this.works,

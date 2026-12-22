@@ -207,8 +207,8 @@ void main() {
   ) async {
     const page = 'https://windmill.example/answer';
     final opened = <Uri>[];
-    final readOnly = Workspace(
-      readOnly: true,
+    final realWork = Workspace(
+      settingsReadOnly: true,
       today: _sample.today,
       projects: _sample.projects,
       works: [
@@ -231,7 +231,7 @@ void main() {
     );
     await openApp(
       tester,
-      client: HandClient(workspace: readOnly),
+      client: HandClient(workspace: realWork),
       openPage: (page) async => opened.add(page),
     );
     expect(find.text('Pick a layout for the card'), findsOneWidget);

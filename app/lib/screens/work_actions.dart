@@ -69,9 +69,7 @@ class WorkCardFor extends StatelessWidget {
       paused: isPaused(workspace, work),
       inOwnThread: inOwnThread,
       actions: WorkCardActions(
-        build: workspace.readOnly
-            ? null
-            : () => actions.build(workId, work.planVersion),
+        build: () => actions.build(workId, work.planVersion),
         change: () => actions.changePlan(workId),
         pickDesign: (option) => actions.pickDesign(workId, option),
         openThread: () => actions.openThread(workId),

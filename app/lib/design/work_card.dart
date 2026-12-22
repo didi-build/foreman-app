@@ -5,7 +5,6 @@ import 'package:foreman_app/design/choice_list.dart';
 import 'package:foreman_app/design/line_icon.dart';
 import 'package:foreman_app/design/persona_avatar.dart';
 import 'package:foreman_app/design/pills.dart';
-import 'package:foreman_app/design/quiet_note.dart';
 import 'package:foreman_app/design/step_list.dart';
 import 'package:foreman_app/design/surface_card.dart';
 import 'package:foreman_app/design/tappable.dart';
@@ -26,8 +25,7 @@ class WorkCardActions {
     required this.answerElsewhere,
   });
 
-  /// Null while a plan cannot be built from the app.
-  final VoidCallback? build;
+  final VoidCallback build;
   final VoidCallback change;
   final ValueChanged<String> pickDesign;
   final VoidCallback openThread;
@@ -136,13 +134,6 @@ class _WorkCardState extends State<WorkCard>
             _Requests(
               requests,
               onAnswer: () => actions.answerElsewhere(Uri.parse(answerPage)),
-            ),
-          ],
-          PlanApproval() when actions.build == null => [
-            const QuietNote('Building a plan from here comes next.'),
-            OutlinedButton(
-              onPressed: actions.change,
-              child: const Text('Change'),
             ),
           ],
           PlanApproval() => [
