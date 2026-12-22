@@ -12,7 +12,7 @@ Foreman's own app: the planning chat, the plans and items views, and the system 
 ## Interfaces
 
 - **Inbound:** one person, in the browser.
-- **Outbound:** `ChatClient` (`src/chat/client.ts`), the only way the screens reach a chat. Today the sample client answers it, in memory.
+- **Outbound:** `ForemanClient` (`src/workspace/client.ts`), the only way the pages reach Foreman. Today the sample client answers it, in memory.
 
 ## Environments
 
@@ -25,7 +25,7 @@ Foreman's own app: the planning chat, the plans and items views, and the system 
 
 ## Data flow
 
-A page in `src/app/` follows a chat through `ChatClient` and gives it to a screen in `src/chat/ui/` as plain data. The screen draws it with components from `components/`. Didi's action goes back through a `ChatClient` command, and its result arrives as the next update.
+A route in `src/app/` follows the workspace (projects, work, conversations, settings, costs and log) through `ForemanClient` and gives it to a page in `src/ui/` as plain data. The page draws it with components from `components/`. Didi's action goes back through a `ForemanClient` command, and its result arrives as the next update. The rules about work, costs and suggestions are plain functions in `src/workspace/`.
 
 ## Open questions
 

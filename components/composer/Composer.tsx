@@ -1,45 +1,59 @@
-import { useState, type FormEvent, type Ref } from "react";
-import { Button } from "../button/Button.js";
+import type { FormEvent, KeyboardEvent, Ref } from "react";
+import { Icon } from "../icon/Icon.js";
 import "../tokens.css";
 import "./Composer.css";
 
 export type ComposerProps = {
   placeholder: string;
-  /** While true the text can still be written, but not sent. */
-  sendingPaused?: boolean;
-  /** Lets a screen move focus here, for "Answer in my own words". */
+  value: string;
+  /** Lets a screen move focus here, for "Change" on a plan. */
   inputRef?: Ref<HTMLTextAreaElement>;
+  onChange?: (text: string) => void;
   onSend?: (text: string) => void;
 };
 
+/** Where Didi writes. Enter sends, Shift and Enter starts a new line. */
 export function Composer({
   placeholder,
-  sendingPaused = false,
+  value,
   inputRef,
+  onChange,
   onSend,
 }: ComposerProps) {
-  const [text, setText] = useState("");
-  const message = text.trim();
+  const message = value.trim();
 
   function send(event: FormEvent) {
     event.preventDefault();
-    if (message === "" || sendingPaused) return;
-    onSend?.(message);
-    setText("");
+    if (message !== "") onSend?.(message);
+  }
+
+  function sendOnEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+      send(event);
+    }
   }
 
   return (
     <form className="composer" onSubmit={send}>
       <textarea
         ref={inputRef}
-        className="composer-input"
-        aria-label="Message to the Council"
+        aria-label="Message"
+        enterKeyHint="send"
         placeholder={placeholder}
         rows={1}
-        value={text}
-        onChange={(event) => setText(event.target.value)}
+        value={value}
+        onChange={(event) => onChange?.(event.target.value)}
+        onKeyDown={sendOnEnter}
       />
-      <Button label="Send" type="submit" disabled={message === "" || sendingPaused} />
+      <button
+        type="submit"
+        aria-label="Send"
+        disabled={message === ""}
+        // Keeps the keyboard open after a tap.
+        onPointerDown={(event) => event.preventDefault()}
+      >
+        <Icon name="send" />
+      </button>
     </form>
   );
 }

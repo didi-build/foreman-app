@@ -1,0 +1,134 @@
+.work-card {
+  display: grid;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid color-mix(in oklab, var(--persona-tint) 65%, var(--card));
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  color: var(--text);
+  font: var(--font-body) / 1.4 var(--font-stack);
+
+  --stack-edge: var(--card);
+}
+
+.work-card-head {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.work-card-head:focus-visible {
+  border-radius: 8px;
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.work-card-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--font-small);
+}
+
+.work-card-project {
+  flex: 1;
+}
+
+.work-card-title {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: var(--font-heading);
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.work-card-title .icon {
+  color: var(--text-muted);
+}
+
+.work-card-bar {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--line);
+}
+
+.work-card-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--persona-ink);
+  transition: width 0.5s var(--ease);
+}
+
+.work-card-now {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.9375rem;
+}
+
+.work-card-details {
+  display: grid;
+  gap: 14px;
+}
+
+.work-card-section h3 {
+  margin: 0 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.work-card-section ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.work-card-section > ul > li {
+  display: flex;
+  gap: 9px;
+}
+
+.work-card-quiet {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-small);
+}
+
+.work-card-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .work-card-details {
+    animation: work-card-open 0.22s var(--ease);
+  }
+}
+
+@keyframes work-card-open {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}

@@ -1,0 +1,29 @@
+.tab-switch {
+  display: flex;
+  padding: 3px;
+  flex: none;
+  border-radius: var(--radius-small);
+  background: var(--soft);
+}
+
+.tab-switch button {
+  min-height: var(--touch);
+  padding: 0 6px;
+  flex: 1 0 auto;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  color: var(--text);
+  font: 0.9375rem var(--font-stack);
+  cursor: pointer;
+}
+
+.tab-switch button[aria-pressed="true"] {
+  background: var(--card);
+  box-shadow: 0 1px 4px #0002;
+  font-weight: 700;
+}
+
+.tab-switch button:focus-visible {
+  outline: 3px solid var(--focus);
+}

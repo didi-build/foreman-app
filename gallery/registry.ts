@@ -1,30 +1,48 @@
 import { exampleButtonGallery } from "../components/example-button/example-button.gallery.js";
 import { runningCostGallery } from "../components/running-cost/running-cost.gallery.js";
 import { buttonGallery } from "../components/button/button.gallery.js";
-import { chatTopBarGallery } from "../components/chat-top-bar/chat-top-bar.gallery.js";
-import { councilMessageGallery } from "../components/council-message/council-message.gallery.js";
-import { didiMessageGallery } from "../components/didi-message/didi-message.gallery.js";
-import { questionCardGallery } from "../components/question-card/question-card.gallery.js";
-import { planCardGallery } from "../components/plan-card/plan-card.gallery.js";
-import { planPartEditorGallery } from "../components/plan-part-editor/plan-part-editor.gallery.js";
-import { heroBannerGallery } from "../components/hero-banner/hero-banner.gallery.js";
-import { milestoneListGallery } from "../components/milestone-list/milestone-list.gallery.js";
+import { iconGallery } from "../components/icon/icon.gallery.js";
+import { countBadgeGallery } from "../components/count-badge/count-badge.gallery.js";
+import { personaAvatarGallery } from "../components/persona-avatar/persona-avatar.gallery.js";
+import { messageBubbleGallery } from "../components/message-bubble/message-bubble.gallery.js";
+import { choiceListGallery } from "../components/choice-list/choice-list.gallery.js";
+import { designOptionsGallery } from "../components/design-options/design-options.gallery.js";
+import { workCardGallery } from "../components/work-card/work-card.gallery.js";
+import { barListGallery } from "../components/bar-list/bar-list.gallery.js";
+import { costCardGallery } from "../components/cost-card/cost-card.gallery.js";
+import { suggestionPillsGallery } from "../components/suggestion-pills/suggestion-pills.gallery.js";
+import { threadStripGallery } from "../components/thread-strip/thread-strip.gallery.js";
 import { composerGallery } from "../components/composer/composer.gallery.js";
-import { bottomTabsGallery } from "../components/bottom-tabs/bottom-tabs.gallery.js";
+import { pageHeaderGallery } from "../components/page-header/page-header.gallery.js";
+import { sideMenuGallery } from "../components/side-menu/side-menu.gallery.js";
+import { tabSwitchGallery } from "../components/tab-switch/tab-switch.gallery.js";
+import { filterRowGallery } from "../components/filter-row/filter-row.gallery.js";
+import { expandCardGallery } from "../components/expand-card/expand-card.gallery.js";
+import { settingsGroupGallery } from "../components/settings-group/settings-group.gallery.js";
+import { logEntryGallery } from "../components/log-entry/log-entry.gallery.js";
 import type { GalleryEntry } from "./lib/types.js";
 
 export const galleryEntries: GalleryEntry[] = [
   exampleButtonGallery,
   runningCostGallery,
   buttonGallery,
-  chatTopBarGallery,
-  councilMessageGallery,
-  didiMessageGallery,
-  questionCardGallery,
-  planCardGallery,
-  planPartEditorGallery,
-  heroBannerGallery,
-  milestoneListGallery,
+  iconGallery,
+  countBadgeGallery,
+  personaAvatarGallery,
+  messageBubbleGallery,
+  choiceListGallery,
+  designOptionsGallery,
+  workCardGallery,
+  barListGallery,
+  costCardGallery,
+  suggestionPillsGallery,
+  threadStripGallery,
   composerGallery,
-  bottomTabsGallery,
+  pageHeaderGallery,
+  sideMenuGallery,
+  tabSwitchGallery,
+  filterRowGallery,
+  expandCardGallery,
+  settingsGroupGallery,
+  logEntryGallery,
 ];

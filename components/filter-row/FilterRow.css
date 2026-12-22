@@ -1,0 +1,31 @@
+.filter-row {
+  display: flex;
+  gap: 6px;
+  flex: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filter-row button {
+  min-height: var(--touch);
+  padding: 0 14px;
+  flex: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--text-muted);
+  font: var(--font-body) var(--font-stack);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.filter-row button[aria-pressed="true"] {
+  background: var(--soft);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.filter-row button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}

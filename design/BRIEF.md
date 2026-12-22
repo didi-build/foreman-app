@@ -1,7 +1,7 @@
 # Design brief
 
 Didi answered the open choices in an interview on 2026-12-05. The rest comes from Foreman's
-decisions on this app (ADR 0115 and ADR 0116 in the foreman repository). A line marked Open is
+decisions on this app (ADR 0115, ADR 0116 and ADR 0125 in the foreman repository). A line marked Open is
 the Designer's to propose in a design item's options; once Didi picks an option, that choice is
 written here as Locked.
 
@@ -10,15 +10,14 @@ written here as Locked.
 - One person: Didi, who runs Foreman. Nobody else signs in.
 - On a phone first, often on the move and sometimes with no signal. The app installs to the home
   screen and opens with no network.
-- Didi comes to do three things: shape a plan with the Council and submit it, see what needs them,
-  and follow the work through to Done.
-- Sections, in the order they are built: Chat first, then Needs you and Board, then Map (the
-  running system).
+- Didi comes to do three things: talk an idea through with the team, see what needs them, and
+  follow the work through to staging.
+- Sections, in the menu: Chat, Dashboard, Insights and Settings, then each project.
 
 ## 2. Personality
 
-Warm, friendly and clear, a little playful, never corporate (Didi's pick, 2026-12-22). An app
-checked many times a day: colour and shape give it cheer, the words stay plain, and each screen has
+Warm, friendly and clear, a little playful, never corporate. An app
+checked many times a day: the characters give it cheer, the words stay plain, and each screen has
 one obvious next step.
 
 ## 3. References and anti-references
@@ -37,54 +36,51 @@ Avoid:
 
 ## 4. Visual system
 
-- Colours: Locked, from Didi's pick on 2026-12-22 (rounded, colourful blocks), which replaces the
-  plain-notes pick of 2026-12-07. The values live in `components/tokens.css`. Each tile colour has
-  one job, so colour still says what a thing is:
+- Colours: the page is calm, and the colour comes from the personas. The values live in
+  `components/tokens.css`, each with a light and a dark value. **Proposed:** Didi agreed to the
+  layout on 2026-12-22 and is still picking between four looks. This one is "Character colours".
+  Another pick changes the tokens and the bubble rule below, not the layout.
 
-  | Name            | Value   | Used for                                             |
-  | --------------- | ------- | ---------------------------------------------------- |
-  | tile-didi       | #FF8FB1 | Didi's messages, and whatever needs Didi             |
-  | tile-good       | #B8E986 | the recommended choice, and milestones that are done |
-  | tile-choice     | #8FD6FF | other choices                                        |
-  | tile-choice-alt | #FFC93C | a third choice, and something stuck                  |
-  | tile-plan       | #4A35D9 | the plan card, with white text                       |
-  | ink             | #231942 | text on every tile but the plan card                 |
+  | Persona   | Tint    | Name and progress, light | Name and progress, dark |
+  | --------- | ------- | ------------------------ | ----------------------- |
+  | Foreman   | #FFC233 | #7A5200                  | #FFC848                 |
+  | Product   | #FF8A5C | #A34A06                  | #F7A75F                 |
+  | Designer  | #F58BD0 | #B3195D                  | #FF8DBD                 |
+  | Developer | #6AA2FF | #1D4FD8                  | #93B4FF                 |
+  | Quality   | #4FCF86 | #13733A                  | #74D699                 |
 
-  The project tiles on the first screen use blue, green and yellow in turn, with no meaning.
-  Tiles look the same in light and dark. Only these change:
+  A persona's bubbles are its tint mixed into the card colour, 30 percent in light and 20 in dark.
+  A work card's edge and progress take the colour of whoever is on it now. Didi's own messages and
+  the main buttons are near black in light and near white in dark.
 
-  | Name       | Light   | Dark    | Used for                            |
-  | ---------- | ------- | ------- | ----------------------------------- |
-  | page       | #FFE9C7 | #171029 | the page background                 |
-  | card       | #FFFFFF | #2B2147 | plain cards, tags and the reply box |
-  | text       | #231942 | #FFF3DF | body text and headings              |
-  | text-muted | #5D5478 | #B9AED6 | secondary text                      |
-  | action     | #231942 | #FFE9C7 | the main button                     |
-
-- Typeface: Locked, from the same pick: Gabarito, shipped inside the app so it opens with no
-  network, with the system fonts behind it. Body text is 18 pixels.
+- Characters: Locked. Each persona is a blob character with one accessory: Foreman's hard hat,
+  Product's leaf, the Designer's beret, the Developer's headphones and Quality's glasses. A thread
+  with more than one persona shows them stacked.
+- Typeface: Nunito, part of the same look, shipped inside the app so it opens with no network, with
+  the system fonts behind it. Body text is 16 pixels at the phone's default text size.
 - Spacing: one scale on a base of 4 pixels, in `components/tokens.css`.
-- Shapes: Locked, from the same pick: large round corners, solid colour, no outlines and no
-  shadows.
-- Light and dark: Locked. Both, following the phone's setting. Every option shows both.
+- Shapes: round corners, thin outlines on cards, soft shadows only under what floats.
+- Light and dark: Locked. Both, following the phone's setting unless Didi picks one in Settings.
 
 ## 5. Layout and platform
 
 - Locked: phone first, designed at 375 pixels wide, and the safe areas of a phone with a notch
   and a home bar respected.
-- Locked: bottom tabs within thumb reach: Chat, Needs you, Board, and Map. A section that is not
-  built yet has no tab.
+- Locked: the app opens on the main chat. A menu button at the top left opens the sections and the
+  projects, and there are no bottom tabs.
+- Locked: the open threads float over the top of the main chat, and the suggestions over its end,
+  as pills with nothing behind them, so the chat shows between them.
 - Open: how wider screens use the space.
 
 ## 6. Motion
 
 Locked: minimal, only to show change. Short fades and slides when something appears, moves or
-updates, such as the plan card filling in or a new milestone line. Nothing decorative. Reduced
-motion is always respected.
+updates, such as a new message or a card that opens. The characters breathe and blink, and move
+faster while they work. Reduced motion is always respected and stops all of it.
 
 ## 7. Voice and words
 
-- Locked: plain, short sentences in sentence case ("Submit plan"). No em dashes.
+- Locked: plain, short sentences in sentence case ("Build it"). No em dashes.
 - One word per thing, using Foreman's own terms: plan, item, run, project, the Council, Triage,
   Needs you, approval, pull request, staging, Done.
 - Costs in US dollars, such as $0.42.
@@ -96,28 +92,22 @@ motion is always respected.
 - Each component is a catalog component: the assistant composes chat screens from components and
   their inputs, so each one must stand alone and stay readable with any valid input, including
   long text and empty values. A screen never draws markup a model wrote.
-- Patterns already decided for the chat:
-  - The Council asks one question at a time, with 2 to 4 choices to tap, its recommendation
-    marked, and "Answer in my own words".
-  - The plan card is pinned at the top and fills in as Didi answers (title, plan, product
-    direction, whether it needs Didi). A tap opens it full screen, and each part can be edited.
-    In the card, Plan and Direction put the label on its own line above the value; Needs Didi
-    stays on one line.
-  - The Council's ordinary messages sit flat on the page, with no card, no bubble and no
-    "Council" label. An open question is a large heading with its choices as tiles below it; once
-    answered, it reads as plain text. Didi's own messages are pink bubbles on the right, named
-    "Didi" for screen readers only.
-  - A choice's "recommended" label sits inside the choice's tile, above the choice text, so the
-    text keeps the full width. The recommended tile is green and larger.
-  - A reply Didi has not sent yet is Didi's bubble in a muted draft state, with "Draft, waiting to
-    send" in small text directly below it.
-  - "Looked at" tags show what the Council read.
-  - After submitting, one line per milestone, and a line when something is stuck or needs Didi.
-  - A marker shows where an old part of a long chat was summarized.
-  - Each chat shows its running cost.
-  - The Council's notes are labelled "Council's notes, not approved by Didi".
-- Network states are part of the design: offline, a submission waiting to send, and the chat
-  catching up.
+- Locked patterns, from the prototype Didi agreed to on 2026-12-22:
+  - The main chat is never blocked by one task. An idea opens its own thread, and each thread has
+    its own queue.
+  - A persona who joins a thread says why in one line. They ask one question at a time, with
+    choices to tap, the recommended one filled in. Didi can always write an answer instead.
+  - One card shows a piece of work everywhere. It opens in place, never on a new screen: what was
+    settled, the steps, their tasks and the personas' notes.
+  - A thread shows only the newest card of its plan. An older one says "Plan updated below".
+  - Suggestions start with the likeliest next steps. "What needs me?", "What is running?" and
+    "What did it cost?" are always there.
+  - A number on the menu, the Dashboard, its Needs me tab and each project says how many things
+    wait for Didi.
+  - Insights is its own section. Each part says what it does not cover.
+  - A setting whose alert is not built says so.
+- Network states are part of the design: offline, a message waiting to send, and the chat catching
+  up. They come with the real service.
 
 ## 9. Accessibility
 

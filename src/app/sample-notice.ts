@@ -1,3 +1,3 @@
-/** Shown on the first screen until the real Council answers. */
+/** Shown in the main chat until Foreman's real service answers. */
 export const SAMPLE_NOTICE =
-  "Sample version: the Council's replies are scripted, and nothing is sent to Foreman.";
+  "Sample version: the replies and the builds are scripted, and nothing is sent to Foreman.";

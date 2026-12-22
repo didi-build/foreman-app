@@ -1,16 +1,10 @@
 import type { ScreenEntry } from "../../gallery/lib/types.js";
-import { ChatScreen, type ChatScreenProps } from "../../src/chat/ui/ChatScreen.js";
-import { chatReady, ignore } from "./sample-chat.js";
+import { ChatPage, type ChatPageProps } from "../../src/ui/ChatPage.js";
+import { chatProps, READY_WORKSPACE } from "../sample-workspace.js";
 
-export const screen: ScreenEntry<ChatScreenProps> = {
+export const screen: ScreenEntry<ChatPageProps> = {
   id: "chat/ready",
-  title: "Chat: ready to submit",
-  component: ChatScreen,
-  props: {
-    chat: chatReady,
-    onBack: ignore,
-    onReply: ignore,
-    onOpenPlan: ignore,
-    onSubmit: ignore,
-  },
+  title: "Chat: a plan ready to build",
+  component: ChatPage,
+  props: chatProps("edit-answers", READY_WORKSPACE),
 };

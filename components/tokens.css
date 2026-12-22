@@ -1,36 +1,45 @@
-@import "@fontsource-variable/gabarito/index.css";
+@import "@fontsource-variable/nunito/index.css";
 
 /*
  * The design tokens every component reads: colours and typeface from design/BRIEF.md section 4.
- * Each tile colour has one job. Tiles look the same in light and dark, always with --ink text;
- * only the page, the plain cards and the text on them change.
+ * The page stays calm and the colour comes from the personas: an element with data-persona gives
+ * everything inside it that persona's --persona-ink (text, 4.5:1 on every surface) and
+ * --persona-tint (bubbles and card edges).
+ *
+ * color-scheme picks the light or the dark value. It follows the phone, unless data-theme on the
+ * root element says otherwise (src/app/appearance.ts).
  */
 :root {
   color-scheme: light dark;
 
-  --page: #ffe9c7;
-  --card: #ffffff;
-  --text: #231942;
-  --text-muted: #5d5478;
-  --action: #231942;
-  --on-action: #ffffff;
+  --page: light-dark(#fffdfb, #151315);
+  --soft: light-dark(#f4f0ee, #262326);
+  --card: light-dark(#ffffff, #1f1c1f);
+  --floating: light-dark(#ffffff, #2c282c);
+  --line: light-dark(#e9e2df, #3a353a);
+  --control: light-dark(#8b8086, #7d747a);
+  --text: light-dark(#231c22, #f7f1f4);
+  --text-muted: light-dark(#6b6169, #ada3aa);
+  --action: light-dark(#231c22, #f7f1f4);
+  --on-action: light-dark(#ffffff, #231c22);
+  --on-persona: light-dark(#ffffff, #231c22);
+  --switch-on: light-dark(#13733a, #2f9e5b);
+  --warning: light-dark(#8a4b00, #ffc163);
+  --problem: light-dark(#b3261e, #ff9b93);
+  --focus: #3b82f6;
+  --bubble-tint: 30%;
 
-  --ink: #231942;
-  --tile-didi: #ff8fb1;
-  --tile-good: #b8e986;
-  --tile-choice: #8fd6ff;
-  --tile-choice-alt: #ffc93c;
-  --tile-plan: #4a35d9;
-  --on-plan: #ffffff;
-  --on-plan-muted: #cfc7ff;
+  --shadow-card: 0 1px 2px #0000000a, 0 6px 18px #0000000d;
+  --shadow-floating: 0 2px 10px #0000001f, 0 1px 2px #0000001a;
 
   --font-stack:
-    "Gabarito Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-small: 0.9375rem;
-  --font-body: 1.125rem;
-  --font-heading: 1.25rem;
-  --font-question: 1.75rem;
-  --font-title: 2.75rem;
+    "Nunito Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, Menlo, monospace;
+  --font-tiny: 0.75rem;
+  --font-small: 0.875rem;
+  --font-body: 1rem;
+  --font-heading: 1.125rem;
+  --font-figure: 1.5rem;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -39,19 +48,59 @@
   --space-5: 20px;
   --space-6: 28px;
 
-  --radius: 24px;
-  --radius-large: 32px;
+  --radius: 18px;
+  --radius-small: 14px;
   --radius-pill: 999px;
   --touch: 44px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bubble-tint: 20%;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --page: #171029;
-    --card: #2b2147;
-    --text: #fff3df;
-    --text-muted: #b9aed6;
-    --action: #ffe9c7;
-    --on-action: #231942;
+  :root:not([data-theme="light"]) {
+    --bubble-tint: 20%;
   }
+}
+
+[data-persona="foreman"] {
+  --persona-ink: light-dark(#7a5200, #ffc848);
+  --persona-tint: #ffc233;
+}
+
+[data-persona="product"] {
+  --persona-ink: light-dark(#a34a06, #f7a75f);
+  --persona-tint: #ff8a5c;
+}
+
+[data-persona="designer"] {
+  --persona-ink: light-dark(#b3195d, #ff8dbd);
+  --persona-tint: #f58bd0;
+}
+
+[data-persona="developer"] {
+  --persona-ink: light-dark(#1d4fd8, #93b4ff);
+  --persona-tint: #6aa2ff;
+}
+
+[data-persona="quality"] {
+  --persona-ink: light-dark(#13733a, #74d699);
+  --persona-tint: #4fcf86;
+}
+
+/* Words only a screen reader hears. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

@@ -1,133 +1,280 @@
-// The app's pages: each reads the chat through the client and hands plain data to a screen.
+// The app's routes: each reads the workspace through the client and hands plain data to a page.
 import { useEffect, useState } from "react";
 import { Route, Routes, useNavigate, useParams } from "react-router-dom";
 import { Button } from "../../components/button/Button.js";
-import type { ChatClient } from "../chat/client.js";
-import type { ChatSummary, Conversation, Project } from "../chat/types.js";
-import { ChatScreen } from "../chat/ui/ChatScreen.js";
-import { HomeScreen } from "../chat/ui/HomeScreen.js";
-import { PlanScreen } from "../chat/ui/PlanScreen.js";
+import { SideMenu } from "../../components/side-menu/SideMenu.js";
+import { ChatPage } from "../ui/ChatPage.js";
+import { DashboardPage } from "../ui/DashboardPage.js";
+import { InsightsPage } from "../ui/InsightsPage.js";
+import { LogPage } from "../ui/LogPage.js";
+import {
+  ProjectSettingsPage,
+  SettingsPage,
+  type SettingsPageProps,
+} from "../ui/SettingsPage.js";
+import type { WorkActions } from "../ui/WorkCardFor.js";
+import type { ForemanClient } from "../workspace/client.js";
+import { MAIN_CHAT, type LogEvent, type Workspace } from "../workspace/types.js";
+import { needingDidi } from "../workspace/work.js";
+import { useAppearance } from "./appearance.js";
 
 export type AppProps = {
-  client: ChatClient;
+  client: ForemanClient;
   notice?: string;
 };
 
 const ACTION_FAILED = "That did not go through. Try again.";
 
+const paths = {
+  chat: "/",
+  thread: (workId: string) => `/thread/${workId}`,
+  dashboard: (projectId = "") => `/dashboard/${projectId}`,
+  insights: "/insights",
+  settings: (projectId = "") => `/settings/${projectId}`,
+  log: "/log",
+};
+
+function useWorkspace(client: ForemanClient): Workspace | undefined {
+  const [workspace, setWorkspace] = useState<Workspace>();
+  useEffect(() => client.follow(setWorkspace), [client]);
+  return workspace;
+}
+
 /** Runs a client command and keeps a plain message when it fails. */
 function useAction() {
   const [error, setError] = useState<string>();
-  async function run(action: () => Promise<void>) {
+  function run(action: Promise<void>) {
     setError(undefined);
-    try {
-      await action();
-    } catch {
-      setError(ACTION_FAILED);
-    }
+    action.catch(() => setError(ACTION_FAILED));
   }
   return { error, run };
 }
 
-function MessagePage({ text }: { text: string }) {
+/** Goes back to where Didi came from, or to `fallback` when the app was opened here. */
+function useGoBack(fallback: string) {
+  const navigate = useNavigate();
+  return () => {
+    const { idx = 0 } = (window.history.state ?? {}) as { idx?: number };
+    if (idx > 0) void navigate(-1);
+    else void navigate(fallback);
+  };
+}
+
+async function copyEvent({ at, text, details }: LogEvent): Promise<boolean> {
+  const lines = Object.entries(details).map(([name, value]) => `${name}: ${value}`);
+  try {
+    await navigator.clipboard.writeText([`${at} ${text}`, ...lines].join("\n"));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+type RouteProps = {
+  client: ForemanClient;
+  workspace: Workspace;
+};
+
+function MissingPage() {
   const navigate = useNavigate();
   return (
-    <div className="chat-page">
-      <main className="chat-page-body">
-        <p>{text}</p>
-        <Button label="Back to your chats" onClick={() => navigate("/")} />
+    <div className="page">
+      <main className="page-body">
+        <div className="page-empty">
+          <h2>There is nothing here</h2>
+          <p>It may have been finished or removed.</p>
+        </div>
+        <Button label="Open the chat" onClick={() => navigate(paths.chat)} />
       </main>
     </div>
   );
 }
 
-function HomePage({ client, notice }: AppProps) {
+function useWorkActions(
+  client: ForemanClient,
+  run: (action: Promise<void>) => void,
+): WorkActions {
   const navigate = useNavigate();
-  const [lists, setLists] = useState<{ projects: Project[]; chats: ChatSummary[] }>();
-  const { error, run } = useAction();
+  return {
+    onBuild: (workId, planVersion) => run(client.buildPlan(workId, planVersion)),
+    onPickDesign: (workId, option) => run(client.pickDesign(workId, option)),
+    onOpenThread: (workId) => navigate(paths.thread(workId)),
+    onChangePlan: (workId) => navigate(paths.thread(workId)),
+  };
+}
 
-  useEffect(() => {
-    let current = true;
-    void run(async () => {
-      const [projects, chats] = await Promise.all([
-        client.listProjects(),
-        client.listChats(),
-      ]);
-      if (current) setLists({ projects, chats });
-    });
-    return () => {
-      current = false;
-    };
-  }, [client]);
+function Menu({ workspace, onClose }: { workspace: Workspace; onClose: () => void }) {
+  const navigate = useNavigate();
+  const open = (path: string) => () => navigate(path);
+  return (
+    <div className="menu-overlay">
+      <SideMenu
+        sections={[
+          { label: "Chat", current: true, onOpen: onClose },
+          {
+            label: "Dashboard",
+            count: needingDidi(workspace).length,
+            onOpen: open(paths.dashboard()),
+          },
+          { label: "Insights", onOpen: open(paths.insights) },
+          { label: "Settings", onOpen: open(paths.settings()) },
+        ]}
+        projects={workspace.projects.map(({ id, name }) => ({
+          label: name,
+          count: needingDidi(workspace, id).length,
+          onOpen: open(paths.dashboard(id)),
+        }))}
+        onClose={onClose}
+      />
+    </div>
+  );
+}
+
+type Drafts = Record<string, string>;
+
+function ChatRoute({
+  client,
+  workspace,
+  notice,
+  drafts,
+  onDraftChange,
+}: RouteProps & {
+  notice?: string;
+  drafts: Drafts;
+  onDraftChange: (conversationId: string, text: string) => void;
+}) {
+  const { workId: conversationId = MAIN_CHAT } = useParams();
+  const navigate = useNavigate();
+  const { error, run } = useAction();
+  const actions = useWorkActions(client, run);
+  const [menuOpen, setMenuOpen] = useState(false);
+  if (workspace.conversations[conversationId] === undefined) return <MissingPage />;
+
+  function send(text: string) {
+    run(client.sendMessage(conversationId, text));
+  }
 
   return (
-    <HomeScreen
-      projects={lists?.projects ?? []}
-      chats={lists?.chats ?? []}
-      notice={error ?? notice}
-      onStart={(slug) =>
-        run(async () => {
-          navigate(`/chat/${await client.startChat(slug)}`);
-        })
-      }
-      onOpenChat={(chatId) => navigate(`/chat/${chatId}`)}
+    <>
+      <div inert={menuOpen}>
+        <ChatPage
+          key={conversationId}
+          workspace={workspace}
+          conversationId={conversationId}
+          draft={drafts[conversationId] ?? ""}
+          notice={conversationId === MAIN_CHAT ? notice : undefined}
+          error={error}
+          actions={actions}
+          onDraftChange={(text) => onDraftChange(conversationId, text)}
+          onSend={send}
+          onOpenMenu={() => setMenuOpen(true)}
+          onOpenMainChat={() => navigate(paths.chat)}
+        />
+      </div>
+      {menuOpen && <Menu workspace={workspace} onClose={() => setMenuOpen(false)} />}
+    </>
+  );
+}
+
+function DashboardRoute({ client, workspace }: RouteProps) {
+  const { projectId } = useParams();
+  const navigate = useNavigate();
+  const { error, run } = useAction();
+  const actions = useWorkActions(client, run);
+  return (
+    <DashboardPage
+      workspace={workspace}
+      projectId={projectId}
+      actions={actions}
+      error={error}
+      onFilter={(id) => navigate(paths.dashboard(id), { replace: true })}
+      onOpenSettings={() => navigate(paths.settings(projectId))}
+      onClose={() => navigate(paths.chat)}
     />
   );
 }
 
-/** The chat as it is now: `undefined` until the first update, `null` when there is none. */
-function useConversation(client: ChatClient, chatId: string) {
-  const [chat, setChat] = useState<Conversation | null>();
-  useEffect(() => client.follow(chatId, setChat), [client, chatId]);
-  return chat;
-}
-
-function ChatPage({ client }: { client: ChatClient }) {
-  const { chatId = "", view } = useParams();
+function SettingsRoute({
+  client,
+  workspace,
+  appearance,
+  onAppearance,
+}: RouteProps & Pick<SettingsPageProps, "appearance" | "onAppearance">) {
+  const { projectId } = useParams();
   const navigate = useNavigate();
-  const chat = useConversation(client, chatId);
+  const goBack = useGoBack(projectId === undefined ? paths.chat : paths.settings());
   const { error, run } = useAction();
-  const showsPlan = view === "plan";
-
-  // Keep the newest message, question or milestone in view as it arrives.
-  const length = (chat?.entries.length ?? 0) + (chat?.milestones.length ?? 0);
-  useEffect(() => {
-    const top = showsPlan ? 0 : document.documentElement.scrollHeight;
-    window.scrollTo({ top });
-  }, [length, showsPlan, chat?.councilIsWorking]);
-
-  if (chat === undefined) return null;
-  if (chat === null) return <MessagePage text="This chat is not here any more." />;
-
-  if (showsPlan) {
+  if (projectId === undefined) {
     return (
-      <PlanScreen
-        plan={chat.plan}
-        editable={chat.stage !== "submitted"}
+      <SettingsPage
+        workspace={workspace}
+        appearance={appearance}
         error={error}
-        onEdit={(edit) => run(() => client.editPlan(chatId, edit))}
-        onClose={() => navigate(`/chat/${chatId}`)}
+        onChange={(change) => run(client.changeSettings(change))}
+        onAppearance={onAppearance}
+        onOpenProject={(id) => navigate(paths.settings(id))}
+        onOpenLog={() => navigate(paths.log)}
+        onClose={goBack}
       />
     );
   }
+  const project = workspace.projects.find(({ id }) => id === projectId);
+  if (project === undefined) return <MissingPage />;
   return (
-    <ChatScreen
-      chat={chat}
+    <ProjectSettingsPage
+      workspace={workspace}
+      project={project}
       error={error}
-      onBack={() => navigate("/")}
-      onReply={(text) => run(() => client.sendReply(chatId, text))}
-      onOpenPlan={() => navigate(`/chat/${chatId}/plan`)}
-      onSubmit={() => run(() => client.submitPlan(chatId))}
+      onPause={(paused) => run(client.pauseProject(projectId, paused))}
+      onForget={() => run(client.forgetMemory(projectId))}
+      onClose={goBack}
     />
   );
 }
 
 export function App({ client, notice }: AppProps) {
+  const workspace = useWorkspace(client);
+  const [drafts, setDrafts] = useState<Drafts>({});
+  const [appearance, setAppearance] = useAppearance();
+  const closeInsights = useGoBack(paths.chat);
+  const closeLog = useGoBack(paths.settings());
+  if (workspace === undefined) return null;
+
+  const route = { client, workspace };
+  const chat = (
+    <ChatRoute
+      {...route}
+      notice={notice}
+      drafts={drafts}
+      onDraftChange={(id, text) => setDrafts((before) => ({ ...before, [id]: text }))}
+    />
+  );
   return (
     <Routes>
-      <Route path="/" element={<HomePage client={client} notice={notice} />} />
-      <Route path="/chat/:chatId/:view?" element={<ChatPage client={client} />} />
-      <Route path="*" element={<MessagePage text="There is no page here." />} />
+      <Route path="/" element={chat} />
+      <Route path="/thread/:workId" element={chat} />
+      <Route path="/dashboard/:projectId?" element={<DashboardRoute {...route} />} />
+      <Route
+        path="/insights"
+        element={<InsightsPage workspace={workspace} onClose={closeInsights} />}
+      />
+      <Route
+        path="/settings/:projectId?"
+        element={
+          <SettingsRoute
+            {...route}
+            appearance={appearance}
+            onAppearance={setAppearance}
+          />
+        }
+      />
+      <Route
+        path="/log"
+        element={
+          <LogPage events={workspace.log} onCopy={copyEvent} onClose={closeLog} />
+        }
+      />
+      <Route path="*" element={<MissingPage />} />
     </Routes>
   );
 }

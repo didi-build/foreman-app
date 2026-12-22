@@ -47,7 +47,7 @@
   "devDependencies": {
     "@didi-build/nodrift": "0.1.0",
     "@eslint/js": "9.39.5",
-    "@fontsource-variable/gabarito": "5.3.1",
+    "@fontsource-variable/nunito": "5.3.1",
     "@secretlint/secretlint-rule-preset-recommend": "10.2.2",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
