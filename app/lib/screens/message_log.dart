@@ -2,6 +2,7 @@ import 'package:foreman_app/design/choice_list.dart';
 import 'package:foreman_app/design/cost_card.dart';
 import 'package:foreman_app/design/message_bubble.dart';
 import 'package:foreman_app/design/pills.dart';
+import 'package:foreman_app/design/quiet_note.dart';
 import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/screens/work_actions.dart';
 import 'package:foreman_app/workspace/personas.dart';
@@ -89,7 +90,7 @@ class _MessageLogState extends State<MessageLog> {
         ),
       for (var index = messages.length - 1; index >= 0; index--)
         _Row(messages[index].id, _bubble(messages, index, typing)),
-      if (notice != null) _Row('notice', _Notice(notice)),
+      if (notice != null) _Row('notice', QuietNote(notice)),
     ];
     final indexes = {for (final (index, row) in rows.indexed) row.id: index};
     return Semantics(
@@ -215,27 +216,6 @@ Object? _speakerOf(Message? message) => switch (message) {
   DidiMessage() => 'didi',
   JoinedMessage() || null => null,
 };
-
-class _Notice extends StatelessWidget {
-  const _Notice(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Container(
-      padding: const EdgeInsets.only(left: 10),
-      decoration: BoxDecoration(
-        border: Border(left: BorderSide(color: colors.line, width: 3)),
-      ),
-      child: Text(
-        text,
-        style: context.text.bodySmall!.copyWith(color: colors.textMuted),
-      ),
-    );
-  }
-}
 
 /// Lets a message that just arrived rise into place.
 class _Entrance extends StatefulWidget {

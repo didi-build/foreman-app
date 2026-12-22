@@ -1,5 +1,4 @@
 import 'package:foreman_app/screens/dashboard_page.dart';
-import 'package:foreman_app/screens/go_back.dart';
 import 'package:foreman_app/screens/paths.dart';
 import 'package:foreman_app/screens/runs_commands.dart';
 import 'package:foreman_app/screens/work_actions.dart';
@@ -42,7 +41,10 @@ class _DashboardScreenState extends State<DashboardScreen> with RunsCommands {
         openThread: (workId) => context.push(Paths.thread(workId)),
       ),
       onFilter: (projectId) => context.go(Paths.dashboard(projectId)),
-      onClose: () => goBack(context),
+      onOpenSettings: () => context.push(switch (widget.projectId) {
+        null => Paths.settings,
+        final projectId => Paths.projectSettings(projectId),
+      }),
     );
   }
 }

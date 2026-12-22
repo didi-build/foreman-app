@@ -26,6 +26,8 @@ class AppMenu extends StatelessWidget {
           count: needingDidi(workspace).length,
           onOpen: open(Paths.dashboard()),
         ),
+        MenuItem('Insights', onOpen: open(Paths.insights)),
+        MenuItem('Settings', onOpen: open(Paths.settings)),
       ],
       projects: [
         for (final Project(:id, :name) in workspace.projects)

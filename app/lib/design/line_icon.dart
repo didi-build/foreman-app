@@ -4,9 +4,15 @@ import 'package:material_ui/material_ui.dart';
 
 enum LineIcons {
   back('M15 5l-7 7 7 7'),
+  check('M5 12.5l4.5 4.5L19 7.5'),
   chevron('M6 9l6 6 6-6'),
+  forward('M9 6l6 6-6 6'),
   menu('M4 7h16M4 12h16M4 17h10'),
-  send('M12 19V5M5 12l7-7 7 7');
+  send('M12 19V5M5 12l7-7 7 7'),
+  settings(
+    'M4 7h9M19 7h1M4 17h1M11 17h9M13.4 7a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0-5.2 0'
+    'M5.4 17a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0-5.2 0',
+  );
 
   const LineIcons(this.data);
 
@@ -16,7 +22,13 @@ enum LineIcons {
 
 /// A line icon in the text's colour. Decorative: the control around it carries the label.
 class LineIcon extends StatelessWidget {
-  const LineIcon(this.icon, {this.flipped = false, this.color, super.key});
+  const LineIcon(
+    this.icon, {
+    this.flipped = false,
+    this.color,
+    this.size = 22,
+    super.key,
+  });
 
   final LineIcons icon;
 
@@ -24,7 +36,7 @@ class LineIcon extends StatelessWidget {
   final bool flipped;
   final Color? color;
 
-  static const double _size = 22;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +44,7 @@ class LineIcon extends StatelessWidget {
       turns: flipped ? 0.5 : 0,
       duration: Motion.quick,
       child: CustomPaint(
-        size: const Size.square(_size),
+        size: Size.square(size),
         painter: _LinePainter(icon, color ?? context.colors.text),
       ),
     );
