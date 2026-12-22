@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:foreman_app/workspace/client.dart';
 
 /// Runs Didi's commands for a screen, and keeps a plain message when one does not go through.
 mixin RunsCommands<T extends StatefulWidget> on State<T> {
@@ -15,7 +16,12 @@ mixin RunsCommands<T extends StatefulWidget> on State<T> {
     } on Exception catch (error) {
       debugPrint('A command failed: $error');
       if (mounted) {
-        setState(() => _commandError = 'That did not go through. Try again.');
+        setState(
+          () => _commandError = switch (error) {
+            Problem(:final message) => message,
+            _ => 'That did not go through. Try again.',
+          },
+        );
       }
       return false;
     }

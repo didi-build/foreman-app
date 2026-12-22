@@ -1,3 +1,4 @@
+import 'package:foreman_app/platform/passkeys/browser_passkeys.dart';
 import 'package:foreman_app/platform/sign_in/browser_sign_in.dart';
 import 'package:foreman_app/workspace/live/live_client.dart';
 import 'package:http/http.dart' as http;
@@ -11,5 +12,6 @@ Future<LiveClient?> connectLive() async {
     http: http.Client(),
     service: service,
     signInWay: BrowserSignIn(service),
+    passkeyDevice: BrowserPasskeys.ifSupported(),
   );
 }

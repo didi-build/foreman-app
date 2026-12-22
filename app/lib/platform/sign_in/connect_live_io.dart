@@ -1,3 +1,4 @@
+import 'package:foreman_app/platform/passkeys/android_passkeys.dart';
 import 'package:foreman_app/platform/phone/open_page.dart';
 import 'package:foreman_app/platform/sign_in/android_sign_in.dart';
 import 'package:foreman_app/platform/sign_in/secret_storage.dart';
@@ -22,5 +23,6 @@ Future<LiveClient?> connectLive() async {
       secrets: const KeystoreStorage(),
       openPage: openPage,
     ),
+    passkeyDevice: const AndroidPasskeys(),
   );
 }

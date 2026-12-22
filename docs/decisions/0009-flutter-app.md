@@ -28,6 +28,7 @@ This record holds what that means inside this repository.
 10. In a browser the session is a cookie the app cannot read. On Android it is a token of the phone's own, encrypted with a key from Android's key store, left out of backups, and removed on "Sign out". Signing in happens in the phone's browser and comes back through `build.didi.foreman:/signed-in` (Foreman's D-589). The app takes only the first answer to a sign-in Didi started in it.
 11. While the app is on screen it keeps one question open, which Foreman answers when something changes (Foreman's D-594). Hidden, it asks nothing. What Foreman sent stays in memory and is never written to the phone.
 12. A message shows at once and carries an id the app made, so one that is sent twice is stored once (Foreman's ADR 0128). One that does not go through comes back into the box.
+13. A device can also sign in with a passkey, made in the first ten minutes after a Google sign-in (Foreman's D-393). The browser and Android each use their own passkeys; the app only carries Foreman's challenge and the answer. Settings lists the devices, and removing one signs it out.
 
 ## Reasons
 
@@ -45,14 +46,15 @@ This record holds what that means inside this repository.
 
 ## Tests
 
-| Seam                                     | Test                                                                                                           |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| The description of a release             | One example file, read by the script's test and by the app's                                                   |
-| Finding, downloading, checking a version | Dart test with real files and hashes; GitHub and Android's side replaced                                       |
-| The update notice                        | Widget tests in the running app                                                                                |
-| The chat                                 | Widget tests of the whole app: router, pages and client together, on the sample or on a client the test drives |
-| Signing in and real work                 | Widget tests of the whole app on the live client, with Foreman's own example answer at the HTTP client         |
-| The Android sign-in                      | Dart test with the service, the browser and the key store replaced                                             |
-| The web app as built and served          | `scripts/web-app-smoke.mjs` in the `preview-check` job: a real browser opens it, sends a message and reloads   |
-| The look                                 | Image tests in light and dark, on the pinned version                                                           |
-| Android's installer                      | By hand on a simulated phone and on Didi's: no test can press Android's own confirm button here                |
+| Seam                                     | Test                                                                                                                                   |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| The description of a release             | One example file, read by the script's test and by the app's                                                                           |
+| Finding, downloading, checking a version | Dart test with real files and hashes; GitHub and Android's side replaced                                                               |
+| The update notice                        | Widget tests in the running app                                                                                                        |
+| The chat                                 | Widget tests of the whole app: router, pages and client together, on the sample or on a client the test drives                         |
+| Signing in and real work                 | Widget tests of the whole app on the live client, with Foreman's own example answer at the HTTP client                                 |
+| The Android sign-in                      | Dart test with the service, the browser and the key store replaced                                                                     |
+| Passkeys                                 | Widget tests of the whole app with the device's passkeys replaced; the browser's side by hand in Chrome with a simulated authenticator |
+| The web app as built and served          | `scripts/web-app-smoke.mjs` in the `preview-check` job: a real browser opens it, sends a message and reloads                           |
+| The look                                 | Image tests in light and dark, on the pinned version                                                                                   |
+| Android's installer                      | By hand on a simulated phone and on Didi's: no test can press Android's own confirm button here                                        |

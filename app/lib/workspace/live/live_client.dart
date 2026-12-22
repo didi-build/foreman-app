@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:foreman_app/workspace/client.dart';
 import 'package:foreman_app/workspace/live/account.dart';
 import 'package:foreman_app/workspace/live/chat_history.dart';
+import 'package:foreman_app/workspace/live/live_passkeys.dart';
 import 'package:foreman_app/workspace/live/live_workspace.dart';
 import 'package:foreman_app/workspace/live/message_id.dart';
 import 'package:foreman_app/workspace/types.dart';
@@ -24,7 +25,18 @@ class LiveClient implements ForemanClient, Account {
     required this._http,
     required this._service,
     required this._signInWay,
-  });
+    PasskeyDevice? passkeyDevice,
+  }) {
+    passkeys = passkeyDevice == null
+        ? null
+        : LivePasskeys(
+            http: _http,
+            service: _service,
+            signInWay: _signInWay,
+            device: passkeyDevice,
+            onSignedIn: _startVisit,
+          );
+  }
 
   /// The pause after no answer, or after one that came back at once with nothing new.
   static const pause = Duration(seconds: 5);
@@ -42,6 +54,9 @@ class LiveClient implements ForemanClient, Account {
   /// The service's address, with a slash at its end.
   final Uri _service;
   final SignInWay _signInWay;
+
+  @override
+  late final Passkeys? passkeys;
 
   final _followers = <_Follower>{};
   final _history = ChatHistory();
@@ -185,6 +200,11 @@ class LiveClient implements ForemanClient, Account {
     }
   }
 
+  void _startVisit() {
+    _endVisit(null);
+    _start();
+  }
+
   /// Forgets everything the last session showed.
   void _endVisit(Trouble? trouble) {
     _stop();
@@ -207,8 +227,7 @@ class LiveClient implements ForemanClient, Account {
     } on Object {
       return _endVisit(Trouble.signInFailed);
     }
-    _endVisit(null);
-    _start();
+    _startVisit();
   }
 
   @override

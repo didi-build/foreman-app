@@ -50,11 +50,13 @@ class FakeService {
     return answer(request);
   });
 
-  LiveClient connect(SignInWay way) => LiveClient(
-    http: client,
-    service: Uri.parse('https://foreman.example/api/app/'),
-    signInWay: way,
-  );
+  LiveClient connect(SignInWay way, {PasskeyDevice? passkeyDevice}) =>
+      LiveClient(
+        http: client,
+        service: Uri.parse('https://foreman.example/api/app/'),
+        signInWay: way,
+        passkeyDevice: passkeyDevice,
+      );
 
   static http.Response sends(
     Map<String, dynamic> workspace, {
@@ -116,6 +118,9 @@ class HandSignIn implements SignInWay {
     if (failsToFinish) throw Exception('expired');
     return isSignedIn = true;
   }
+
+  @override
+  Future<void> accept(String? token) async => isSignedIn = true;
 
   @override
   Future<void> forget() async => isSignedIn = false;

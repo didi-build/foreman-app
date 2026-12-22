@@ -180,6 +180,12 @@ class _SettingsScreenState extends State<SettingsScreen> with RunsCommands {
                 onChanged: (mode) => widget.appearance.value = mode,
               ),
             ),
+            if (widget.account?.passkeys != null)
+              LinkRow(
+                'Passkeys',
+                hint: 'Sign in with your fingerprint or face',
+                onOpen: () => context.go(Paths.passkeys),
+              ),
             if (widget.account case final account?)
               LinkRow('Sign out', onOpen: () => run(account.signOut())),
           ],
