@@ -4,6 +4,7 @@ import 'package:foreman_app/design/page_header.dart';
 import 'package:foreman_app/design/persona_avatar.dart';
 import 'package:foreman_app/design/pills.dart';
 import 'package:foreman_app/design/tokens.dart';
+import 'package:foreman_app/screens/error_line.dart';
 import 'package:foreman_app/screens/message_log.dart';
 import 'package:foreman_app/screens/work_actions.dart';
 import 'package:foreman_app/workspace/personas.dart';
@@ -21,7 +22,8 @@ class ChatPage extends StatefulWidget {
     required this.actions,
     required this.onDraftChanged,
     required this.onSend,
-    required this.onOpenMainChat,
+    required this.onLeaveThread,
+    this.menu,
     this.notice,
     this.error,
     super.key,
@@ -43,7 +45,10 @@ class ChatPage extends StatefulWidget {
 
   /// Whether the message was taken.
   final Future<bool> Function(String text) onSend;
-  final VoidCallback onOpenMainChat;
+  final VoidCallback onLeaveThread;
+
+  /// Opens from the side of the main chat.
+  final Widget? menu;
 
   @override
   State<ChatPage> createState() => _ChatPageState();
@@ -73,12 +78,14 @@ class _ChatPageState extends State<ChatPage> {
     final inMainChat = conversationId == mainChat;
     final threads = inMainChat ? _openThreads(workspace) : const <Work>[];
     return Scaffold(
+      drawer: widget.menu,
+      drawerScrimColor: ForemanColors.scrim,
       body: Column(
         children: [
           _ChatHeader(
             workspace: workspace,
             conversationId: conversationId,
-            onOpenMainChat: widget.onOpenMainChat,
+            onLeaveThread: widget.onLeaveThread,
           ),
           Expanded(
             // The threads and the suggestions float over the messages.
@@ -166,12 +173,12 @@ class _ChatHeader extends StatelessWidget {
   const _ChatHeader({
     required this.workspace,
     required this.conversationId,
-    required this.onOpenMainChat,
+    required this.onLeaveThread,
   });
 
   final Workspace workspace;
   final String conversationId;
-  final VoidCallback onOpenMainChat;
+  final VoidCallback onLeaveThread;
 
   String get _mainSubtitle {
     if (workspace.settings.paused) return 'Everything is paused';
@@ -188,6 +195,13 @@ class _ChatHeader extends StatelessWidget {
     if (work == null) {
       return PageHeader(
         title: 'Foreman',
+        hasEdge: false,
+        start: HeaderAction(
+          icon: LineIcons.menu,
+          label: 'Menu',
+          count: needingDidi(workspace).length,
+          onTap: Scaffold.of(context).openDrawer,
+        ),
         subtitle: _mainSubtitle,
         face: const PersonaAvatar(Persona.foreman),
       );
@@ -196,42 +210,17 @@ class _ChatHeader extends StatelessWidget {
     final team = work.team.isEmpty ? '' : ', with ${listNames(work.team)}';
     return PageHeader(
       title: work.title,
+      hasEdge: false,
       subtitle: '$project$team',
       start: HeaderAction(
         icon: LineIcons.back,
-        label: 'Back to the main chat',
+        label: 'Back',
         count: needingDidi(workspace)
             .where((other) => other.id != work.id)
             .length,
-        onTap: onOpenMainChat,
+        onTap: onLeaveThread,
       ),
       aside: PersonaStack(work.team, edge: context.colors.page),
-    );
-  }
-}
-
-/// Why Didi's last tap did nothing.
-class ErrorLine extends StatelessWidget {
-  const ErrorLine(this.text, {super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      liveRegion: true,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.s4,
-          vertical: Space.s2,
-        ),
-        child: Text(
-          text,
-          style: context.text.labelLarge!.copyWith(
-            color: context.colors.problem,
-          ),
-        ),
-      ),
     );
   }
 }

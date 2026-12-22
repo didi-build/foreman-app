@@ -1,8 +1,10 @@
+import 'package:flutter/services.dart';
 import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/platform/phone/phone_storage.dart';
 import 'package:foreman_app/platform/updates/app_updates.dart';
 import 'package:foreman_app/platform/updates/update_controller.dart';
 import 'package:foreman_app/screens/chat_screen.dart';
+import 'package:foreman_app/screens/dashboard_screen.dart';
 import 'package:foreman_app/screens/drafts.dart';
 import 'package:foreman_app/screens/missing_page.dart';
 import 'package:foreman_app/screens/opening_page.dart';
@@ -62,6 +64,17 @@ class _ForemanAppState extends State<ForemanApp> {
             path: 'thread/:workId',
             builder: (_, state) => _chat(state.pathParameters['workId']!),
           ),
+          GoRoute(
+            path: 'dashboard',
+            builder: (_, state) => _withWorkspace(
+              (workspace) => DashboardScreen(
+                workspace: workspace,
+                projectId: state.uri.queryParameters[Paths.project],
+                client: widget.client,
+                openPage: widget.openPage,
+              ),
+            ),
+          ),
         ],
       ),
     ],
@@ -105,8 +118,7 @@ class _ForemanAppState extends State<ForemanApp> {
       theme: foremanTheme(ForemanColors.light),
       darkTheme: foremanTheme(ForemanColors.dark),
       routerConfig: _router,
-      builder: (context, page) => Material(
-        color: context.colors.page,
+      builder: (context, page) => _Frame(
         child: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -121,6 +133,27 @@ class _ForemanAppState extends State<ForemanApp> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The page's colour to the edges of the screen, with the phone's own icons readable on it.
+class _Frame extends StatelessWidget {
+  const _Frame({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final icons = context.colors.brightness == Brightness.light
+        ? SystemUiOverlayStyle.dark
+        : SystemUiOverlayStyle.light;
+    return AnnotatedRegion(
+      value: icons.copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: Colors.transparent,
+      ),
+      child: Material(color: context.colors.page, child: child),
     );
   }
 }

@@ -33,3 +33,14 @@ Future<void> expectScreen(WidgetTester tester, String name) => expectLater(
   find.byType(MaterialApp),
   matchesGoldenFile('../images/$name.png'),
 );
+
+/// Everything that takes a tap has a label and is at least 44 pixels each way.
+Future<void> expectTappable(WidgetTester tester) async {
+  await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+  await expectLater(
+    tester,
+    meetsGuideline(
+      const MinimumTapTargetGuideline(size: Size.square(44), link: ''),
+    ),
+  );
+}

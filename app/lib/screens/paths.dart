@@ -3,4 +3,13 @@ abstract final class Paths {
   static const chat = '/';
 
   static String thread(String workId) => '/thread/$workId';
+
+  /// Every project, or one.
+  static String dashboard([String? projectId]) => Uri(
+    path: '/dashboard',
+    queryParameters: projectId == null ? null : {project: projectId},
+  ).toString();
+
+  /// The name of the project in a dashboard's address.
+  static const project = 'project';
 }

@@ -80,7 +80,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Half a thought');
     await tap(tester, 'Open thread: Dark theme');
     expect(messageBox(tester), isEmpty);
-    await tap(tester, RegExp('^Back to the main chat'));
+    await tap(tester, RegExp('^Back'));
     expect(messageBox(tester), 'Half a thought');
 
     await openApp(tester, storage: storage);
@@ -267,13 +267,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     for (final link in ['/', '/thread/how-it-works']) {
       await openApp(tester, at: link);
-      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-      await expectLater(
-        tester,
-        meetsGuideline(
-          const MinimumTapTargetGuideline(size: Size(44, 44), link: ''),
-        ),
-      );
+      await expectTappable(tester);
     }
     semantics.dispose();
   });

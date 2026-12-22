@@ -87,6 +87,9 @@ class ForemanColors extends ThemeExtension<ForemanColors> {
   /// The focus ring, the same in both.
   static const focus = Color(0xFF3B82F6);
 
+  /// What dims the page behind the menu, the same in both.
+  static const scrim = Color(0x77000000);
+
   final Brightness brightness;
   final Color page;
   final Color soft;
