@@ -1,23 +1,51 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:foreman_app/workspace/live/account.dart';
 import 'package:foreman_app/workspace/live/live_client.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 
 /// Foreman's own example answer: a copy of test/fixtures/app-workspace-example.json there.
 final serviceExample = jsonDecode(
   File('test/fixtures/service-workspace.json').readAsStringSync(),
 ) as Map<String, dynamic>;
 
-/// Stands in for Foreman's service. A test sets what it answers.
+/// Stands in for Foreman's service. It holds a question until [workspace] changes, as the real one
+/// does. A test can replace what it answers.
 class FakeService {
-  Future<http.Response> Function(http.Request) answer = (_) async =>
-      sends(serviceExample);
+  late Future<http.Response> Function(http.Request) answer = holdsUntilChanged;
   final requests = <http.Request>[];
 
-  late final http.Client client = MockClient((request) {
+  Map<String, dynamic> _workspace = serviceExample;
+  int _version = 1;
+
+  /// Made when a question is held, so it lives in the test's own time.
+  Completer<void>? _changed;
+
+  Map<String, dynamic> get workspace => _workspace;
+
+  set workspace(Map<String, dynamic> next) {
+    _workspace = next;
+    _version++;
+    _changed?.complete();
+    _changed = null;
+  }
+
+  /// The questions about everything, and not the messages and other commands.
+  Iterable<http.Request> get questions =>
+      requests.where((request) => request.url.path.endsWith('/workspace'));
+
+  Future<http.Response> holdsUntilChanged(http.Request request) async {
+    if (request.method == 'POST') return http.Response('', 204);
+    final waits = request.url.queryParameters['wait'] == '1';
+    if (waits && request.headers['if-none-match'] == '"$_version"') {
+      await (_changed ??= Completer()).future;
+    }
+    return sends(_workspace, tag: '"$_version"');
+  }
+
+  late final http.Client client = _FakeHttp((request) {
     requests.add(request);
     return answer(request);
   });
@@ -38,6 +66,31 @@ class FakeService {
   );
 
   static http.Response refuses() => http.Response('{"error":"x"}', 401);
+}
+
+/// Answers from a function, and gives up a request when the app does.
+class _FakeHttp extends http.BaseClient {
+  _FakeHttp(this._answer);
+
+  final Future<http.Response> Function(http.Request) _answer;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final body = await request.finalize().toBytes();
+    final asked = http.Request(request.method, request.url)
+      ..headers.addAll(request.headers)
+      ..bodyBytes = body;
+    final http.Response answer = await Future.any([
+      _answer(asked),
+      if (request case http.Abortable(:final abortTrigger?))
+        abortTrigger.then((_) => throw http.RequestAbortedException()),
+    ]);
+    return http.StreamedResponse(
+      Stream.value(answer.bodyBytes),
+      answer.statusCode,
+      headers: answer.headers,
+    );
+  }
 }
 
 /// A way to sign in that a test finishes by hand.

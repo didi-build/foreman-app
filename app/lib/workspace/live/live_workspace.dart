@@ -1,38 +1,44 @@
 import 'package:foreman_app/workspace/personas.dart';
-import 'package:foreman_app/workspace/standing_answers.dart';
 import 'package:foreman_app/workspace/types.dart';
 
-// What Foreman's service sends (Foreman's ADR 0126, src/core/app-workspace.ts there) and how it
-// becomes the app's own workspace. The conversations are made here: Foreman stores none yet, so
-// each thread is its work's card, and the main chat says what needs Didi and answers the three
-// questions that are always there.
-
-/// A question asked since the app opened. It is not stored, so it goes when the app closes.
-class Asked {
-  const Asked(this.conversationId, this.text, this.reply);
-
-  final String conversationId;
-  final String text;
-  final StandingReply reply;
-}
+// What Foreman's service sends (its ADR 0126 and 0128, src/core/app-workspace.ts and app-chats.ts
+// there), and how it becomes the app's own workspace.
 
 typedef _Json = Map<String, dynamic>;
 
-/// The service's answer without its conversations, which [withConversations] adds.
-Workspace readServiceAnswer(Map<String, dynamic> sent) => Workspace(
-  readOnly: true,
-  today: sent['today'] as String,
-  projects: _each(sent['projects'], _project),
-  works: _each(
+Workspace readServiceAnswer(Map<String, dynamic> sent) {
+  final works = _each(
     sent['works'],
     (work) => _work(work, answerPage: sent['answerPage'] as String),
-  ),
-  conversations: const {},
-  settings: _settings(sent['settings'] as _Json),
-  pausedProjectIds: const {},
-  costs: _each(sent['costs'], _cost),
-  reports: _each(sent['reports'], _report),
-  log: _each(sent['log'], _event),
+  );
+  final stored = sent['conversations'] as _Json? ?? const {};
+  return Workspace(
+    readOnly: true,
+    today: sent['today'] as String,
+    projects: _each(sent['projects'], _project),
+    works: works,
+    conversations: {
+      mainChat: const Conversation([]),
+      // Work that was planned outside the chat has no conversation there.
+      for (final Work(:id) in works)
+        id: const Conversation([], takesMessages: false),
+      for (final MapEntry(key: id, value: conversation) in stored.entries)
+        id: _conversation(conversation as _Json),
+    },
+    settings: _settings(sent['settings'] as _Json),
+    pausedProjectIds: const {},
+    costs: _each(sent['costs'], _cost),
+    reports: _each(sent['reports'], _report),
+    log: _each(sent['log'], _event),
+  );
+}
+
+/// A page of older messages.
+({List<Message> messages, bool hasOlder}) readOlderMessages(
+  Map<String, dynamic> sent,
+) => (
+  messages: _each(sent['messages'], _message),
+  hasOlder: sent['hasOlder'] as bool,
 );
 
 /// A service that is older than the app may leave a list out.
@@ -60,14 +66,7 @@ Project _project(_Json project) => Project(
 
 Work _work(_Json work, {required String answerPage}) {
   final team = [for (final name in work['team'] as List) _persona(name)];
-  final requests = _each(
-    work['needs'],
-    (request) => Request(
-      id: request['id'] as String,
-      persona: _persona(request['persona']),
-      text: request['text'] as String,
-    ),
-  );
+  final plan = work['plan'] as _Json?;
   return Work(
     id: work['id'] as String,
     projectId: work['projectId'] as String,
@@ -78,14 +77,100 @@ Work _work(_Json work, {required String answerPage}) {
       otherwise: WorkStage.planning,
     ),
     working: work['working'] as bool,
-    planVersion: 0,
-    team: team.isEmpty ? const [Persona.foreman] : team,
-    settled: const [],
-    steps: _each(work['steps'], _step),
-    need: requests.isEmpty
+    planVersion: plan?['version'] as int? ?? 0,
+    plan: plan == null
         ? null
-        : OpenRequests(requests, answerPage: answerPage),
+        : WorkPlan(
+            hash: plan['hash'] as String,
+            plan: plan['plan'] as String,
+            productDirection: plan['productDirection'] as String,
+          ),
+    chatCostUsd: (work['chatCostUsd'] as num?)?.toDouble(),
+    team: team.isEmpty ? const [Persona.foreman] : team,
+    settled: _each(
+      work['settled'],
+      (settled) =>
+          Settled(_persona(settled['persona']), settled['text'] as String),
+    ),
+    steps: _each(work['steps'], _step),
+    need: _need((work['needs'] as List).cast(), answerPage),
   );
+}
+
+/// What a work waits for. Its open requests come first: they stop a build, a thread only waits.
+Need? _need(List<_Json> needs, String answerPage) {
+  bool isInThread(_Json need) =>
+      need['kind'] == 'question' || need['kind'] == 'approval';
+
+  final requests = [
+    for (final need in needs)
+      if (!isInThread(need))
+        Request(
+          id: need['id'] as String,
+          persona: _persona(need['persona']),
+          text: need['text'] as String,
+        ),
+  ];
+  if (requests.isNotEmpty) {
+    return OpenRequests(requests, answerPage: answerPage);
+  }
+  return switch (needs.firstOrNull) {
+    null => null,
+    {'kind': 'approval'} => const PlanApproval(),
+    final question => Question(
+      _persona(question['persona']),
+      question['text'] as String,
+    ),
+  };
+}
+
+Conversation _conversation(_Json conversation) => Conversation(
+  _each(conversation['messages'], _message),
+  hasOlder: conversation['hasOlder'] as bool,
+  typing: switch (conversation['typing']) {
+    null => null,
+    final name => _persona(name),
+  },
+);
+
+Message _message(_Json message) {
+  final id = message['id'] as String;
+  return switch (message['kind']) {
+    'didi' => DidiMessage(id, message['text'] as String),
+    'joined' => JoinedMessage(
+      id,
+      _persona(message['persona']),
+      message['reason'] as String,
+    ),
+    'failed' => FailedMessage(id, switch (message['failure']) {
+      'refused' => AnswerFailure.refused,
+      'no_model' => AnswerFailure.noModel,
+      'unusable' => AnswerFailure.unusable,
+      'too_long' => AnswerFailure.tooLong,
+      _ => AnswerFailure.unreachable,
+    }),
+    _ => PersonaMessage(
+      id,
+      _persona(message['persona']),
+      text: switch (message['text']) {
+        final String text when text.isNotEmpty => text,
+        _ => null,
+      },
+      choices: switch (message['choices']) {
+        final _Json choices => Choices(
+          (choices['options'] as List).cast(),
+          recommended: choices['recommended'] as int?,
+          answered: choices['answered'] as bool,
+        ),
+        _ => null,
+      },
+      card: switch (message['card']) {
+        {'kind': 'work', 'workId': final String workId} => WorkCardRef(workId),
+        {'kind': 'cost'} => const CostCardRef(),
+        _ => null,
+      },
+    ),
+  };
 }
 
 Step _step(_Json step) => Step(
@@ -132,35 +217,3 @@ LogEvent _event(_Json event) => LogEvent(
   text: event['text'] as String,
   details: (event['details'] as Map).cast(),
 );
-
-/// [workspace] with a main chat that opens on what needs Didi, a thread for each work, and the
-/// answers to what was [asked].
-Workspace withConversations(Workspace workspace, List<Asked> asked) {
-  Conversation conversation(String id, List<Message> opening) => Conversation([
-    ...opening,
-    for (final (index, question) in asked.indexed)
-      if (question.conversationId == id) ...[
-        DidiMessage('asked-$index', question.text),
-        ..._saidByForeman('answer-$index', question.reply),
-      ],
-  ]);
-
-  return workspace.copyWith(
-    conversations: {
-      mainChat: conversation(
-        mainChat,
-        _saidByForeman('opening', whatNeedsDidi(workspace)),
-      ),
-      for (final Work(:id) in workspace.works)
-        id: conversation(id, [
-          PersonaMessage('card-$id', Persona.foreman, card: WorkCardRef(id)),
-        ]),
-    },
-  );
-}
-
-List<Message> _saidByForeman(String id, StandingReply reply) => [
-  PersonaMessage(id, Persona.foreman, text: reply.text),
-  for (final (index, card) in reply.cards.indexed)
-    PersonaMessage('$id-$index', Persona.foreman, card: card),
-];

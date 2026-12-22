@@ -38,6 +38,14 @@ class HandClient implements ForemanClient {
       _take('send $conversationId: $text');
 
   @override
+  Future<void> tryAgain(String conversationId) =>
+      _take('try again $conversationId');
+
+  @override
+  Future<void> loadOlder(String conversationId) =>
+      _take('older $conversationId');
+
+  @override
   Future<void> buildPlan(String workId, int planVersion) =>
       _take('build $workId $planVersion');
 

@@ -73,6 +73,14 @@ class SampleClient implements ForemanClient {
     };
   }
 
+  /// Nothing fails in the sample.
+  @override
+  Future<void> tryAgain(String conversationId) async {}
+
+  /// The sample always has every message.
+  @override
+  Future<void> loadOlder(String conversationId) async {}
+
   @override
   Future<void> sendMessage(String conversationId, String text) async {
     // Didi's own message shows at once, even while a persona is writing.

@@ -49,6 +49,12 @@ abstract interface class ForemanClient {
 
   Future<void> sendMessage(String conversationId, String text);
 
+  /// Asks for an answer again after a [FailedMessage].
+  Future<void> tryAgain(String conversationId);
+
+  /// Brings the messages before the ones that are here.
+  Future<void> loadOlder(String conversationId);
+
   /// Approves the plan Didi saw. Refused when the plan has changed since.
   Future<void> buildPlan(String workId, int planVersion);
 

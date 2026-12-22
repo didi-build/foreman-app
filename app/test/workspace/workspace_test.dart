@@ -193,14 +193,10 @@ void main() {
       );
     });
 
-    test('offers only what works when nothing can be changed', () {
-      final works = [real(need: openRequests)];
-      expect(labels(withWorks(works, readOnly: true)), [
-        'Answer a request',
-        ...standingQuestions,
-      ]);
+    test('does not offer to build where that is not possible yet', () {
+      final ready = planning(const PlanApproval());
       expect(
-        labels(withWorks(works, readOnly: true), 'real'),
+        labels(withWorks([ready], readOnly: true), ready.id),
         standingQuestions,
       );
     });

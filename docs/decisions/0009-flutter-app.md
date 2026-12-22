@@ -26,7 +26,8 @@ This record holds what that means inside this repository.
 8. The app is signed with a temporary key until Didi makes the real one. The temporary key is in the repository on purpose. It is not a secret, and it proves nothing about who built an app.
 9. The app shows real work only at `foreman.didi.build` and in a release signed with the real key. Everywhere else, previews included, it shows sample data and says so.
 10. In a browser the session is a cookie the app cannot read. On Android it is a token of the phone's own, encrypted with a key from Android's key store, left out of backups, and removed on "Sign out". Signing in happens in the phone's browser and comes back through `build.didi.foreman:/signed-in` (Foreman's D-589). The app takes only the first answer to a sign-in Didi started in it.
-11. While the app is on screen it asks Foreman for changes every five seconds. Hidden, it asks nothing. What Foreman sent stays in memory and is never written to the phone.
+11. While the app is on screen it keeps one question open, which Foreman answers when something changes (Foreman's D-594). Hidden, it asks nothing. What Foreman sent stays in memory and is never written to the phone.
+12. A message shows at once and carries an id the app made, so one that is sent twice is stored once (Foreman's ADR 0128). One that does not go through comes back into the box.
 
 ## Reasons
 

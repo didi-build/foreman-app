@@ -202,7 +202,9 @@ void main() {
     expect(find.text('Just now').hitTestable(), findsOneWidget);
   });
 
-  testWidgets('real work can be looked at and not written to', (tester) async {
+  testWidgets('a request of real work is answered outside the app', (
+    tester,
+  ) async {
     const page = 'https://windmill.example/answer';
     final opened = <Uri>[];
     final readOnly = Workspace(
@@ -232,7 +234,6 @@ void main() {
       client: HandClient(workspace: readOnly),
       openPage: (page) async => opened.add(page),
     );
-    expect(find.byType(TextField), findsNothing);
     expect(find.text('Pick a layout for the card'), findsOneWidget);
     await tap(tester, 'Answer in Windmill');
     expect(opened, [Uri.parse(page)]);

@@ -57,6 +57,8 @@ class _ChatScreenState extends State<ChatScreen> with RunsCommands {
       ),
       onDraftChanged: (text) => drafts.save(conversationId, text),
       onSend: (text) => run(client.sendMessage(conversationId, text)),
+      onTryAgain: () => run(client.tryAgain(conversationId)),
+      onLoadOlder: () => run(client.loadOlder(conversationId)),
       onLeaveThread: () => goBack(context),
       menu: conversationId == mainChat ? AppMenu(workspace) : null,
     );

@@ -3,8 +3,9 @@ import 'dart:convert';
 
 import 'package:foreman_app/workspace/client.dart';
 import 'package:foreman_app/workspace/live/account.dart';
+import 'package:foreman_app/workspace/live/chat_history.dart';
 import 'package:foreman_app/workspace/live/live_workspace.dart';
-import 'package:foreman_app/workspace/standing_answers.dart';
+import 'package:foreman_app/workspace/live/message_id.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:http/http.dart' as http;
 
@@ -13,10 +14,11 @@ typedef _Follower = ({
   void Function(Trouble?)? onTrouble,
 });
 
-/// The client for Foreman's service (Foreman's ADR 0126).
+/// The client for Foreman's service (Foreman's ADR 0126 and 0128).
 ///
-/// It asks for everything every few seconds while someone follows. An unchanged answer is an empty
-/// 304. Nothing can be changed through it yet except signing in and out.
+/// While someone follows, one question is always open: the service holds it until something
+/// changes, and the app asks the next one at once. Didi can talk here and sign in and out. Plans
+/// are not built and settings not changed through it yet.
 class LiveClient implements ForemanClient, Account {
   LiveClient({
     required this._http,
@@ -24,8 +26,16 @@ class LiveClient implements ForemanClient, Account {
     required this._signInWay,
   });
 
-  static const askEvery = Duration(seconds: 5);
+  /// The pause after no answer, or after one that came back at once with nothing new.
+  static const pause = Duration(seconds: 5);
+
+  /// The pause after a change, so a burst of them is not a burst of questions.
+  static const breath = Duration(milliseconds: 300);
+
   static const _giveUpAfter = Duration(seconds: 15);
+
+  /// The service holds a question for up to 25 seconds.
+  static const _giveUpHeldAfter = Duration(seconds: 40);
 
   final http.Client _http;
 
@@ -34,15 +44,18 @@ class LiveClient implements ForemanClient, Account {
   final SignInWay _signInWay;
 
   final _followers = <_Follower>{};
+  final _history = ChatHistory();
   Workspace? _sent;
   String? _tag;
   Trouble? _trouble;
-  List<Asked> _asked = const [];
-  Timer? _next;
-  bool _asking = false;
 
-  /// Goes up with each sign-in and sign-out, so an answer that was on its way is not shown after.
-  int _visit = 0;
+  /// The ids of messages that may or may not have reached Foreman, by where and what they say.
+  /// Sending one again uses its id again.
+  final _unsure = <(String, String), String>{};
+
+  /// Ends the questions of before: each start and stop makes a new one.
+  Completer<void> _round = Completer();
+  Timer? _alarm;
 
   @override
   void Function() follow(
@@ -51,73 +64,114 @@ class LiveClient implements ForemanClient, Account {
   }) {
     final follower = (onUpdate: onUpdate, onTrouble: onTrouble);
     _followers.add(follower);
-    if (_sent case final sent?) onUpdate(withConversations(sent, _asked));
+    if (_sent case final sent?) onUpdate(_history.addTo(sent));
     if (_trouble case final trouble?) onTrouble?.call(trouble);
-    unawaited(_ask());
+    if (_followers.length == 1) _start();
     return () {
       _followers.remove(follower);
-      if (_followers.isEmpty) _next?.cancel();
+      if (_followers.isEmpty) _stop();
     };
   }
 
-  /// Asks now, and then again and again while someone follows.
-  Future<void> _ask() async {
-    _next?.cancel();
-    if (_asking || _followers.isEmpty) return;
-    if (!_signInWay.mayBeSignedIn) return _endVisit(Trouble.signedOut);
-    _asking = true;
-    final visit = _visit;
-    try {
-      await _askOnce();
-    } finally {
-      _asking = false;
-    }
-    if (_followers.isEmpty) return;
-    if (visit != _visit) return _ask();
-    // Once signed out, only signing in helps.
-    if (_isSignedOut) return;
-    _next = Timer(askEvery, () => unawaited(_ask()));
+  void _stop() {
+    _alarm?.cancel();
+    _round.complete();
+    _round = Completer();
   }
 
-  bool get _isSignedOut =>
-      _trouble == Trouble.signedOut || _trouble == Trouble.signInFailed;
+  void _start() {
+    _stop();
+    if (_followers.isEmpty) return;
+    if (_signInWay.mayBeSignedIn) {
+      unawaited(_keepAsking(_round));
+    } else {
+      _setTrouble(Trouble.signedOut);
+    }
+  }
 
-  Future<void> _askOnce() async {
-    final visit = _visit;
+  Future<void> _keepAsking(Completer<void> round) async {
+    // The first question is answered at once, so a dead connection shows at once.
+    var isFirst = true;
+    while (!round.isCompleted) {
+      final canWait = !isFirst && _tag != null && _trouble == null;
+      isFirst = false;
+      final rest = await _askOnce(round, canWait: canWait);
+      if (round.isCompleted) return;
+      if (rest > Duration.zero) await _rest(rest, round);
+    }
+  }
+
+  Future<void> _rest(Duration time, Completer<void> round) {
+    final rested = Completer<void>();
+    _alarm = Timer(time, rested.complete);
+    return Future.any([rested.future, round.future]);
+  }
+
+  /// How long to rest before the next question.
+  Future<Duration> _askOnce(
+    Completer<void> round, {
+    required bool canWait,
+  }) async {
+    final taken = Stopwatch()..start();
     try {
-      final answer = await _http
-          .get(
-            _service.resolve('workspace'),
-            headers: {..._signInWay.headers, 'if-none-match': ?_tag},
-          )
-          .timeout(_giveUpAfter);
-      if (visit != _visit) return;
+      final answer = await _get(
+        canWait ? 'workspace?wait=1' : 'workspace',
+        round: round,
+        giveUpAfter: canWait ? _giveUpHeldAfter : _giveUpAfter,
+        headers: {'if-none-match': ?_tag},
+      );
+      if (round.isCompleted) return Duration.zero;
       switch (answer.statusCode) {
         case 200:
-          _sent = readServiceAnswer(
-            jsonDecode(utf8.decode(answer.bodyBytes)) as Map<String, dynamic>,
-          );
+          final sent = readServiceAnswer(_json(answer));
+          _sent = sent;
           _tag = answer.headers['etag'];
+          _history.take(sent);
           _show();
           _setTrouble(null);
+          return breath;
         case 304:
           _setTrouble(null);
+          if (!canWait) return Duration.zero;
+          final wasHeld = taken.elapsed > const Duration(seconds: 1);
+          return wasHeld ? breath : pause;
         case 401:
           await _signInWay.forget();
-          _endVisit(Trouble.signedOut);
+          if (!round.isCompleted) _endVisit(Trouble.signedOut);
         default:
           _setTrouble(Trouble.unreachable);
       }
     } on Object {
       // No signal, no answer in time, or an answer that is not what the app expects.
-      if (visit == _visit) _setTrouble(Trouble.unreachable);
+      if (!round.isCompleted) _setTrouble(Trouble.unreachable);
     }
+    return pause;
   }
+
+  Future<http.Response> _get(
+    String path, {
+    required Duration giveUpAfter,
+    Completer<void>? round,
+    Map<String, String> headers = const {},
+  }) async {
+    final request = http.AbortableRequest(
+      'GET',
+      _service.resolve(path),
+      abortTrigger: round?.future,
+    )..headers.addAll({..._signInWay.headers, ...headers});
+    return _http
+        .send(request)
+        .then(http.Response.fromStream)
+        .timeout(giveUpAfter);
+  }
+
+  Map<String, dynamic> _json(http.Response answer) =>
+      jsonDecode(utf8.decode(answer.bodyBytes)) as Map<String, dynamic>;
 
   void _show() {
     final sent = _sent;
     if (sent == null) return;
-    final workspace = withConversations(sent, _asked);
+    final workspace = _history.addTo(sent);
     for (final follower in _followers.toList()) {
       follower.onUpdate(workspace);
     }
@@ -133,11 +187,11 @@ class LiveClient implements ForemanClient, Account {
 
   /// Forgets everything the last session showed.
   void _endVisit(Trouble? trouble) {
-    _next?.cancel();
-    _visit++;
+    _stop();
     _sent = null;
     _tag = null;
-    _asked = const [];
+    _history.forget();
+    _unsure.clear();
     _setTrouble(trouble);
   }
 
@@ -154,7 +208,7 @@ class LiveClient implements ForemanClient, Account {
       return _endVisit(Trouble.signInFailed);
     }
     _endVisit(null);
-    await _ask();
+    _start();
   }
 
   @override
@@ -169,16 +223,67 @@ class LiveClient implements ForemanClient, Account {
     _endVisit(Trouble.signedOut);
   }
 
-  // Commands
+  // Talking
 
   @override
   Future<void> sendMessage(String conversationId, String text) async {
-    final sent = _sent;
-    final reply = sent == null ? null : standingReply(sent, text);
-    if (reply == null) return _notYet();
-    _asked = [..._asked, Asked(conversationId, text, reply)];
+    final what = (conversationId, text);
+    final id = _unsure.putIfAbsent(what, newMessageId);
+    _history.startSending(conversationId, id, text);
+    _show();
+    try {
+      await _post('messages', {
+        'chatId': conversationId,
+        'id': id,
+        'text': text,
+      });
+      _unsure.remove(what);
+    } on Object {
+      _history.stopSending(id);
+      _show();
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> tryAgain(String conversationId) => _post('messages/try-again', {
+    'chatId': conversationId,
+    'id': newMessageId(),
+  });
+
+  Future<void> _post(String path, Map<String, String> body) async {
+    final answer = await _http
+        .post(
+          _service.resolve(path),
+          headers: {..._signInWay.headers, 'content-type': 'application/json'},
+          body: jsonEncode(body),
+        )
+        .timeout(_giveUpAfter);
+    if (answer.statusCode != 204) {
+      throw Exception('$path answered ${answer.statusCode}');
+    }
+  }
+
+  @override
+  Future<void> loadOlder(String conversationId) async {
+    final round = _round;
+    final before = _history.firstOf(conversationId);
+    if (before == null) return;
+    final path = Uri(
+      path: 'messages',
+      queryParameters: {'chatId': conversationId, 'before': before},
+    );
+    final answer = await _get('$path', giveUpAfter: _giveUpAfter);
+    if (answer.statusCode != 200) {
+      throw Exception('Older messages answered ${answer.statusCode}');
+    }
+    // A second tap may have brought them already, or Didi signed out.
+    if (_history.firstOf(conversationId) != before || round != _round) return;
+    _history.addOlder(conversationId, readOlderMessages(_json(answer)));
     _show();
   }
+
+  // Not yet
 
   Future<void> _notYet() async =>
       throw const Refused('Foreman cannot take this yet');

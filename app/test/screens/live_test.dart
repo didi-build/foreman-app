@@ -1,6 +1,7 @@
 // Seam: the whole app on the live client (widget), with a stand-in for Foreman's service at the
 // HTTP client. It answers with the service's own example, so the two repositories agree.
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foreman_app/workspace/live/live_client.dart';
@@ -40,7 +41,7 @@ void main() {
 
   Future<void> wait(WidgetTester tester, [int rounds = 1]) async {
     for (var round = 0; round < rounds; round++) {
-      await tester.pump(LiveClient.askEvery);
+      await tester.pump(LiveClient.pause);
       await tester.pumpAndSettle();
     }
   }
@@ -89,31 +90,152 @@ void main() {
     expect(find.text('Sign in with Google'), findsOneWidget);
   });
 
-  testWidgets('opens on what needs Didi, and on where to answer it', (
-    tester,
-  ) async {
+  testWidgets('opens an empty chat on what needs Didi, and on where to answer '
+      'it', (tester) async {
+    service.workspace = {...serviceExample, 'conversations': _conversations()};
     final opened = <Uri>[];
     await open(tester, openPage: (page) async => opened.add(page));
-    expect(find.text('2 things need you.'), findsOneWidget);
+    expect(find.textContaining('3 waiting for you'), findsOneWidget);
     expect(find.text('Which design do you want?'), findsOneWidget);
-    expect(find.byType(TextField), findsNothing);
     await tester.tap(find.text('Answer in Windmill').hitTestable().last);
     await tester.pumpAndSettle();
     expect(opened, [Uri.parse('https://windmill.example.com/answer')]);
   });
 
-  testWidgets('answers the three questions from the real work', (tester) async {
+  testWidgets('shows a thread as the team left it, with its plan', (
+    tester,
+  ) async {
+    await open(tester, at: '/thread/thread-1');
+    expect(find.text('Good idea. I am asking the Developer.'), findsOneWidget);
+    expect(find.textContaining('a reason'), findsOneWidget);
+    expect(find.text('Write too'), findsOneWidget);
+    expect(find.text('Notes open without a network'), findsOneWidget);
+    expect(find.text('Keep a copy of the notes on the phone.'), findsOneWidget);
+    expect(find.textContaining(r'cost $0.12'), findsOneWidget);
+    await tap(tester, 'Read only');
+    expect(_sentTo(service, 'messages'), [
+      {'chatId': 'thread-1', 'id': _isUuid, 'text': 'Read only'},
+    ]);
+  });
+
+  testWidgets('work that was planned outside the chat has no message box', (
+    tester,
+  ) async {
     await open(tester, at: '/thread/search');
-    for (final (question, answer) in [
-      ('What is running?', 'One build is moving along.'),
-      ('What needs me?', '2 things need you.'),
-      ('What did it cost?', 'Here is what each project used.'),
-    ]) {
-      await tester.ensureVisible(control(question));
-      await tap(tester, question);
-      expect(find.text(answer), findsOneWidget);
+    expect(find.text('Search in the notes'), findsWidgets);
+    expect(find.byType(TextField), findsNothing);
+    expect(control('What needs me?'), findsNothing);
+  });
+
+  testWidgets('shows a message at once, and once, while Foreman takes it', (
+    tester,
+  ) async {
+    await open(tester);
+    final taken = Completer<http.Response>();
+    service.answer = (request) => request.method == 'POST'
+        ? taken.future
+        : service.holdsUntilChanged(request);
+    await send(tester, 'Can it sync too?');
+    expect(find.text('Can it sync too?'), findsOneWidget);
+
+    final id = _sentTo(service, 'messages').single['id'] as String;
+    service.workspace = {
+      ...serviceExample,
+      'conversations': _conversations(
+        main: [
+          {'kind': 'didi', 'id': id, 'text': 'Can it sync too?'},
+        ],
+        typing: 'product',
+      ),
+    };
+    taken.complete(http.Response('', 204));
+    // A persona who types never holds still, so this cannot wait for that.
+    for (var frame = 0; frame < 3; frame++) {
+      await tester.pump(const Duration(seconds: 1));
     }
-    expect(control(RegExp(r'^Notes\n\$0\.64')), findsOneWidget);
+    expect(find.text('Can it sync too?'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Product is typing')), findsOneWidget);
+  });
+
+  testWidgets('gives a message back that did not go through, and sends it '
+      'again under the same id', (tester) async {
+    await open(tester);
+    var works = false;
+    service.answer = (request) => request.method == 'POST'
+        ? Future.value(http.Response('', works ? 204 : 502))
+        : service.holdsUntilChanged(request);
+    await send(tester, 'Hello');
+    expect(find.textContaining('did not go through'), findsOneWidget);
+    expect(messageBox(tester), 'Hello');
+    works = true;
+    await tap(tester, 'Send');
+    final sent = _sentTo(service, 'messages');
+    expect(sent, hasLength(2));
+    expect(sent.first['id'], sent.last['id']);
+  });
+
+  testWidgets('says why there is no answer, and asks again', (tester) async {
+    service.workspace = {
+      ...serviceExample,
+      'conversations': _conversations(
+        main: [
+          {'kind': 'didi', 'id': 'm1', 'text': 'Hello'},
+          {'kind': 'failed', 'id': 'm2', 'failure': 'no_model'},
+        ],
+      ),
+    };
+    await open(tester);
+    expect(find.textContaining('no working model key'), findsOneWidget);
+    await tap(tester, 'Try again');
+    expect(_sentTo(service, 'messages/try-again'), [
+      {'chatId': mainChat, 'id': _isUuid},
+    ]);
+  });
+
+  testWidgets('brings earlier messages, and keeps them when new ones come', (
+    tester,
+  ) async {
+    Map<String, dynamic> message(int number) => {
+      'kind': 'didi',
+      'id': 'm$number',
+      'text': 'Message $number.',
+    };
+    Map<String, dynamic> newest(int from, int to) => {
+      ...serviceExample,
+      'conversations': _conversations(
+        main: [for (var number = from; number <= to; number++) message(number)],
+        hasOlder: true,
+      ),
+    };
+    service
+      ..workspace = newest(3, 4)
+      ..answer = (request) => request.url.path.endsWith('/messages')
+          ? Future.value(
+              http.Response(
+                jsonEncode({
+                  'messages': [message(1), message(2)],
+                  'hasOlder': false,
+                }),
+                200,
+              ),
+            )
+          : service.holdsUntilChanged(request);
+    await open(tester);
+    expect(find.text('Message 2.'), findsNothing);
+    await tap(tester, 'Show earlier messages');
+    expect(
+      service.requests
+          .lastWhere((request) => request.url.path.endsWith('/messages'))
+          .url
+          .queryParameters,
+      {'chatId': mainChat, 'before': 'm3'},
+    );
+    service.workspace = newest(4, 5);
+    await wait(tester);
+    for (var number = 1; number <= 5; number++) {
+      expect(find.text('Message $number.'), findsOneWidget);
+    }
+    expect(find.text('Show earlier messages'), findsNothing);
   });
 
   testWidgets('shows the real costs, reports, log and settings', (
@@ -139,7 +261,7 @@ void main() {
     service.answer = (request) => request.method == 'POST'
         ? Future.value(http.Response('', 204))
         : late.future;
-    await tester.pump(LiveClient.askEvery);
+    await tester.pump(LiveClient.pause);
     await tester.scrollUntilVisible(find.text('Sign out'), 200);
     await tester.pumpAndSettle();
     await tap(tester, 'Sign out');
@@ -163,16 +285,29 @@ void main() {
     expect(way.isSignedIn, isTrue);
   });
 
-  testWidgets('asks every few seconds, and shows what changed', (tester) async {
+  testWidgets('keeps one question open, and shows a change at once', (
+    tester,
+  ) async {
     await open(tester, at: '/dashboard');
-    service.answer = (_) async => http.Response('', 304);
-    await wait(tester);
-    expect(service.requests.last.headers['if-none-match'], '"one"');
+    await wait(tester, 5);
+    expect(service.questions, hasLength(2));
+    expect(service.questions.last.url.queryParameters, {'wait': '1'});
+    expect(service.questions.last.headers['if-none-match'], '"1"');
     expect(find.text('Weekly summary'), findsOneWidget);
-    service.answer = (_) async =>
-        FakeService.sends({...serviceExample, 'works': <Object>[]});
+    service.workspace = {...serviceExample, 'works': <Object>[]};
     await wait(tester);
     expect(find.text('Nothing needs you'), findsOneWidget);
+  });
+
+  testWidgets('does not hurry a service that does not hold the question', (
+    tester,
+  ) async {
+    await open(tester);
+    service
+      ..answer = ((_) async => http.Response('', 304))
+      ..workspace = serviceExample;
+    await wait(tester, 4);
+    expect(service.questions.length, lessThan(8));
   });
 
   testWidgets('stops asking while the app is not on screen', (tester) async {
@@ -185,8 +320,10 @@ void main() {
     ]) {
       binding.handleAppLifecycleStateChanged(state);
     }
-    await tester.pump(LiveClient.askEvery * 5);
-    expect(service.requests, hasLength(1));
+    final asked = service.requests.length;
+    service.workspace = {...serviceExample, 'works': <Object>[]};
+    await tester.pump(LiveClient.pause * 5);
+    expect(service.requests, hasLength(asked));
     for (final state in [
       AppLifecycleState.hidden,
       AppLifecycleState.inactive,
@@ -195,7 +332,7 @@ void main() {
       binding.handleAppLifecycleStateChanged(state);
     }
     await tester.pumpAndSettle();
-    expect(service.requests, hasLength(2));
+    expect(service.requests.length, greaterThan(asked));
   });
 
   testWidgets('says when Foreman does not answer, keeps what it had, and '
@@ -243,27 +380,63 @@ void main() {
     expect(find.text('Export a note'), findsOneWidget);
   });
 
-  testWidgets('a command it cannot give yet does not pass for done', (
-    tester,
-  ) async {
-    final live = service.connect(way);
-    final stop = live.follow((_) {});
-    await tester.pumpAndSettle();
-    await expectLater(live.sendMessage(mainChat, 'Hello'), throwsException);
-    await expectLater(live.buildPlan('search', 0), throwsException);
-    stop();
+  testWidgets('does not offer to build a plan yet', (tester) async {
+    final work = (serviceExample['works'] as List).first as Map;
+    service.workspace = {
+      ...serviceExample,
+      'works': [
+        {
+          ...work,
+          'stage': 'ready',
+          'needs': [
+            {...(work['needs'] as List).first as Map, 'kind': 'approval'},
+          ],
+        },
+      ],
+    };
+    await open(tester, at: '/dashboard');
+    expect(find.text('Notes that work offline'), findsOneWidget);
+    expect(find.text('Build it'), findsNothing);
+    expect(find.text('Change'), findsOneWidget);
+    await expectLater(
+      service.connect(way).buildPlan('thread-1', 2),
+      throwsException,
+    );
   });
 
   for (final brightness in Brightness.values) {
     testWidgets('looks right in ${brightness.name}', (tester) async {
-      await open(tester, brightness: brightness);
-      await expectScreen(tester, 'live-chat-${brightness.name}');
+      await open(tester, brightness: brightness, at: '/thread/thread-1');
+      await expectScreen(tester, 'live-thread-${brightness.name}');
       service.answer = (_) async => FakeService.refuses();
       await open(tester, brightness: brightness);
       await expectScreen(tester, 'sign-in-${brightness.name}');
     });
   }
 }
+
+final _isUuid = matches(
+  RegExp(
+    r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+  ),
+);
+
+/// The bodies of the commands sent to [path].
+List<Map<String, dynamic>> _sentTo(FakeService service, String path) => [
+  for (final request in service.requests)
+    if (request.method == 'POST' && request.url.path == '/api/app/$path')
+      jsonDecode(request.body) as Map<String, dynamic>,
+];
+
+/// The example's conversations with another main chat.
+Map<String, dynamic> _conversations({
+  List<Map<String, dynamic>> main = const [],
+  bool hasOlder = false,
+  String? typing,
+}) => {
+  ...serviceExample['conversations'] as Map<String, dynamic>,
+  'main': {'messages': main, 'hasOlder': hasOlder, 'typing': typing},
+};
 
 /// What Android does with the link the browser opens.
 Future<void> _comeBack(WidgetTester tester, String query) async {
