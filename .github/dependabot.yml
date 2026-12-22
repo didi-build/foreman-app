@@ -41,3 +41,43 @@ updates:
         applies-to: version-updates
         patterns: ["*"]
         update-types: ["patch"]
+
+  - package-ecosystem: pub
+    directory: /app
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 3
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      pub-minor:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["minor"]
+      pub-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["patch"]
+
+  - package-ecosystem: gradle
+    directory: /app/android
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 3
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      gradle-minor:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["minor"]
+      gradle-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["patch"]

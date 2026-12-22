@@ -11,6 +11,10 @@ build/
 out/
 .turbo/
 
+# Flutter
+.dart_tool/
+.gradle/
+
 # TypeScript
 *.tsbuildinfo
 

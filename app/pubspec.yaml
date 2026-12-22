@@ -1,0 +1,32 @@
+name: foreman_app
+description: Foreman's own app, for Android and the web.
+publish_to: none
+# The release job sets both numbers (.github/workflows/android.yml); these are for local builds.
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  crypto: 3.0.8
+  flutter:
+    sdk: flutter
+  http: 1.7.0
+  material_ui: 1.14.0
+  path_parsing: 1.1.0
+
+dev_dependencies:
+  flutter_lints: 6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  fonts:
+    # Nunito, the two halves @fontsource-variable/nunito splits it into, as TrueType files.
+    # The licence is LICENSES/nunito-OFL.txt.
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito.ttf
+    - family: NunitoExt
+      fonts:
+        - asset: assets/fonts/NunitoExt.ttf

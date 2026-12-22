@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="launcher_background">#FFF1D6</color>
+    <!-- The page colour of lib/design/tokens.dart, so the app opens without a flash. -->
+    <color name="page">#FFFDFB</color>
+</resources>
