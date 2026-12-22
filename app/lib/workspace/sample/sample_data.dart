@@ -239,7 +239,6 @@ Workspace createSampleWorkspace(DateTime now) {
   final today = dayOf(now);
   final [_, _, _, _, dayBefore, yesterday, _] = weekEnding(today);
   return Workspace(
-    settingsReadOnly: false,
     today: today,
     projects: _projects,
     works: [for (final sample in _samples) sample.work],

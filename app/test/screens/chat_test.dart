@@ -208,7 +208,6 @@ void main() {
     const page = 'https://windmill.example/answer';
     final opened = <Uri>[];
     final realWork = Workspace(
-      settingsReadOnly: true,
       today: _sample.today,
       projects: _sample.projects,
       works: [

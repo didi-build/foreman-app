@@ -176,9 +176,7 @@ class SelectRow<T> extends StatelessWidget {
 
   /// Null when nothing is chosen.
   final T? value;
-
-  /// Null when it cannot be changed now.
-  final ValueChanged<T>? onChanged;
+  final ValueChanged<T> onChanged;
 
   String get _chosen =>
       options.where((option) => option.value == value).firstOrNull?.label ??
@@ -187,8 +185,6 @@ class SelectRow<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final SelectRow(:onChanged) = this;
-    if (onChanged == null) return ValueRow(label, _chosen, hint: hint);
     return _Row(
       label: label,
       hint: hint,

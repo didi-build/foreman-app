@@ -98,14 +98,11 @@ void main() {
     expect(find.text('Nothing yet'), findsOneWidget);
   });
 
-  testWidgets('real settings can be read and not changed', (tester) async {
+  testWidgets('shows a value outside the short list, and one not set', (
+    tester,
+  ) async {
     final client = HandClient(
-      workspace: Workspace(
-        settingsReadOnly: true,
-        today: _sample.today,
-        projects: _sample.projects,
-        works: _sample.works,
-        conversations: _sample.conversations,
+      workspace: _sample.copyWith(
         settings: const OverallSettings(
           paused: false,
           stuckAfterMinutes: null,
@@ -113,17 +110,11 @@ void main() {
           dailySpendUsd: null,
           docsSites: 3,
         ),
-        pausedProjectIds: const {},
-        costs: const [],
-        reports: const [],
-        log: const [],
       ),
     );
     await openApp(tester, client: client, at: '/settings');
-    expect(find.textContaining('These are the real settings'), findsOneWidget);
     expect(find.text('Not set'), findsWidgets);
     expect(find.text('4 tries'), findsOneWidget);
-    expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
   });
 
   testWidgets('remembers light or dark on this phone', (tester) async {

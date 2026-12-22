@@ -43,7 +43,6 @@ void main() {
         planVersion: planVersion,
       );
   Workspace withWorks(List<Work> works) => Workspace(
-    settingsReadOnly: false,
     today: workspace.today,
     projects: workspace.projects,
     works: works,

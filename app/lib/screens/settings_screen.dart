@@ -71,25 +71,22 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> with RunsCommands {
   @override
   Widget build(BuildContext context) {
-    final Workspace(:settings, :projects, :settingsReadOnly) = widget.workspace;
+    final Workspace(:settings, :projects) = widget.workspace;
 
-    /// What a changed row does, or null where nothing can be changed.
-    ValueChanged<T>? changing<T>(SettingsChange Function(T) change) =>
-        settingsReadOnly
-        ? null
-        : (value) => run(widget.client.changeSettings(change(value)));
+    /// What a changed row does.
+    ValueChanged<T> changing<T>(SettingsChange Function(T) change) =>
+        (value) => run(widget.client.changeSettings(change(value)));
 
     return PageFrame(
       title: 'Settings',
       error: commandError,
       body: _Groups([
-        if (settingsReadOnly) const _ReadOnlyNote(),
         SettingsGroup(
           title: 'Work',
           rows: [
             SwitchRow(
               'Pause everything',
-              hint: 'Nothing new starts, in any project',
+              hint: 'Nothing new starts. What runs now finishes its step',
               on: settings.paused,
               onChanged: changing(
                 (bool paused) => SettingsChange(paused: paused),
@@ -238,7 +235,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen>
   @override
   Widget build(BuildContext context) {
     final ProjectSettingsScreen(:workspace, :project, :client) = widget;
-    final Workspace(:settings, :settingsReadOnly) = workspace;
+    final settings = workspace.settings;
     final registries = project.packageRegistries.join(', ');
     return PageFrame(
       title: project.name,
@@ -246,7 +243,6 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen>
       error: commandError,
       otherwise: Paths.settings,
       body: _Groups([
-        if (settingsReadOnly) const _ReadOnlyNote(),
         SettingsGroup(
           title: 'Work',
           rows: [
@@ -258,7 +254,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen>
               on:
                   settings.paused ||
                   workspace.pausedProjectIds.contains(project.id),
-              onChanged: settings.paused || settingsReadOnly
+              onChanged: settings.paused
                   ? null
                   : (paused) =>
                         run(client.pauseProject(project.id, paused: paused)),
@@ -333,15 +329,6 @@ class _Groups extends StatelessWidget {
     itemCount: groups.length,
     separatorBuilder: (_, _) => const SizedBox(height: Space.s5),
     itemBuilder: (_, index) => groups[index],
-  );
-}
-
-class _ReadOnlyNote extends StatelessWidget {
-  const _ReadOnlyNote();
-
-  @override
-  Widget build(BuildContext context) => const QuietNote(
-    'These are the real settings. Changing them here comes later.',
   );
 }
 

@@ -13,7 +13,6 @@ Workspace readServiceAnswer(Map<String, dynamic> sent) {
   );
   final stored = sent['conversations'] as _Json? ?? const {};
   return Workspace(
-    settingsReadOnly: true,
     today: sent['today'] as String,
     projects: _each(sent['projects'], _project),
     works: works,
@@ -26,7 +25,10 @@ Workspace readServiceAnswer(Map<String, dynamic> sent) {
         id: _conversation(conversation as _Json),
     },
     settings: _settings(sent['settings'] as _Json),
-    pausedProjectIds: const {},
+    pausedProjectIds: {
+      for (final project in _each(sent['projects'], (project) => project))
+        if (project['paused'] == true) project['id'] as String,
+    },
     costs: _each(sent['costs'], _cost),
     reports: _each(sent['reports'], _report),
     log: _each(sent['log'], _event),
