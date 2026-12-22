@@ -179,14 +179,3 @@ export function atTask(steps: Step[], doneTasks: number): Step[] {
     }),
   }));
 }
-
-export type StandingAnswer = "needs-me" | "cost" | "running";
-
-/** The question about everything that a message asks, if it does. */
-export function standingQuestion(text: string): StandingAnswer | null {
-  if (/\b(needs?|waiting)\b.*\b(me|my)\b/i.test(text)) return "needs-me";
-  if (!/\?$/.test(text)) return null;
-  if (/\b(costs?|spent|spend|money)\b/i.test(text)) return "cost";
-  if (/\b(running|building|going|status|progress)\b/i.test(text)) return "running";
-  return null;
-}

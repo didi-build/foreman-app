@@ -315,16 +315,22 @@ export function ChatPage({
           {error}
         </p>
       )}
-      <Composer
-        inputRef={input}
-        placeholder={inMainChat ? "Message Foreman" : "Message the group"}
-        value={draft}
-        onChange={onDraftChange}
-        onSend={(text) => {
-          onDraftChange("");
-          onSend(text);
-        }}
-      />
+      {workspace.readOnly ? (
+        <p className="chat-read-only">
+          You can look at your real work here. Chatting with the team comes next.
+        </p>
+      ) : (
+        <Composer
+          inputRef={input}
+          placeholder={inMainChat ? "Message Foreman" : "Message the group"}
+          value={draft}
+          onChange={onDraftChange}
+          onSend={(text) => {
+            onDraftChange("");
+            onSend(text);
+          }}
+        />
+      )}
     </div>
   );
 }

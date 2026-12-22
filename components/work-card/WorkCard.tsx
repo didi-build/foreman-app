@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { PERSONA_NAMES } from "../../src/workspace/personas.js";
-import type { Work } from "../../src/workspace/types.js";
+import type { Request, Work } from "../../src/workspace/types.js";
 import { statusOf } from "../../src/workspace/work.js";
-import { Button } from "../button/Button.js";
+import { Button, LinkButton } from "../button/Button.js";
 import { DesignOptions } from "../design-options/DesignOptions.js";
 import { Icon } from "../icon/Icon.js";
 import { PersonaAvatar, PersonaStack } from "../persona-avatar/PersonaAvatar.js";
@@ -43,6 +43,30 @@ function Settled({ settled }: Pick<Work, "settled">) {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/** What Foreman asks Didi, and where to answer it until the app can. */
+function Requests({
+  requests,
+  answerPage,
+}: {
+  requests: Request[];
+  answerPage: string;
+}) {
+  return (
+    <section className="work-card-section work-card-requests">
+      <h3>Needs you</h3>
+      <ul>
+        {requests.map(({ id, persona, text }) => (
+          <li key={id}>
+            <PersonaAvatar persona={persona} size="small" />
+            <span>{text}</span>
+          </li>
+        ))}
+      </ul>
+      <LinkButton label="Answer in Windmill" href={answerPage} wide newTab />
     </section>
   );
 }
@@ -109,7 +133,9 @@ export function WorkCard({
       </button>
       {open && (
         <div className="work-card-details">
-          <Settled settled={work.settled} />
+          {(work.settled.length > 0 || work.working === undefined) && (
+            <Settled settled={work.settled} />
+          )}
           {work.steps.length > 0 && (
             <section className="work-card-section">
               <h3>Progress</h3>
@@ -121,6 +147,7 @@ export function WorkCard({
       {need?.kind === "design-pick" && (
         <DesignOptions options={need.options} onPick={onPickDesign} />
       )}
+      {need?.kind === "requests" && <Requests {...need} />}
       {need?.kind === "approval" && (
         <div className="work-card-actions">
           <Button label="Build it" wide onClick={onBuild} />

@@ -12,7 +12,7 @@ Foreman's own app: the planning chat, the plans and items views, and the system 
 ## Interfaces
 
 - **Inbound:** one person, in the browser.
-- **Outbound:** `ForemanClient` (`src/workspace/client.ts`), the only way the pages reach Foreman. Today the sample client answers it, in memory.
+- **Outbound:** `ForemanClient` (`src/workspace/client.ts`), the only way the pages reach Foreman. On `foreman.didi.build` the live client answers it: it reads `/api/app/workspace` every five seconds while the app is on screen. Everywhere else the sample client does, in memory. [ADR 0009](../decisions/0009-live-client-on-the-real-address.md) says why.
 
 ## Environments
 
@@ -29,4 +29,4 @@ A route in `src/app/` follows the workspace (projects, work, conversations, sett
 
 ## Open questions
 
-- The routes under `/api` that the real client calls (Foreman's ADR 0115, open points).
+- The routes that take a message, a settled plan or a changed setting (Foreman's ADR 0125, live planning).

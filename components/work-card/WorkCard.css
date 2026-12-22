@@ -109,6 +109,19 @@
   gap: 9px;
 }
 
+.work-card-requests {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.work-card-requests h3 {
+  margin: 0;
+}
+
+.work-card-requests li {
+  overflow-wrap: anywhere;
+}
+
 .work-card-quiet {
   margin: 0;
   color: var(--text-muted);

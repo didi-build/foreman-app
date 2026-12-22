@@ -13,6 +13,15 @@ export type ButtonProps = {
   onClick?: () => void;
 };
 
+export type LinkButtonProps = Pick<ButtonProps, "label" | "variant" | "wide"> & {
+  href: string;
+  /** Opens beside the app, for a page outside it. */
+  newTab?: boolean;
+};
+
+const classes = (variant: ButtonProps["variant"], wide: boolean) =>
+  `button button--${variant}${wide ? " button--wide" : ""}`;
+
 export function Button({
   label,
   accessibleLabel,
@@ -25,12 +34,31 @@ export function Button({
   return (
     <button
       type={type}
-      className={`button button--${variant}${wide ? " button--wide" : ""}`}
+      className={classes(variant, wide)}
       aria-label={accessibleLabel}
       disabled={disabled}
       onClick={onClick}
     >
       {label}
     </button>
+  );
+}
+
+/** A button that goes to another page. */
+export function LinkButton({
+  label,
+  href,
+  variant = "primary",
+  wide = false,
+  newTab = false,
+}: LinkButtonProps) {
+  return (
+    <a
+      className={classes(variant, wide)}
+      href={href}
+      {...(newTab ? { target: "_blank", rel: "noreferrer" } : {})}
+    >
+      {label}
+    </a>
   );
 }

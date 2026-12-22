@@ -61,13 +61,16 @@ export function SwitchRow({ on, disabled = false, onChange, ...text }: SwitchRow
 
 export type SelectRowProps<Value extends string | number> = RowText & {
   options: { value: Value; label: string }[];
-  value: Value;
+  /** `null` when nothing is chosen. */
+  value: NoInfer<Value> | null;
+  disabled?: boolean;
   onChange?: (value: Value) => void;
 };
 
 export function SelectRow<Value extends string | number>({
   options,
   value,
+  disabled = false,
   onChange,
   ...text
 }: SelectRowProps<Value>) {
@@ -80,7 +83,8 @@ export function SelectRow<Value extends string | number>({
       <Label {...text} />
       <select
         aria-label={text.label}
-        value={value}
+        value={value ?? ""}
+        disabled={disabled}
         onChange={(event) => choose(event.target.value)}
       >
         {options.map((option) => (

@@ -21,14 +21,17 @@ const MOST_NEXT_STEPS = 2;
 /** What moves work soonest comes first. */
 const URGENCY: Record<Need["kind"], number> = {
   "design-pick": 0,
-  approval: 1,
-  question: 2,
+  requests: 1,
+  approval: 2,
+  question: 3,
 };
 
 function openLabel(need: Need): string {
   switch (need.kind) {
     case "design-pick":
       return "Pick a design";
+    case "requests":
+      return "Answer a request";
     case "approval":
       return "Review the plan";
     case "question":
@@ -67,6 +70,12 @@ export function suggestionsFor(
     kind: "say",
     label,
   }));
+  // Nobody could answer more than these yet.
+  if (workspace.readOnly) {
+    return conversationId === MAIN_CHAT
+      ? [...forMainChat(workspace), ...standing]
+      : standing;
+  }
   if (conversationId !== MAIN_CHAT) {
     const work = workspace.works.find(({ id }) => id === conversationId);
     return [...(work ? forThread(work) : []), ...standing];

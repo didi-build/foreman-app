@@ -24,6 +24,29 @@ export const workCardGallery: GalleryEntry = {
       name: "Paused",
       props: { work: building, projectName: "launchpad", paused: true },
     },
+    {
+      name: "Open requests",
+      props: {
+        work: {
+          ...building,
+          settled: [],
+          working: false,
+          need: {
+            kind: "requests",
+            answerPage: "#answer",
+            requests: [
+              { id: "one", persona: "designer", text: "Pick a design" },
+              {
+                id: "two",
+                persona: "product",
+                text: "The check failed three times on the same step. Should the team try another way?",
+              },
+            ],
+          },
+        },
+        projectName: "launchpad",
+      },
+    },
     { name: "Done", props: { work: done, projectName: "form-trial" } },
   ],
 };

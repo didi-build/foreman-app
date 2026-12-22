@@ -1,5 +1,6 @@
 // Foreman on sample data: kept in memory and gone on reload, with scripted personas and builds
 // that move by themselves. No model is called and nothing leaves the phone.
+import { standingReply } from "../standing-answers.js";
 import type { ForemanClient } from "../client.js";
 import { listNames, PERSONA_NAMES, type Persona } from "../personas.js";
 import {
@@ -11,7 +12,7 @@ import {
   type Work,
   type Workspace,
 } from "../types.js";
-import { beingBuilt, isPaused, needingDidi, statusOf } from "../work.js";
+import { beingBuilt, isPaused, statusOf } from "../work.js";
 import { createSampleWorkspace } from "./sample-data.js";
 import {
   atTask,
@@ -19,7 +20,6 @@ import {
   JOIN_REASONS,
   listenerFor,
   QUESTIONS,
-  standingQuestion,
   stepsFor,
   teamFor,
   titleFrom,
@@ -211,40 +211,11 @@ export function createSampleClient(
 
   /** Answers a question about everything, and says whether it was one. */
   async function answerStanding(id: string, text: string): Promise<boolean> {
-    const question = standingQuestion(text);
-    if (question === null) return false;
-    if (question === "cost") {
-      await speak(id, "foreman", { text: "Here is what each project used." });
-      addMessage(id, {
-        kind: "persona",
-        id: newId(),
-        persona: "foreman",
-        card: { kind: "cost" },
-      });
-      return true;
-    }
-    const asksForNeeds = question === "needs-me";
-    const works = asksForNeeds ? needingDidi(workspace) : beingBuilt(workspace);
-    const count = works.length;
-    const summary = asksForNeeds
-      ? [
-          "Nothing needs you right now.",
-          "One thing needs you.",
-          `${count} things need you.`,
-        ]
-      : [
-          "Nothing is building right now.",
-          "One build is moving along.",
-          `${count} builds are moving along.`,
-        ];
-    await speak(id, "foreman", { text: summary[Math.min(count, 2)] });
-    for (const { id: workId } of works) {
-      addMessage(id, {
-        kind: "persona",
-        id: newId(),
-        persona: "foreman",
-        card: { kind: "work", workId },
-      });
+    const reply = standingReply(workspace, text);
+    if (reply === null) return false;
+    await speak(id, "foreman", { text: reply.text });
+    for (const card of reply.cards) {
+      addMessage(id, { kind: "persona", id: newId(), persona: "foreman", card });
     }
     return true;
   }

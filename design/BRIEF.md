@@ -105,8 +105,10 @@ faster while they work. Reduced motion is always respected and stops all of it.
     wait for Didi.
   - Insights is its own section. Each part says what it does not cover.
   - A setting whose alert is not built says so.
-- Network states are part of the design: offline, a message waiting to send, and the chat catching
-  up. They come with the real service.
+- When Foreman does not answer, the app keeps what it last showed, says so in a line at the top, and
+  keeps trying. A message waiting to send, and the chat catching up, come with live planning.
+- Signed out, the app is one screen with one button. What has no real data yet says what comes and
+  when, and shows no sample in its place.
 
 ## 9. Accessibility
 
@@ -131,5 +133,4 @@ Don't:
 Out of scope for design for now:
 
 - Answering approvals in the app: they stay on Windmill's pages for v1.
-- Sign-in screens, until the plan that adds sign-in.
 - The Map, until its plan.

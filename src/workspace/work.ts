@@ -31,18 +31,42 @@ function progressOf(work: Work): number {
   return tasks.filter(({ state }) => state === "done").length / (tasks.length || 1);
 }
 
+/** What a build waits for from Didi, or `null` when it waits for nothing. */
+function waitingText(need: Work["need"]): string | null {
+  if (need === null) return null;
+  return need.kind === "design-pick" ? "Two designs, you pick one" : "Waiting for you";
+}
+
 function buildStatus(work: Work, paused: boolean): WorkStatus {
+  const idle = work.working === false;
+  if (work.steps.length === 0) {
+    return {
+      text: waitingText(work.need) ?? "Splitting it into steps",
+      persona: "product",
+      active: !work.need && !paused && !idle,
+      phase: "Building",
+      progress: 0,
+    };
+  }
   const index = work.steps.findIndex((step) => stepState(step) !== "done");
   const step = work.steps[index];
-  const now = step?.tasks.find(({ state }) => state !== "done")?.text ?? "Starting";
-  const waits = work.need !== null;
+  const task = step?.tasks.find(({ state }) => state !== "done");
+  const now = task === undefined ? "Finishing up" : task.text;
+  const waiting = waitingText(work.need);
   return {
-    text: waits ? "Two designs, you pick one" : paused ? "Paused" : now,
+    text: waiting ?? (paused ? "Paused" : idle ? `Waiting. Next: ${now}` : now),
     persona: step?.persona ?? "foreman",
-    active: !waits && !paused,
-    phase: `Step ${index + 1} of ${work.steps.length}`,
+    active: waiting === null && !paused && !idle,
+    phase:
+      step === undefined ? "Building" : `Step ${index + 1} of ${work.steps.length}`,
     progress: progressOf(work),
   };
+}
+
+function planningText({ need, working }: Work): string {
+  if (need?.kind === "requests") return "Waiting for you";
+  if (working === undefined) return "Talking it through";
+  return working ? "The team is looking at it" : "Waiting for the team";
 }
 
 export function statusOf(work: Work, paused: boolean): WorkStatus {
@@ -58,7 +82,7 @@ export function statusOf(work: Work, paused: boolean): WorkStatus {
           }
         : {
             ...still,
-            text: "Talking it through",
+            text: planningText(work),
             persona: "product",
             phase: "Planning",
           };
@@ -89,7 +113,16 @@ export function needingDidi(workspace: Workspace, projectId?: string): Work[] {
 }
 
 export function beingBuilt(workspace: Workspace): Work[] {
-  return workspace.works.filter(({ stage, need }) => stage === "building" && !need);
+  return workspace.works.filter(
+    ({ stage, need, working }) => stage === "building" && !need && working !== false,
+  );
+}
+
+/** Builds that nobody is on right now and that do not wait for Didi either. */
+export function waitingForNextStep(workspace: Workspace): Work[] {
+  return workspace.works.filter(
+    ({ stage, need, working }) => stage === "building" && !need && working === false,
+  );
 }
 
 export function projectName(workspace: Workspace, projectId: string): string {

@@ -56,7 +56,7 @@ export function StepList({ steps }: { steps: Step[] }) {
         const state = stepState(step);
         const open = (state === "active") !== toggled.has(index);
         return (
-          <li key={step.title} className={`step step--${state}`}>
+          <li key={`${index} ${step.title}`} className={`step step--${state}`}>
             <Marker state={state} />
             <div className="step-body">
               <button

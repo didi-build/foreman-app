@@ -27,8 +27,32 @@ const STUCK_TIMES = [
   { value: 60, label: "1 hour" },
   { value: 120, label: "2 hours" },
 ];
-const TRIES = [2, 3, 5].map((value) => ({ value, label: `${value} tries` }));
-const SPENDS = [10, 25, 50].map((value) => ({ value, label: `$${value}` }));
+const minutesLabel = (minutes: number) => `${minutes} minutes`;
+const triesLabel = (tries: number) => `${tries} tries`;
+const spendLabel = (usd: number) => `$${usd}`;
+const TRIES = [2, 3, 5].map((value) => ({ value, label: triesLabel(value) }));
+const SPENDS = [10, 25, 50].map((value) => ({ value, label: spendLabel(value) }));
+
+type NumberOption = { value: number; label: string };
+
+/** The choices, with what is set now among them even when it is not one of them. */
+function withCurrent(
+  options: NumberOption[],
+  current: number | null,
+  labelOf: (value: number) => string,
+): NumberOption[] {
+  if (current === null) return options;
+  if (options.some(({ value }) => value === current)) return options;
+  return [...options, { value: current, label: labelOf(current) }];
+}
+
+function ReadOnlyNote() {
+  return (
+    <p className="page-note">
+      These are the real settings. Changing them here comes later.
+    </p>
+  );
+}
 
 const TEAM: { persona: Persona; does: string }[] = [
   { persona: "product", does: "Shapes the idea and leads the talk" },
@@ -45,18 +69,20 @@ export type SettingsPageProps = {
   onAppearance: (appearance: Appearance) => void;
   onOpenProject: (projectId: string) => void;
   onOpenLog: () => void;
+  onSignOut?: () => void;
   onClose: () => void;
 };
 
 /** What holds for every project. */
 export function SettingsPage({
-  workspace: { settings, projects },
+  workspace: { settings, projects, readOnly },
   appearance,
   error,
   onChange,
   onAppearance,
   onOpenProject,
   onOpenLog,
+  onSignOut,
   onClose,
 }: SettingsPageProps) {
   return (
@@ -71,23 +97,27 @@ export function SettingsPage({
             {error}
           </p>
         )}
+        {readOnly && <ReadOnlyNote />}
         <SettingsGroup title="Work">
           <SwitchRow
             label="Pause everything"
             hint="Nothing new starts, in any project"
             on={settings.paused}
+            disabled={readOnly}
             onChange={(paused) => onChange({ paused })}
           />
           <SelectRow
             label="Tell me when a build is stuck"
             hint="This alert is not built yet"
-            options={STUCK_TIMES}
+            options={withCurrent(STUCK_TIMES, settings.stuckAfterMinutes, minutesLabel)}
+            disabled={readOnly}
             value={settings.stuckAfterMinutes}
             onChange={(stuckAfterMinutes) => onChange({ stuckAfterMinutes })}
           />
           <SelectRow
             label="Failed tries before the team steps in"
-            options={TRIES}
+            options={withCurrent(TRIES, settings.failedTries, triesLabel)}
+            disabled={readOnly}
             value={settings.failedTries}
             onChange={(failedTries) => onChange({ failedTries })}
           />
@@ -100,7 +130,8 @@ export function SettingsPage({
           <SelectRow
             label="Call me when a day passes"
             hint="Work keeps going. This call is not built yet"
-            options={SPENDS}
+            options={withCurrent(SPENDS, settings.dailySpendUsd, spendLabel)}
+            disabled={readOnly}
             value={settings.dailySpendUsd}
             onChange={(dailySpendUsd) => onChange({ dailySpendUsd })}
           />
@@ -132,6 +163,7 @@ export function SettingsPage({
             value={appearance}
             onChange={onAppearance}
           />
+          {onSignOut && <LinkRow label="Sign out" onOpen={onSignOut} />}
         </SettingsGroup>
         <SettingsGroup title="For developers">
           <LinkRow
@@ -161,7 +193,7 @@ export type ProjectSettingsPageProps = {
 
 /** One project. In version 1 only its own pause can be set (Foreman's ADR 0125, choice 3). */
 export function ProjectSettingsPage({
-  workspace: { settings, pausedProjectIds, costs },
+  workspace: { settings, pausedProjectIds, costs, readOnly },
   project,
   error,
   onPause,
@@ -183,6 +215,7 @@ export function ProjectSettingsPage({
             {error}
           </p>
         )}
+        {readOnly && <ReadOnlyNote />}
         <SettingsGroup title="Work">
           <SwitchRow
             label="Pause this project"
@@ -192,7 +225,7 @@ export function ProjectSettingsPage({
                 : "Other projects keep going"
             }
             on={settings.paused || pausedProjectIds.includes(project.id)}
-            disabled={settings.paused}
+            disabled={settings.paused || readOnly}
             onChange={onPause}
           />
         </SettingsGroup>
@@ -205,10 +238,12 @@ export function ProjectSettingsPage({
             hint="This cannot be turned off"
             value="Always asks you"
           />
-          <ValueRow
-            label="Holds personal data"
-            value={project.holdsPersonalData ? "Yes" : "No"}
-          />
+          {project.holdsPersonalData !== null && (
+            <ValueRow
+              label="Holds personal data"
+              value={project.holdsPersonalData ? "Yes" : "No"}
+            />
+          )}
           <ValueRow
             label="May download packages from"
             value={registries === "" ? "Nowhere" : registries}
@@ -220,7 +255,7 @@ export function ProjectSettingsPage({
             label="File storage"
             value={project.hasFileStorage ? "On" : "Off"}
           />
-          <ValueRow label="Cost this week" value={formatUsd(weekUsd)} />
+          {!readOnly && <ValueRow label="Cost this week" value={formatUsd(weekUsd)} />}
         </SettingsGroup>
         <SettingsGroup title="What the team remembers">
           {project.memory === null ? (

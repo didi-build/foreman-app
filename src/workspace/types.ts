@@ -1,11 +1,12 @@
-// Everything the app shows, in the shapes the screens read. Foreman's server side (ADR 0125 in the
-// foreman repository) will answer in these shapes; today the sample client does (./sample).
+// Everything the app shows, in the shapes the screens read. The sample client (./sample) and the
+// live client (./live), which reads Foreman's service, both answer in these shapes.
 import type { Persona } from "./personas.js";
 
 export type Project = {
   id: string;
   name: string;
-  holdsPersonalData: boolean;
+  /** `null` when Foreman does not say. */
+  holdsPersonalData: boolean | null;
   packageRegistries: string[];
   hosting: string;
   hasFileStorage: boolean;
@@ -27,8 +28,12 @@ export type Step = { title: string; persona: Persona; tasks: Task[] };
 /** `planning`: being talked through. `ready`: Didi can tap "Build it". */
 export type WorkStage = "planning" | "ready" | "building" | "done";
 
+export type Request = { id: string; persona: Persona; text: string };
+
 /** Something only Didi can answer. */
 export type Need =
+  /** Open requests that Didi answers outside the app for now. */
+  | { kind: "requests"; requests: Request[]; answerPage: string }
   | { kind: "question"; persona: Persona; text: string }
   | { kind: "approval" }
   | { kind: "design-pick"; options: string[] };
@@ -47,6 +52,11 @@ export type Work = {
   /** Empty until it is built. */
   steps: Step[];
   need: Need | null;
+  /**
+   * Whether someone is on it right now, for real work. The sample leaves it out, since there a
+   * stage alone says so. Real work also has nothing under `settled` until live planning.
+   */
+  working?: boolean;
 };
 
 export type Choices = {
@@ -80,9 +90,10 @@ export type Conversation = {
 
 export type OverallSettings = {
   paused: boolean;
-  stuckAfterMinutes: number;
-  failedTries: number;
-  dailySpendUsd: number;
+  /** `null` when it is not set. */
+  stuckAfterMinutes: number | null;
+  failedTries: number | null;
+  dailySpendUsd: number | null;
   docsSites: number;
 };
 
@@ -117,6 +128,11 @@ export type LogEvent = {
 export const MAIN_CHAT = "main";
 
 export type Workspace = {
+  /**
+   * Real work that can be seen and not changed here yet: no messages, no "Build it", no settings,
+   * and no costs, reports or log (slices 3b and later of Foreman's ADR 0126).
+   */
+  readOnly: boolean;
   /** Today, as YYYY-MM-DD, by the server's clock. */
   today: string;
   projects: Project[];

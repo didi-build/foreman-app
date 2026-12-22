@@ -246,6 +246,7 @@ export function createSampleWorkspace(now: Date): Workspace {
   const [, , , , dayBefore = today, yesterday = today] = weekEnding(today);
   const works = sampleWorks();
   return {
+    readOnly: false,
     today,
     projects: SAMPLE_PROJECTS,
     works,

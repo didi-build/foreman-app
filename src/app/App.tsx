@@ -12,8 +12,9 @@ import {
   SettingsPage,
   type SettingsPageProps,
 } from "../ui/SettingsPage.js";
+import { NotYetPage, OpeningPage, SignInPage } from "../ui/StatusPages.js";
 import type { WorkActions } from "../ui/WorkCardFor.js";
-import type { ForemanClient } from "../workspace/client.js";
+import type { ForemanClient, Trouble } from "../workspace/client.js";
 import { MAIN_CHAT, type LogEvent, type Workspace } from "../workspace/types.js";
 import { needingDidi } from "../workspace/work.js";
 import { useAppearance } from "./appearance.js";
@@ -21,6 +22,8 @@ import { useAppearance } from "./appearance.js";
 export type AppProps = {
   client: ForemanClient;
   notice?: string;
+  /** Where signing in starts, for a client that needs it. */
+  signInUrl?: string;
 };
 
 const ACTION_FAILED = "That did not go through. Try again.";
@@ -34,10 +37,11 @@ const paths = {
   log: "/log",
 };
 
-function useWorkspace(client: ForemanClient): Workspace | undefined {
+function useWorkspace(client: ForemanClient) {
   const [workspace, setWorkspace] = useState<Workspace>();
-  useEffect(() => client.follow(setWorkspace), [client]);
-  return workspace;
+  const [trouble, setTrouble] = useState<Trouble | null>(null);
+  useEffect(() => client.follow(setWorkspace, setTrouble), [client]);
+  return { workspace, trouble };
 }
 
 /** Runs a client command and keeps a plain message when it fails. */
@@ -214,6 +218,7 @@ function SettingsRoute({
         onAppearance={onAppearance}
         onOpenProject={(id) => navigate(paths.settings(id))}
         onOpenLog={() => navigate(paths.log)}
+        onSignOut={client.signOut && (() => run(client.signOut!()))}
         onClose={goBack}
       />
     );
@@ -232,13 +237,16 @@ function SettingsRoute({
   );
 }
 
-export function App({ client, notice }: AppProps) {
-  const workspace = useWorkspace(client);
+export function App({ client, notice, signInUrl = "" }: AppProps) {
+  const { workspace, trouble } = useWorkspace(client);
   const [drafts, setDrafts] = useState<Drafts>({});
   const [appearance, setAppearance] = useAppearance();
   const closeInsights = useGoBack(paths.chat);
   const closeLog = useGoBack(paths.settings());
-  if (workspace === undefined) return null;
+  if (trouble === "signed-out") return <SignInPage signInUrl={signInUrl} />;
+  if (workspace === undefined) {
+    return <OpeningPage unreachable={trouble === "unreachable"} />;
+  }
 
   const route = { client, workspace };
   const chat = (
@@ -249,32 +257,58 @@ export function App({ client, notice }: AppProps) {
       onDraftChange={(id, text) => setDrafts((before) => ({ ...before, [id]: text }))}
     />
   );
+  const { readOnly } = workspace;
   return (
-    <Routes>
-      <Route path="/" element={chat} />
-      <Route path="/thread/:workId" element={chat} />
-      <Route path="/dashboard/:projectId?" element={<DashboardRoute {...route} />} />
-      <Route
-        path="/insights"
-        element={<InsightsPage workspace={workspace} onClose={closeInsights} />}
-      />
-      <Route
-        path="/settings/:projectId?"
-        element={
-          <SettingsRoute
-            {...route}
-            appearance={appearance}
-            onAppearance={setAppearance}
-          />
-        }
-      />
-      <Route
-        path="/log"
-        element={
-          <LogPage events={workspace.log} onCopy={copyEvent} onClose={closeLog} />
-        }
-      />
-      <Route path="*" element={<MissingPage />} />
-    </Routes>
+    <div className="app-frame">
+      {trouble === "unreachable" && (
+        <p className="page-unreachable" role="status">
+          Foreman does not answer. This is what it last said.
+        </p>
+      )}
+      <Routes>
+        <Route path="/" element={chat} />
+        <Route path="/thread/:workId" element={chat} />
+        <Route path="/dashboard/:projectId?" element={<DashboardRoute {...route} />} />
+        <Route
+          path="/insights"
+          element={
+            readOnly ? (
+              <NotYetPage
+                title="Insights"
+                text="Your real costs and the daily report come next."
+                onClose={closeInsights}
+              />
+            ) : (
+              <InsightsPage workspace={workspace} onClose={closeInsights} />
+            )
+          }
+        />
+        <Route
+          path="/settings/:projectId?"
+          element={
+            <SettingsRoute
+              {...route}
+              appearance={appearance}
+              onAppearance={setAppearance}
+            />
+          }
+        />
+        <Route
+          path="/log"
+          element={
+            readOnly ? (
+              <NotYetPage
+                title="Developer log"
+                text="The real log comes with the costs."
+                onClose={closeLog}
+              />
+            ) : (
+              <LogPage events={workspace.log} onCopy={copyEvent} onClose={closeLog} />
+            )
+          }
+        />
+        <Route path="*" element={<MissingPage />} />
+      </Routes>
+    </div>
   );
 }
