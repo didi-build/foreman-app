@@ -1,3 +1,7 @@
+.council-message {
+  padding: 0 var(--space-2);
+}
+
 .council-message-text {
   margin: 0;
   overflow-wrap: anywhere;
@@ -7,7 +11,7 @@
 .council-message-looked-at {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
+  gap: var(--space-1);
   margin: 0 0 var(--space-2);
   padding: 0;
   list-style: none;
@@ -16,8 +20,8 @@
 }
 
 .council-message-looked-at li {
-  padding: 0 var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--card);
   overflow-wrap: anywhere;
 }

@@ -1,48 +1,57 @@
+@import "@fontsource-variable/gabarito/index.css";
+
 /*
- * The design tokens every component reads. Colours and typeface are Locked in design/BRIEF.md
- * section 4; the type scale, spacing and radius are this app's choice for its Open lines.
+ * The design tokens every component reads: colours and typeface from design/BRIEF.md section 4.
+ * Each tile colour has one job. Tiles look the same in light and dark, always with --ink text;
+ * only the page, the plain cards and the text on them change.
  */
 :root {
   color-scheme: light dark;
 
-  --surface: #fafaf7;
-  --surface-2: #ffffff;
-  --surface-3: #e1eae3;
-  --text: #18181b;
-  --text-muted: #6b6b70;
-  --accent: #2f6b4f;
-  --accent-soft: #e6f1ea;
-  --border: #e6e4dd;
-  /* Controls need 3:1 against the page (brief section 9), which the hairline colour does not give. */
-  --control-border: #85858a;
+  --page: #ffe9c7;
+  --card: #ffffff;
+  --text: #231942;
+  --text-muted: #5d5478;
+  --action: #231942;
+  --on-action: #ffffff;
 
-  --font-stack: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-small: 0.875rem;
-  --font-body: 1rem;
-  --font-heading: 1.125rem;
-  --font-title: 1.75rem;
+  --ink: #231942;
+  --tile-didi: #ff8fb1;
+  --tile-good: #b8e986;
+  --tile-choice: #8fd6ff;
+  --tile-choice-alt: #ffc93c;
+  --tile-plan: #4a35d9;
+  --on-plan: #ffffff;
+  --on-plan-muted: #cfc7ff;
+
+  --font-stack:
+    "Gabarito Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-small: 0.9375rem;
+  --font-body: 1.125rem;
+  --font-heading: 1.25rem;
+  --font-question: 1.75rem;
+  --font-title: 2.75rem;
 
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
+  --space-5: 20px;
+  --space-6: 28px;
 
-  --radius: 12px;
+  --radius: 24px;
+  --radius-large: 32px;
+  --radius-pill: 999px;
   --touch: 44px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --surface: #16171a;
-    --surface-2: #1f2125;
-    --surface-3: #1a221d;
-    --text: #ececee;
-    --text-muted: #9a9aa0;
-    --accent: #7fbf9c;
-    --accent-soft: #1d2a23;
-    --border: #2c2e33;
-    --control-border: #76767d;
+    --page: #171029;
+    --card: #2b2147;
+    --text: #fff3df;
+    --text-muted: #b9aed6;
+    --action: #ffe9c7;
+    --on-action: #231942;
   }
 }

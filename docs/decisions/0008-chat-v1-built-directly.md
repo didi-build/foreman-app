@@ -11,10 +11,11 @@ Chat v1 was planned to go through Foreman's own pipeline. Its design item used f
 ## Decision
 
 1. Chat v1 is built in ordinary pull requests that Didi reviews and merges, not as Foreman items.
-2. There is one design, not two options. Didi tries each slice on a phone and asks for changes. The Locked lines of `design/BRIEF.md` hold.
+2. There is one design, not two options. Didi tries each slice on a phone and asks for changes. The Locked lines of `design/BRIEF.md` hold until Didi picks something else.
 3. The screens read the chat only through `ChatClient` (`src/chat/client.ts`). A sample client with scripted replies stands behind it until Foreman's server side is live (Foreman's D-498). Every change to a chat reaches the screens through `follow`.
 4. The app replaces the landing page at `/`. Catalog components are in `components/`. The screens are in `src/chat/ui/`, and `screens/chat/` shows them to the gallery with sample content.
 5. The first slice is the main path: start a chat, answer questions, edit the plan, submit it, follow it. Next come offline drafts and the installable app, then the real server side with sign-in.
+6. The look is rounded, colourful blocks. Didi did not like the first version, which followed the plain-notes pick of 2026-12-07, and chose this one from four on 2026-12-22. The brief carries the new Locked lines. The typeface, Gabarito, is a bundled package (`@fontsource-variable/gabarito`, SIL Open Font License, `LICENSES/gabarito-OFL.txt`), because a web font from another host would not open offline.
 
 ## Reasons
 

@@ -1,16 +1,12 @@
 .didi-message {
-  max-width: 85%;
+  justify-self: end;
+  width: fit-content;
+  max-width: 86%;
   margin-left: auto;
-  padding: var(--space-2) var(--space-4) var(--space-3);
-  border-radius: var(--radius);
-  background: var(--accent-soft);
-}
-
-.didi-message-label {
-  margin: 0;
-  color: var(--accent);
-  font-size: var(--font-small);
-  font-weight: 600;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius) var(--radius) 6px var(--radius);
+  background: var(--tile-didi);
+  color: var(--ink);
 }
 
 .didi-message-text {

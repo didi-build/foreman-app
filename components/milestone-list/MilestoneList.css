@@ -1,4 +1,6 @@
 .milestone-list {
+  display: grid;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -7,15 +9,16 @@
 .milestone-list-line {
   display: flex;
   gap: var(--space-3);
-  padding: var(--space-2) 0;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius);
+  background: var(--tile-good);
+  color: var(--ink);
+  font-weight: 600;
   animation: milestone-in 200ms ease-out;
 }
 
 .milestone-list-mark {
   flex: none;
-  width: 1.25rem;
-  color: var(--accent);
-  text-align: center;
 }
 
 .milestone-list-text {
@@ -24,20 +27,30 @@
 
 .milestone-list-state {
   display: block;
-  color: var(--accent);
   font-size: var(--font-small);
   font-weight: 600;
 }
 
-.milestone-list-line--stuck .milestone-list-text,
-.milestone-list-line--needs-didi .milestone-list-text {
-  font-weight: 600;
+.milestone-list-line--stuck,
+.milestone-list-line--needs-didi {
+  padding-block: var(--space-5);
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.milestone-list-line--stuck {
+  background: var(--tile-choice-alt);
+}
+
+.milestone-list-line--needs-didi {
+  background: var(--tile-didi);
 }
 
 @keyframes milestone-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(8px);
   }
 }
 

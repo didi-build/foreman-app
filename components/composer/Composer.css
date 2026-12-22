@@ -2,6 +2,13 @@
   display: flex;
   align-items: flex-end;
   gap: var(--space-2);
+  padding: 6px;
+  border-radius: 30px;
+  background: var(--card);
+}
+
+.composer:focus-within {
+  outline: 3px solid var(--text);
 }
 
 .composer-input {
@@ -10,22 +17,18 @@
   min-width: 0;
   min-height: var(--touch);
   max-height: 40vh;
-  padding: calc(var(--space-2) + 1px) var(--space-3);
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius);
-  background: var(--surface-2);
+  padding: 9px var(--space-2) 9px var(--space-4);
+  border: 0;
+  background: transparent;
   color: var(--text);
   font: inherit;
   field-sizing: content;
   resize: none;
+  /* The whole pill shows focus instead. */
+  outline: none;
 }
 
 .composer-input::placeholder {
   color: var(--text-muted);
   opacity: 1;
-}
-
-.composer-input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
 }

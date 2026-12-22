@@ -17,8 +17,9 @@ written here as Locked.
 
 ## 2. Personality
 
-Calm, precise, quiet. Not playful, not corporate. An app checked many times a day: nothing
-shouts, and each screen asks for as little attention as it can.
+Warm, friendly and clear, a little playful, never corporate (Didi's pick, 2026-12-22). An app
+checked many times a day: colour and shape give it cheer, the words stay plain, and each screen has
+one obvious next step.
 
 ## 3. References and anti-references
 
@@ -36,25 +37,35 @@ Avoid:
 
 ## 4. Visual system
 
-- Colours: Locked, from Didi's pick on the chat's design item (the plain-notes option,
-  2026-12-07). A small named set with one accent, green:
+- Colours: Locked, from Didi's pick on 2026-12-22 (rounded, colourful blocks), which replaces the
+  plain-notes pick of 2026-12-07. The values live in `components/tokens.css`. Each tile colour has
+  one job, so colour still says what a thing is:
 
-  | Name        | Light   | Dark    | Used for                                   |
-  | ----------- | ------- | ------- | ------------------------------------------ |
-  | surface     | #FAFAF7 | #16171A | the page background                        |
-  | surface-2   | #FFFFFF | #1F2125 | cards, such as the plan card and questions |
-  | surface-3   | #E1EAE3 | #1A221D | Didi's draft bubble: the green, muted      |
-  | text        | #18181B | #ECECEE | body text and headings                     |
-  | text-muted  | #6B6B70 | #9A9AA0 | secondary text and timestamps              |
-  | accent      | #2F6B4F | #7FBF9C | the one accent: the recommended choice     |
-  | accent-soft | #E6F1EA | #1D2A23 | Didi's message bubble                      |
-  | border      | #E6E4DD | #2C2E33 | hairlines and card edges                   |
+  | Name            | Value   | Used for                                             |
+  | --------------- | ------- | ---------------------------------------------------- |
+  | tile-didi       | #FF8FB1 | Didi's messages, and whatever needs Didi             |
+  | tile-good       | #B8E986 | the recommended choice, and milestones that are done |
+  | tile-choice     | #8FD6FF | other choices                                        |
+  | tile-choice-alt | #FFC93C | a third choice, and something stuck                  |
+  | tile-plan       | #4A35D9 | the plan card, with white text                       |
+  | ink             | #231942 | text on every tile but the plan card                 |
 
-- Typefaces: Locked, from the same pick: the phone's system font stack for everything
-  (`system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`), body text at 16 pixels with a line
-  height of 1.5. The type scale above and below body text is Open. Locked: no web fonts.
-- Spacing: Open. One scale, on a base of 4 or 8 pixels.
-- Corner radius and shadows: Open. Keep them quiet.
+  The project tiles on the first screen use blue, green and yellow in turn, with no meaning.
+  Tiles look the same in light and dark. Only these change:
+
+  | Name       | Light   | Dark    | Used for                            |
+  | ---------- | ------- | ------- | ----------------------------------- |
+  | page       | #FFE9C7 | #171029 | the page background                 |
+  | card       | #FFFFFF | #2B2147 | plain cards, tags and the reply box |
+  | text       | #231942 | #FFF3DF | body text and headings              |
+  | text-muted | #5D5478 | #B9AED6 | secondary text                      |
+  | action     | #231942 | #FFE9C7 | the main button                     |
+
+- Typeface: Locked, from the same pick: Gabarito, shipped inside the app so it opens with no
+  network, with the system fonts behind it. Body text is 18 pixels.
+- Spacing: one scale on a base of 4 pixels, in `components/tokens.css`.
+- Shapes: Locked, from the same pick: large round corners, solid colour, no outlines and no
+  shadows.
 - Light and dark: Locked. Both, following the phone's setting. Every option shows both.
 
 ## 5. Layout and platform
@@ -82,7 +93,6 @@ motion is always respected.
 
 ## 8. Components and patterns
 
-- The gallery holds only Launchpad's example button. Every component is new.
 - Each component is a catalog component: the assistant composes chat screens from components and
   their inputs, so each one must stand alone and stay readable with any valid input, including
   long text and empty values. A screen never draws markup a model wrote.
@@ -94,12 +104,13 @@ motion is always respected.
     In the card, Plan and Direction put the label on its own line above the value; Needs Didi
     stays on one line.
   - The Council's ordinary messages sit flat on the page, with no card, no bubble and no
-    "Council" label. Only the structured parts have cards: the plan card, question cards and
-    Didi's own messages, which are green bubbles labelled "Didi".
-  - A choice's "recommended" label sits inside the choice's box, along its top edge above the
-    choice text, so the text keeps the full width.
-  - A reply Didi has not sent yet is Didi's bubble in a muted draft state (the green greyed out,
-    the text muted), with "Draft, waiting to send" in small text directly below it.
+    "Council" label. An open question is a large heading with its choices as tiles below it; once
+    answered, it reads as plain text. Didi's own messages are pink bubbles on the right, named
+    "Didi" for screen readers only.
+  - A choice's "recommended" label sits inside the choice's tile, above the choice text, so the
+    text keeps the full width. The recommended tile is green and larger.
+  - A reply Didi has not sent yet is Didi's bubble in a muted draft state, with "Draft, waiting to
+    send" in small text directly below it.
   - "Looked at" tags show what the Council read.
   - After submitting, one line per milestone, and a line when something is stuck or needs Didi.
   - A marker shows where an old part of a long chat was summarized.

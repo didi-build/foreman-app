@@ -38,7 +38,7 @@ function send(text: string) {
 
 async function shapePlan() {
   await tap(/^foreman-app/);
-  await screen.findByText("What do you want to build?");
+  await screen.findByText("What is the idea?");
   send("Show what a plan costs");
   await tap(/My own day/);
   await tap(/smallest slice/);
@@ -62,7 +62,7 @@ it("shapes a plan by tapping, submits it and follows it to Done", async () => {
 it("takes an answer in Didi's own words", async () => {
   openApp();
   await tap(/^form-trial/);
-  await screen.findByText("What do you want to build?");
+  await screen.findByText("What is the idea?");
   send("Add a thank you page");
   await tap(/Answer in my own words/);
   expect(document.activeElement).toBe(screen.getByLabelText("Message to the Council"));
@@ -113,5 +113,5 @@ it("offers a way back from a chat that is not there", async () => {
   openApp(undefined, "/chat/gone");
   await screen.findByText("This chat is not here any more.");
   await tap(/Back to your chats/);
-  await screen.findByRole("heading", { name: "Chat" });
+  await screen.findByRole("heading", { name: "What are we building?" });
 });

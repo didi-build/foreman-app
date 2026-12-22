@@ -4,6 +4,7 @@ import { ChatTopBar } from "../../../components/chat-top-bar/ChatTopBar.js";
 import { Composer } from "../../../components/composer/Composer.js";
 import { CouncilMessage } from "../../../components/council-message/CouncilMessage.js";
 import { DidiMessage } from "../../../components/didi-message/DidiMessage.js";
+import { HeroBanner } from "../../../components/hero-banner/HeroBanner.js";
 import { MilestoneList } from "../../../components/milestone-list/MilestoneList.js";
 import { PlanCard } from "../../../components/plan-card/PlanCard.js";
 import { QuestionCard } from "../../../components/question-card/QuestionCard.js";
@@ -85,12 +86,10 @@ export function ChatScreen({
 
       <main className="chat-page-body">
         {isEmpty ? (
-          <>
-            <h2 className="chat-page-title">What do you want to build?</h2>
-            <p className="chat-page-muted">
-              Write it the way you would say it. The Council asks about the rest.
-            </p>
-          </>
+          <HeroBanner
+            title="What is the idea?"
+            text="Write it the way you would say it. The Council asks about the rest."
+          />
         ) : (
           <div className="chat-thread">
             <div className="chat-thread" role="log" aria-label="Conversation">
@@ -104,7 +103,7 @@ export function ChatScreen({
                 />
               ))}
               {councilIsWorking && (
-                <p className="chat-page-muted">The Council is thinking…</p>
+                <p className="chat-page-note">The Council is thinking…</p>
               )}
             </div>
             {stage === "submitted" && <MilestoneList lines={chat.milestones} />}

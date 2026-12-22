@@ -7,6 +7,7 @@ import { didiMessageGallery } from "../components/didi-message/didi-message.gall
 import { questionCardGallery } from "../components/question-card/question-card.gallery.js";
 import { planCardGallery } from "../components/plan-card/plan-card.gallery.js";
 import { planPartEditorGallery } from "../components/plan-part-editor/plan-part-editor.gallery.js";
+import { heroBannerGallery } from "../components/hero-banner/hero-banner.gallery.js";
 import { milestoneListGallery } from "../components/milestone-list/milestone-list.gallery.js";
 import { composerGallery } from "../components/composer/composer.gallery.js";
 import { bottomTabsGallery } from "../components/bottom-tabs/bottom-tabs.gallery.js";
@@ -22,6 +23,7 @@ export const galleryEntries: GalleryEntry[] = [
   questionCardGallery,
   planCardGallery,
   planPartEditorGallery,
+  heroBannerGallery,
   milestoneListGallery,
   composerGallery,
   bottomTabsGallery,

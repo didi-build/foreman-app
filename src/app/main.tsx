@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import { createSampleChatClient } from "../chat/sample/sample-client.js";
 import { App } from "./App.js";
 import { SAMPLE_NOTICE } from "./sample-notice.js";
+import "../../components/tokens.css";
 import "./app.css";
 
 const root = document.getElementById("root");

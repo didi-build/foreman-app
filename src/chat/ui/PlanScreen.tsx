@@ -38,32 +38,34 @@ export function PlanScreen({
             {error}
           </p>
         )}
-        {TEXT_PARTS.map(({ part, label }) => (
-          <PlanPartEditor
-            key={part}
-            label={label}
-            value={plan[part]}
-            editedByHand={plan.editedByHand.includes(part)}
-            onSave={editable ? (value) => onEdit({ part, value }) : undefined}
-          />
-        ))}
-        <fieldset className="needs-didi" disabled={!editable}>
-          <legend>Needs Didi</legend>
-          {[
-            { value: true, label: "Yes, ask me before it is built" },
-            { value: false, label: "No, go ahead when the checks pass" },
-          ].map(({ value, label }) => (
-            <label key={label}>
-              <input
-                type="radio"
-                name="needs-didi"
-                checked={plan.needsDidi === value}
-                onChange={() => onEdit({ part: "needsDidi", value })}
-              />
-              {label}
-            </label>
+        <div className="plan-parts">
+          {TEXT_PARTS.map(({ part, label }) => (
+            <PlanPartEditor
+              key={part}
+              label={label}
+              value={plan[part]}
+              editedByHand={plan.editedByHand.includes(part)}
+              onSave={editable ? (value) => onEdit({ part, value }) : undefined}
+            />
           ))}
-        </fieldset>
+          <fieldset className="needs-didi" disabled={!editable}>
+            <legend>Needs Didi</legend>
+            {[
+              { value: true, label: "Yes, ask me before it is built" },
+              { value: false, label: "No, go ahead when the checks pass" },
+            ].map(({ value, label }) => (
+              <label key={label}>
+                <input
+                  type="radio"
+                  name="needs-didi"
+                  checked={plan.needsDidi === value}
+                  onChange={() => onEdit({ part: "needsDidi", value })}
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+        </div>
       </main>
     </div>
   );

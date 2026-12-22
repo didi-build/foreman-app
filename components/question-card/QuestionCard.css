@@ -1,15 +1,9 @@
-.question-card {
-  padding: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-2);
-}
-
 .question-card-prompt {
-  margin: 0 0 var(--space-3);
+  margin: 0 var(--space-2) var(--space-4);
   overflow-wrap: anywhere;
-  font-size: var(--font-body);
-  font-weight: 600;
+  font-size: var(--font-question);
+  font-weight: 800;
+  line-height: 1.08;
 }
 
 .question-card-choices {
@@ -19,30 +13,54 @@
 }
 
 .question-card-choice {
-  min-height: var(--touch);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--control-border);
+  min-height: 56px;
+  padding: var(--space-4) var(--space-5);
+  border: 0;
   border-radius: var(--radius);
-  background: transparent;
-  color: var(--text);
+  background: var(--tile-choice);
+  color: var(--ink);
   font: inherit;
+  font-weight: 600;
+  line-height: 1.25;
   text-align: left;
   overflow-wrap: anywhere;
   cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+
+.question-card-choice:nth-child(3) {
+  background: var(--tile-choice-alt);
+}
+
+.question-card-choice--recommended,
+.question-card-choice--recommended:nth-child(3) {
+  padding-block: var(--space-5);
+  background: var(--tile-good);
+  font-size: var(--font-heading);
+  font-weight: 800;
+}
+
+.question-card-choice:active {
+  transform: scale(0.98);
 }
 
 .question-card-choice:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 3px solid var(--text);
   outline-offset: 2px;
-}
-
-.question-card-choice--recommended {
-  border-color: var(--accent);
 }
 
 .question-card-recommended {
   display: block;
-  color: var(--accent);
   font-size: var(--font-small);
   font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .question-card-choice {
+    transition: none;
+  }
+
+  .question-card-choice:active {
+    transform: none;
+  }
 }
