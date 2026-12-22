@@ -21,7 +21,9 @@ This record holds what that means inside this repository.
    - `platform/`: what only a device can do, each behind a Dart interface. Its Kotlin is under `app/android/`.
 4. Every merge to `main` that touches `app/` makes a GitHub release with `foreman.apk` and `android.json`, which describes it: the build number, the size, the SHA-256 of the file and of its signing certificate.
 5. The installed app reads the newest `android.json` when it opens and when Didi comes back to it, at most every 15 minutes. It downloads only when Didi taps "Update", refuses a file whose hash differs, and hands it to Android's own installer. Android asks Didi to confirm each time.
-6. The app is signed with a temporary key until Didi makes the real one. The temporary key is in the repository on purpose. It is not a secret, and it proves nothing about who built an app.
+6. Screens have addresses (`go_router`), the same on the phone and in the browser. Until the app moves to `/`, the browser keeps them after a `#`, because the site answers every unknown path with the React app.
+7. What Didi wrote and did not send stays on the phone (`shared_preferences`), per conversation. Nothing secret goes there.
+8. The app is signed with a temporary key until Didi makes the real one. The temporary key is in the repository on purpose. It is not a secret, and it proves nothing about who built an app.
 
 ## Reasons
 
@@ -39,10 +41,12 @@ This record holds what that means inside this repository.
 
 ## Tests
 
-| Seam                                     | Test                                                                                            |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| The description of a release             | One example file, read by the script's test and by the app's                                    |
-| Finding, downloading, checking a version | Dart test with real files and hashes; GitHub and Android's side replaced                        |
-| The update notice                        | Widget tests in the running app                                                                 |
-| The look                                 | Image tests in light and dark, on the pinned version                                            |
-| Android's installer                      | By hand on a simulated phone and on Didi's: no test can press Android's own confirm button here |
+| Seam                                     | Test                                                                                                           |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| The description of a release             | One example file, read by the script's test and by the app's                                                   |
+| Finding, downloading, checking a version | Dart test with real files and hashes; GitHub and Android's side replaced                                       |
+| The update notice                        | Widget tests in the running app                                                                                |
+| The chat                                 | Widget tests of the whole app: router, pages and client together, on the sample or on a client the test drives |
+| The web app as built and served          | `scripts/web-app-smoke.mjs` in the `preview-check` job: a real browser opens it, sends a message and reloads   |
+| The look                                 | Image tests in light and dark, on the pinned version                                                           |
+| Android's installer                      | By hand on a simulated phone and on Didi's: no test can press Android's own confirm button here                |

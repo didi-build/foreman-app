@@ -1,43 +1,123 @@
 import 'package:foreman_app/design/tokens.dart';
+import 'package:foreman_app/platform/phone/phone_storage.dart';
 import 'package:foreman_app/platform/updates/app_updates.dart';
 import 'package:foreman_app/platform/updates/update_controller.dart';
+import 'package:foreman_app/screens/chat_screen.dart';
+import 'package:foreman_app/screens/drafts.dart';
+import 'package:foreman_app/screens/missing_page.dart';
+import 'package:foreman_app/screens/opening_page.dart';
+import 'package:foreman_app/screens/paths.dart';
 import 'package:foreman_app/screens/update_notice.dart';
-import 'package:foreman_app/screens/welcome_page.dart';
+import 'package:foreman_app/screens/workspace_feed.dart';
+import 'package:foreman_app/workspace/client.dart';
+import 'package:foreman_app/workspace/types.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ForemanApp extends StatefulWidget {
-  const ForemanApp({this.updates, super.key});
+  const ForemanApp({
+    required this.client,
+    required this.storage,
+    required this.openPage,
+    this.updates,
+    this.notice,
+    this.startsAt,
+    super.key,
+  });
+
+  final ForemanClient client;
+  final PhoneStorage storage;
+
+  /// Opens a page outside the app.
+  final Future<void> Function(Uri page) openPage;
 
   /// Null where the app does not install its own new versions, such as on the web.
   final AppUpdates? updates;
+
+  /// A quiet line at the top of the main chat.
+  final String? notice;
+
+  /// The first screen, when it is not the one the phone or the browser asks for.
+  final String? startsAt;
 
   @override
   State<ForemanApp> createState() => _ForemanAppState();
 }
 
 class _ForemanAppState extends State<ForemanApp> {
+  /// On a wide screen the app keeps the width of a large phone.
+  static const double _widest = 480;
+
   late final _updates = UpdateController(widget.updates);
+  late final _feed = WorkspaceFeed(widget.client);
+  late final _drafts = Drafts(widget.storage);
+  late final _router = GoRouter(
+    initialLocation: widget.startsAt,
+    routes: [
+      GoRoute(
+        path: Paths.chat,
+        builder: (_, _) => _chat(mainChat),
+        routes: [
+          GoRoute(
+            path: 'thread/:workId',
+            builder: (_, state) => _chat(state.pathParameters['workId']!),
+          ),
+        ],
+      ),
+    ],
+    errorBuilder: (_, _) => const MissingPage(),
+  );
 
   @override
   void dispose() {
+    _router.dispose();
+    _feed.dispose();
     _updates.dispose();
     super.dispose();
   }
 
+  Widget _chat(String conversationId) => _withWorkspace(
+    (workspace) => ChatScreen(
+      key: ValueKey(conversationId),
+      workspace: workspace,
+      conversationId: conversationId,
+      client: widget.client,
+      drafts: _drafts,
+      openPage: widget.openPage,
+      notice: widget.notice,
+    ),
+  );
+
+  /// Builds a screen again whenever the workspace changes.
+  Widget _withWorkspace(Widget Function(Workspace) build) => ListenableBuilder(
+    listenable: _feed,
+    builder: (_, _) => switch (_feed.workspace) {
+      null => OpeningPage(isUnreachable: _feed.trouble == Trouble.unreachable),
+      final workspace => build(workspace),
+    },
+  );
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return MaterialApp.router(
       title: 'Foreman',
       debugShowCheckedModeBanner: false,
       theme: foremanTheme(ForemanColors.light),
       darkTheme: foremanTheme(ForemanColors.dark),
-      home: Scaffold(
-        body: SafeArea(
-          child: Column(
-            children: [
-              UpdateNotice(_updates),
-              const Expanded(child: WelcomePage()),
-            ],
+      routerConfig: _router,
+      builder: (context, page) => Material(
+        color: context.colors.page,
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _widest),
+              child: Column(
+                children: [
+                  UpdateNotice(_updates),
+                  Expanded(child: page!),
+                ],
+              ),
+            ),
           ),
         ),
       ),

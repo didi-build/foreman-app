@@ -2,12 +2,12 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:foreman_app/app.dart';
 import 'package:foreman_app/platform/updates/app_updates.dart';
 import 'package:foreman_app/platform/updates/update_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_updates.dart';
+import '../support/open_app.dart';
 
 void main() {
   late FakeUpdates updates;
@@ -15,8 +15,7 @@ void main() {
   setUp(() => updates = FakeUpdates());
 
   Future<void> open(WidgetTester tester) async {
-    await tester.pumpWidget(ForemanApp(updates: updates));
-    await tester.pump();
+    await openApp(tester, updates: updates);
   }
 
   testWidgets('shows nothing when this is the newest version', (tester) async {
@@ -32,8 +31,7 @@ void main() {
     await open(tester);
     expect(find.text('Update'), findsNothing);
 
-    await tester.pumpWidget(const ForemanApp(key: Key('web')));
-    await tester.pump();
+    await openApp(tester);
     expect(find.text('Update'), findsNothing);
   });
 
@@ -56,7 +54,7 @@ void main() {
       expect(find.text('42%'), findsOneWidget);
 
       updates.download!.complete();
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(updates.installed, [7]);
       // Didi may close Android's install screen, so the offer stays.
       expect(find.text('Update'), findsOneWidget);

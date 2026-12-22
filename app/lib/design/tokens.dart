@@ -112,6 +112,9 @@ class ForemanColors extends ThemeExtension<ForemanColors> {
   Color bubble(Persona persona) =>
       Color.lerp(card, tint(persona), _bubbleTint)!;
 
+  /// The edge of a card about a persona's work.
+  Color edge(Persona persona) => Color.lerp(card, tint(persona), 0.65)!;
+
   @override
   ForemanColors copyWith() => this;
 
@@ -134,6 +137,27 @@ abstract final class Space {
 abstract final class Corners {
   static const card = BorderRadius.all(Radius.circular(18));
   static const small = BorderRadius.all(Radius.circular(14));
+  static const pill = BorderRadius.all(Radius.circular(22));
+}
+
+/// The soft shadows that lift a surface off the page.
+abstract final class Shadows {
+  static const card = [
+    BoxShadow(color: Color(0x0A000000), offset: Offset(0, 1), blurRadius: 2),
+    BoxShadow(color: Color(0x0D000000), offset: Offset(0, 6), blurRadius: 18),
+  ];
+  static const floating = [
+    BoxShadow(color: Color(0x1F000000), offset: Offset(0, 2), blurRadius: 10),
+    BoxShadow(color: Color(0x1A000000), offset: Offset(0, 1), blurRadius: 2),
+  ];
+}
+
+/// How things that change move. Flutter shortens this by itself when Didi's phone asks for less
+/// motion.
+abstract final class Motion {
+  static const quick = Duration(milliseconds: 220);
+  static const slow = Duration(milliseconds: 500);
+  static const ease = Cubic(0.2, 0.8, 0.2, 1);
 }
 
 /// The smallest side of anything Didi can tap.
@@ -142,6 +166,7 @@ const double touchTarget = 44;
 abstract final class FontSizes {
   static const double tiny = 12;
   static const double small = 14;
+  static const double label = 15;
   static const double body = 16;
   static const double heading = 18;
   static const double figure = 24;
@@ -163,12 +188,22 @@ ThemeData foremanTheme(ForemanColors colors) {
         color: colors.text,
       );
 
+  final button = ButtonStyle(
+    minimumSize: const WidgetStatePropertyAll(Size(touchTarget, 46)),
+    shape: const WidgetStatePropertyAll(
+      RoundedRectangleBorder(borderRadius: Corners.small),
+    ),
+    side: _focusRing(BorderSide.none),
+  );
+
   return ThemeData(
     brightness: colors.brightness,
     fontFamily: _fontFamily,
     fontFamilyFallback: _fontFallback,
     scaffoldBackgroundColor: colors.page,
     splashFactory: NoSplash.splashFactory,
+    // The same sizes in a browser on a computer as on the phone.
+    visualDensity: VisualDensity.standard,
     colorScheme: ColorScheme(
       brightness: colors.brightness,
       primary: colors.action,
@@ -188,24 +223,28 @@ ThemeData foremanTheme(ForemanColors colors) {
       bodyLarge: style(FontSizes.body),
       bodyMedium: style(FontSizes.body),
       bodySmall: style(FontSizes.small),
+      labelMedium: style(FontSizes.label),
       labelLarge: style(FontSizes.body, weight: FontWeight.w700),
       labelSmall: style(FontSizes.tiny),
     ),
-    filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        minimumSize: const Size(touchTarget, touchTarget),
-        shape: const StadiumBorder(),
+    filledButtonTheme: FilledButtonThemeData(style: button),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: button.copyWith(
+        foregroundColor: WidgetStatePropertyAll(colors.text),
+        side: _focusRing(BorderSide(color: colors.control, width: 1.5)),
       ),
     ),
-    textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(
-        minimumSize: const Size(touchTarget, touchTarget),
-        shape: const StadiumBorder(),
-      ),
-    ),
+    textButtonTheme: TextButtonThemeData(style: button),
     extensions: [colors],
   );
 }
+
+WidgetStateProperty<BorderSide> _focusRing(BorderSide otherwise) =>
+    WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.focused)
+          ? const BorderSide(color: ForemanColors.focus, width: 3)
+          : otherwise,
+    );
 
 extension ForemanThemeContext on BuildContext {
   ForemanColors get colors => Theme.of(this).extension<ForemanColors>()!;

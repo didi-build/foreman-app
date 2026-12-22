@@ -1,0 +1,287 @@
+import 'package:foreman_app/design/choice_list.dart';
+import 'package:foreman_app/design/cost_card.dart';
+import 'package:foreman_app/design/message_bubble.dart';
+import 'package:foreman_app/design/pills.dart';
+import 'package:foreman_app/design/tokens.dart';
+import 'package:foreman_app/screens/work_actions.dart';
+import 'package:foreman_app/workspace/personas.dart';
+import 'package:foreman_app/workspace/types.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// The messages of one conversation, newest at the end and in view.
+///
+/// The list runs from the end upwards, so it opens at the newest message at once, however long
+/// the chat is, and a card that grows at the end stays in view.
+class MessageLog extends StatefulWidget {
+  const MessageLog({
+    required this.workspace,
+    required this.conversationId,
+    required this.actions,
+    required this.onSay,
+    required this.belowThreads,
+    this.notice,
+    super.key,
+  });
+
+  final Workspace workspace;
+  final String conversationId;
+  final WorkActions actions;
+  final ValueChanged<String> onSay;
+
+  /// Whether the open threads float over the top.
+  final bool belowThreads;
+  final String? notice;
+
+  @override
+  State<MessageLog> createState() => _MessageLogState();
+}
+
+class _MessageLogState extends State<MessageLog> {
+  static const _typingKey = 'typing';
+
+  final _scroll = ScrollController();
+
+  /// What was here already, so only what arrives later slides in.
+  late final _shown = {
+    for (final message in _conversation.messages) message.id,
+  };
+
+  Conversation get _conversation => _conversationOf(widget);
+
+  static Conversation _conversationOf(MessageLog log) =>
+      log.workspace.conversations[log.conversationId] ?? const Conversation([]);
+
+  /// A new message always comes into view, wherever Didi was reading.
+  @override
+  void didUpdateWidget(MessageLog oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final before = _conversationOf(oldWidget);
+    final arrived =
+        _conversation.messages.length > before.messages.length ||
+        (_conversation.typing != null && before.typing == null);
+    if (!arrived) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scroll.hasClients || _scroll.offset == 0) return;
+      _scroll.animateTo(0, duration: Motion.quick, curve: Motion.ease);
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Conversation(:messages, :typing) = _conversation;
+    final notice = widget.notice;
+    // From the end upwards.
+    final rows = [
+      if (typing != null)
+        _Row(
+          _typingKey,
+          PersonaBubble(
+            typing,
+            isTyping: true,
+            startsRun: _speakerOf(messages.lastOrNull) != typing,
+          ),
+        ),
+      for (var index = messages.length - 1; index >= 0; index--)
+        _Row(messages[index].id, _bubble(messages, index, typing)),
+      if (notice != null) _Row('notice', _Notice(notice)),
+    ];
+    final indexes = {for (final (index, row) in rows.indexed) row.id: index};
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: widget.conversationId == mainChat ? 'Main chat' : 'Thread',
+      child: SelectionArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ListView.builder(
+            // A short chat starts at the top.
+            shrinkWrap: true,
+            controller: _scroll,
+            reverse: true,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: EdgeInsets.fromLTRB(
+              Space.s3,
+              widget.belowThreads ? FloatingPills.height : Space.s3,
+              Space.s3,
+              FloatingPills.height + Space.s2,
+            ),
+            itemCount: rows.length,
+            findChildIndexCallback: (key) =>
+                indexes[(key as ValueKey<String>).value],
+            itemBuilder: (context, index) {
+              final row = rows[index];
+              return _Entrance(
+                key: ValueKey(row.id),
+                // Every later time this one is built, it is already here.
+                isNew: _shown.add(row.id) && row.id != 'notice',
+                child: row.child,
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _bubble(List<Message> messages, int index, Persona? typing) {
+    final message = messages[index];
+    final startsRun =
+        index == 0 || _speakerOf(messages[index - 1]) != _speakerOf(message);
+    switch (message) {
+      case JoinedMessage(:final persona, :final reason):
+        return JoinedLine(persona, reason);
+      case DidiMessage(:final text):
+        return DidiBubble(text, startsRun: startsRun);
+      case PersonaMessage(:final persona, :final text):
+        final isLast = index == messages.length - 1;
+        final next = isLast ? typing : _speakerOf(messages[index + 1]);
+        return PersonaBubble(
+          persona,
+          text: text,
+          startsRun: startsRun,
+          endsRun: next != persona,
+          below: [
+            ?_choices(message),
+            ?_card(message, isOutdated: _hasNewerPlan(messages, index)),
+          ],
+        );
+    }
+  }
+
+  Widget? _choices(PersonaMessage message) => switch (message.choices) {
+    null || Choices(answered: true) => null,
+    Choices(sketched: true, :final options) => DesignOptions(
+      options,
+      onPick: widget.onSay,
+    ),
+    Choices(:final options, :final recommended) => ChoiceList(
+      options,
+      recommended: recommended,
+      onChoose: widget.onSay,
+    ),
+  };
+
+  Widget? _card(PersonaMessage message, {required bool isOutdated}) {
+    final MessageLog(:workspace, :conversationId, :actions) = widget;
+    return switch (message.card) {
+      null => null,
+      _ when isOutdated => Text(
+        'Plan updated below',
+        style: context.text.bodySmall!.copyWith(
+          color: context.colors.textMuted,
+        ),
+      ),
+      WorkCardRef(:final workId) => WorkCardFor(
+        workId,
+        workspace: workspace,
+        actions: actions,
+        inOwnThread: workId == conversationId,
+      ),
+      CostCardRef() => CostCard(
+        costs: workspace.costs,
+        projects: workspace.projects,
+      ),
+    };
+  }
+
+  /// Only the newest card of a plan shows in its thread, so an old one never offers "Build it".
+  bool _hasNewerPlan(List<Message> messages, int index) {
+    bool showsOwnPlan(Message message) => switch (message) {
+      PersonaMessage(card: WorkCardRef(:final workId)) =>
+        workId == widget.conversationId,
+      _ => false,
+    };
+    return showsOwnPlan(messages[index]) &&
+        messages.skip(index + 1).any(showsOwnPlan);
+  }
+}
+
+class _Row {
+  const _Row(this.id, this.child);
+
+  final String id;
+  final Widget child;
+}
+
+/// Who says a message: a persona, `'didi'`, or nobody for "joined" lines.
+Object? _speakerOf(Message? message) => switch (message) {
+  PersonaMessage(:final persona) => persona,
+  DidiMessage() => 'didi',
+  JoinedMessage() || null => null,
+};
+
+class _Notice extends StatelessWidget {
+  const _Notice(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      padding: const EdgeInsets.only(left: 10),
+      decoration: BoxDecoration(
+        border: Border(left: BorderSide(color: colors.line, width: 3)),
+      ),
+      child: Text(
+        text,
+        style: context.text.bodySmall!.copyWith(color: colors.textMuted),
+      ),
+    );
+  }
+}
+
+/// Lets a message that just arrived rise into place.
+class _Entrance extends StatefulWidget {
+  const _Entrance({required this.isNew, required this.child, super.key});
+
+  final bool isNew;
+  final Widget child;
+
+  @override
+  State<_Entrance> createState() => _EntranceState();
+}
+
+class _EntranceState extends State<_Entrance>
+    with SingleTickerProviderStateMixin {
+  late final _arrival = AnimationController(
+    vsync: this,
+    duration: Motion.quick,
+    value: widget.isNew ? 0 : 1,
+  );
+  late final _eased = CurvedAnimation(parent: _arrival, curve: Motion.ease);
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.isNew) _arrival.forward();
+  }
+
+  @override
+  void dispose() {
+    _eased.dispose();
+    _arrival.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _eased,
+      child: AnimatedBuilder(
+        animation: _eased,
+        builder: (context, child) => Transform.translate(
+          offset: Offset(0, 12 * (1 - _eased.value)),
+          child: child,
+        ),
+        child: widget.child,
+      ),
+    );
+  }
+}

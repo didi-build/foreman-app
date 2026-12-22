@@ -203,6 +203,13 @@ jobs:
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           node .github/scripts/preview-check.mjs probe "http://127.0.0.1:${SITE_PORT}" "$COMMIT_SHA"
+      - name: Use the Flutter web app in the runner's Chrome
+        run: |
+          set -euo pipefail
+          node .github/scripts/serve-site.mjs dist/site "$SITE_PORT" &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          node scripts/web-app-smoke.mjs "http://127.0.0.1:${SITE_PORT}/next/"
       - name: Bundle the Worker (Wrangler's dry run, no credential)
         run: npx wrangler deploy --dry-run --outdir dist/worker
       - name: Lay out the staging build

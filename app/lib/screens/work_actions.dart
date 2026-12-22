@@ -1,0 +1,66 @@
+import 'package:foreman_app/design/work_card.dart';
+import 'package:foreman_app/workspace/types.dart';
+import 'package:foreman_app/workspace/work.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// What Didi can do with any piece of work, wherever its card shows.
+class WorkActions {
+  const WorkActions({
+    required this.build,
+    required this.changePlan,
+    required this.pickDesign,
+    required this.openThread,
+    required this.openPage,
+  });
+
+  final void Function(String workId, int planVersion) build;
+  final void Function(String workId) changePlan;
+  final void Function(String workId, String option) pickDesign;
+  final void Function(String workId) openThread;
+
+  /// Opens a page outside the app.
+  final void Function(Uri page) openPage;
+
+  WorkActions changingPlanWith(VoidCallback change) => WorkActions(
+    build: build,
+    changePlan: (_) => change(),
+    pickDesign: pickDesign,
+    openThread: openThread,
+    openPage: openPage,
+  );
+}
+
+/// The card of one piece of work in the workspace, connected to what Didi can do with it.
+class WorkCardFor extends StatelessWidget {
+  const WorkCardFor(
+    this.workId, {
+    required this.workspace,
+    required this.actions,
+    this.inOwnThread = false,
+    super.key,
+  });
+
+  final String workId;
+  final Workspace workspace;
+  final WorkActions actions;
+  final bool inOwnThread;
+
+  @override
+  Widget build(BuildContext context) {
+    final work = workspace.works.where((work) => work.id == workId).firstOrNull;
+    if (work == null) return const SizedBox.shrink();
+    return WorkCard(
+      work: work,
+      projectName: projectName(workspace, work.projectId),
+      paused: isPaused(workspace, work),
+      inOwnThread: inOwnThread,
+      actions: WorkCardActions(
+        build: () => actions.build(workId, work.planVersion),
+        change: () => actions.changePlan(workId),
+        pickDesign: (option) => actions.pickDesign(workId, option),
+        openThread: () => actions.openThread(workId),
+        answerElsewhere: actions.openPage,
+      ),
+    );
+  }
+}
