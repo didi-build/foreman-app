@@ -461,8 +461,8 @@ const CALM_WELCOME = [
 
 /**
  * A throwaway git repository holding a copy of this repo's gallery, components, sample screen and
- * design folder, with this repo's installed packages, for the render step to build. The landing
- * page (`index.html`) comes too: this project's Vite build has it as its second page. Only the
+ * design folder, with this repo's installed packages, for the render step to build. The app
+ * (`index.html` and `src/`) comes too: this project's Vite build has it as its second page. Only the
  * template's sample screen and no exploration option folders come, so the project's own screens
  * and options never change what these tests count.
  */
@@ -473,6 +473,7 @@ function galleryCopy(): string {
     "gallery",
     "components",
     "screens/example",
+    "src",
     "vite.config.ts",
     "package.json",
   ]) {

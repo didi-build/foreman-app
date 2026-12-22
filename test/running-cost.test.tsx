@@ -1,8 +1,9 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { render } from "@testing-library/react";
-import { RunningCost } from "../components/running-cost/RunningCost";
+import { RunningCost } from "../components/running-cost/RunningCost.js";
 
-describe("RunningCost", () => {
+describe("RunningCost.js", () => {
   it("renders the cost when loaded", () => {
     const { container } = render(<RunningCost cost={0.42} />);
     expect(container.textContent).toBe("$0.42");

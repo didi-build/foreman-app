@@ -1,0 +1,31 @@
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.composer-input {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch);
+  max-height: 40vh;
+  padding: calc(var(--space-2) + 1px) var(--space-3);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  field-sizing: content;
+  resize: none;
+}
+
+.composer-input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+.composer-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

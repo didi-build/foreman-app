@@ -1,0 +1,24 @@
+.bottom-tabs {
+  display: flex;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.bottom-tabs-tab {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 48px;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.bottom-tabs-tab[aria-current="page"] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.bottom-tabs-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}

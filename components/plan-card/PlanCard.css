@@ -1,0 +1,76 @@
+.plan-card {
+  display: block;
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.plan-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.plan-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.plan-card-title {
+  font-weight: 600;
+}
+
+.plan-card-title,
+.plan-card-value {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+.plan-card-value--plan {
+  -webkit-line-clamp: 2;
+}
+
+.plan-card-open {
+  flex: none;
+  color: var(--accent);
+  font-size: var(--font-small);
+  font-weight: 600;
+}
+
+.plan-card-part {
+  display: block;
+  margin-top: var(--space-2);
+}
+
+.plan-card-part--inline {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.plan-card-label {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--font-small);
+}
+
+.plan-card-value--empty {
+  color: var(--text-muted);
+}
+
+/* With the keyboard open, or on its side, the phone keeps only the title pinned. */
+@media (max-height: 560px) {
+  .plan-card-part {
+    display: none;
+  }
+}

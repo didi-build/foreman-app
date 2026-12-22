@@ -18,10 +18,12 @@ export default tseslint.config(
   {
     // The gallery's code, which runs in the browser: its components, and its screen entries under
     // screens/ and in exploration option folders, with the option's own components (ADR 0120).
+    // The app itself (src/app/, src/chat/) runs there too.
     files: [
       "gallery/**/*.{ts,tsx}",
       "components/**/*.{ts,tsx}",
       "screens/**/*.{ts,tsx}",
+      "src/{app,chat}/**/*.{ts,tsx}",
       "design/*/*/options/*/**/*.{ts,tsx}",
     ],
     languageOptions: {
