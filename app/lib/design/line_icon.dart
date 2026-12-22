@@ -1,0 +1,69 @@
+import 'package:foreman_app/design/svg_path.dart';
+import 'package:foreman_app/design/tokens.dart';
+import 'package:material_ui/material_ui.dart';
+
+enum LineIcons {
+  back('M15 5l-7 7 7 7'),
+  chevron('M6 9l6 6 6-6'),
+  send('M12 19V5M5 12l7-7 7 7');
+
+  const LineIcons(this.data);
+
+  /// An SVG path on a grid of 24.
+  final String data;
+}
+
+/// A line icon in the text's colour. Decorative: the control around it carries the label.
+class LineIcon extends StatelessWidget {
+  const LineIcon(this.icon, {this.flipped = false, this.color, super.key});
+
+  final LineIcons icon;
+
+  /// Turns a chevron over, for something that is open.
+  final bool flipped;
+  final Color? color;
+
+  static const double _size = 22;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedRotation(
+      turns: flipped ? 0.5 : 0,
+      duration: Motion.quick,
+      child: CustomPaint(
+        size: const Size.square(_size),
+        painter: _LinePainter(icon, color ?? context.colors.text),
+      ),
+    );
+  }
+}
+
+class _LinePainter extends CustomPainter {
+  const _LinePainter(this.icon, this.color);
+
+  static final _paths = {
+    for (final icon in LineIcons.values) icon: svgPath(icon.data),
+  };
+
+  final LineIcons icon;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas
+      ..scale(size.width / 24)
+      ..drawPath(
+        _paths[icon]!,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.1
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_LinePainter old) =>
+      old.icon != icon || old.color != color;
+}
