@@ -249,7 +249,6 @@ void main() {
     expect(find.text('Developer run stopped: over its budget'), findsOneWidget);
 
     await open(tester, at: '/settings');
-    expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
     expect(find.text('3 tries'), findsOneWidget);
   });
 
@@ -422,6 +421,40 @@ void main() {
       for (var tap = 0; tap < 2; tap++)
         {'workId': work['id'], 'version': 3, 'hash': 'hash-3'},
     ]);
+  });
+
+  testWidgets('changes the real settings, and shows what Foreman then says', (
+    tester,
+  ) async {
+    final asked = <Object?>[];
+    service.answer = (request) async {
+      if (request.url.path != '/api/app/settings') {
+        return service.holdsUntilChanged(request);
+      }
+      asked.add(jsonDecode(request.body));
+      return http.Response('', 204);
+    };
+    await open(tester, at: '/settings');
+    await tap(tester, RegExp('^Pause everything'));
+    expect(asked, [
+      {'name': 'paused', 'value': true},
+    ]);
+
+    final project = (serviceExample['projects'] as List).first as Map;
+    service.workspace = {
+      ...serviceExample,
+      'projects': [
+        {...project, 'paused': true},
+      ],
+    };
+    await open(tester, at: '/settings/project/${project['id']}');
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+    await tap(tester, RegExp('^Pause this project'));
+    expect(asked.last, {
+      'name': 'paused',
+      'value': false,
+      'projectId': project['id'],
+    });
   });
 
   for (final brightness in Brightness.values) {

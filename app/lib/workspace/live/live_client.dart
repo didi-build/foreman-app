@@ -18,8 +18,8 @@ typedef _Follower = ({
 /// The client for Foreman's service (Foreman's ADR 0126 and 0128).
 ///
 /// While someone follows, one question is always open: the service holds it until something
-/// changes, and the app asks the next one at once. Didi can talk here, start a build, and
-/// sign in and out. Settings are not changed through it yet.
+/// changes, and the app asks the next one at once. Didi can talk here, start a build,
+/// change the settings, and sign in and out.
 class LiveClient implements ForemanClient, Account {
   LiveClient({
     required this._http,
@@ -321,20 +321,35 @@ class LiveClient implements ForemanClient, Account {
     'The plan has changed. Look at the new one first.',
   );
 
-  // Not yet
+  // Settings
+
+  @override
+  Future<void> changeSettings(SettingsChange change) async {
+    final values = <String, Object?>{
+      'paused': change.paused,
+      'stuckAfterMinutes': change.stuckAfterMinutes,
+      'failedTries': change.failedTries,
+      'dailySpendUsd': change.dailySpendUsd,
+    };
+    for (final MapEntry(key: name, :value) in values.entries) {
+      if (value == null) continue;
+      await _post('settings', {'name': name, 'value': value});
+    }
+  }
+
+  @override
+  Future<void> pauseProject(String projectId, {required bool paused}) => _post(
+    'settings',
+    {'name': 'paused', 'value': paused, 'projectId': projectId},
+  );
+
+  // Not yet, and no screen offers these on real work
 
   Future<void> _notYet() async =>
       throw const Problem('Foreman cannot take this yet');
 
   @override
   Future<void> pickDesign(String workId, String option) => _notYet();
-
-  @override
-  Future<void> changeSettings(SettingsChange change) => _notYet();
-
-  @override
-  Future<void> pauseProject(String projectId, {required bool paused}) =>
-      _notYet();
 
   @override
   Future<void> forgetMemory(String projectId) => _notYet();
