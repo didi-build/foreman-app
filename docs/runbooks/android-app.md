@@ -16,7 +16,7 @@ To take a bad version back, revert the pull request. That makes a new, higher ve
 
 ## Make the real signing key
 
-Didi does this once, on a laptop with Java and the GitHub CLI. Until then the app is signed with the temporary key, `app/android/app/temporary-key.p12`, which is public.
+Didi does this once, on a laptop with Java and the GitHub CLI. Until then the app is signed with the temporary key, `app/android/app/temporary-key.p12`, which is public, and it shows sample data only. The first release with the real key signs in to Foreman.
 
 1. Make the key. Choose a long password and keep it in the password manager.
 

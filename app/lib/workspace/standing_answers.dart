@@ -50,30 +50,30 @@ List<ChatCard> _cardsOf(Iterable<Work> works) => [
 StandingReply? standingReply(Workspace workspace, String text) =>
     switch (_questionIn(text)) {
       null => null,
-      _StandingQuestion.cost =>
-        workspace.readOnly
-            ? const StandingReply(
-                'I cannot show costs here yet. They come next.',
-              )
-            : const StandingReply('Here is what each project used.', [
-                CostCardRef(),
-              ]),
-      _StandingQuestion.needsMe => _needsReply(needingDidi(workspace)),
+      _StandingQuestion.cost => const StandingReply(
+        'Here is what each project used.',
+        [CostCardRef()],
+      ),
+      _StandingQuestion.needsMe => whatNeedsDidi(workspace),
       _StandingQuestion.running => _runningReply(
         beingBuilt(workspace),
         waitingForNextStep(workspace),
       ),
     };
 
-StandingReply _needsReply(List<Work> works) => StandingReply(
-  _countOf(
-    works.length,
-    none: 'Nothing needs you right now.',
-    one: 'One thing needs you.',
-    many: 'things need you.',
-  ),
-  _cardsOf(works),
-);
+/// The answer to "What needs me?".
+StandingReply whatNeedsDidi(Workspace workspace) {
+  final works = needingDidi(workspace);
+  return StandingReply(
+    _countOf(
+      works.length,
+      none: 'Nothing needs you right now.',
+      one: 'One thing needs you.',
+      many: 'things need you.',
+    ),
+    _cardsOf(works),
+  );
+}
 
 StandingReply _runningReply(List<Work> running, List<Work> waiting) {
   final progress = _countOf(

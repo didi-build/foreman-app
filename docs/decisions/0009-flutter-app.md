@@ -24,6 +24,9 @@ This record holds what that means inside this repository.
 6. Screens have addresses (`go_router`), the same on the phone and in the browser. Until the app moves to `/`, the browser keeps them after a `#`, because the site answers every unknown path with the React app.
 7. What Didi wrote and did not send stays on the phone (`shared_preferences`), per conversation. Nothing secret goes there.
 8. The app is signed with a temporary key until Didi makes the real one. The temporary key is in the repository on purpose. It is not a secret, and it proves nothing about who built an app.
+9. The app shows real work only at `foreman.didi.build` and in a release signed with the real key. Everywhere else, previews included, it shows sample data and says so.
+10. In a browser the session is a cookie the app cannot read. On Android it is a token of the phone's own, encrypted with a key from Android's key store, left out of backups, and removed on "Sign out". Signing in happens in the phone's browser and comes back through `build.didi.foreman:/signed-in` (Foreman's D-589). The app takes only the first answer to a sign-in Didi started in it.
+11. While the app is on screen it asks Foreman for changes every five seconds. Hidden, it asks nothing. What Foreman sent stays in memory and is never written to the phone.
 
 ## Reasons
 
@@ -47,6 +50,8 @@ This record holds what that means inside this repository.
 | Finding, downloading, checking a version | Dart test with real files and hashes; GitHub and Android's side replaced                                       |
 | The update notice                        | Widget tests in the running app                                                                                |
 | The chat                                 | Widget tests of the whole app: router, pages and client together, on the sample or on a client the test drives |
+| Signing in and real work                 | Widget tests of the whole app on the live client, with Foreman's own example answer at the HTTP client         |
+| The Android sign-in                      | Dart test with the service, the browser and the key store replaced                                             |
 | The web app as built and served          | `scripts/web-app-smoke.mjs` in the `preview-check` job: a real browser opens it, sends a message and reloads   |
 | The look                                 | Image tests in light and dark, on the pinned version                                                           |
 | Android's installer                      | By hand on a simulated phone and on Didi's: no test can press Android's own confirm button here                |

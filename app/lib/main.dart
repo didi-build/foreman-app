@@ -3,6 +3,7 @@ import 'package:flutter/semantics.dart';
 import 'package:foreman_app/app.dart';
 import 'package:foreman_app/platform/phone/open_page.dart';
 import 'package:foreman_app/platform/phone/saved_storage.dart';
+import 'package:foreman_app/platform/sign_in/connect_live.dart';
 import 'package:foreman_app/platform/updates/create_app_updates.dart';
 import 'package:foreman_app/workspace/sample/sample_client.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,13 +16,15 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // On the web Flutter builds the tree screen readers use only when asked to.
   if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
+  final live = await connectLive();
   runApp(
     ForemanApp(
-      client: SampleClient(),
+      client: live ?? SampleClient(),
+      account: live,
       storage: await openPhoneStorage(),
       openPage: openPage,
       updates: createAppUpdates(),
-      notice: _sampleNotice,
+      notice: live == null ? _sampleNotice : null,
     ),
   );
 }

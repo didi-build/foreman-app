@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/platform/phone/phone_storage.dart';
@@ -13,9 +15,11 @@ import 'package:foreman_app/screens/missing_page.dart';
 import 'package:foreman_app/screens/opening_page.dart';
 import 'package:foreman_app/screens/paths.dart';
 import 'package:foreman_app/screens/settings_screen.dart';
+import 'package:foreman_app/screens/sign_in_page.dart';
 import 'package:foreman_app/screens/update_notice.dart';
 import 'package:foreman_app/screens/workspace_feed.dart';
 import 'package:foreman_app/workspace/client.dart';
+import 'package:foreman_app/workspace/live/account.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,6 +29,7 @@ class ForemanApp extends StatefulWidget {
     required this.client,
     required this.storage,
     required this.openPage,
+    this.account,
     this.updates,
     this.notice,
     this.startsAt,
@@ -36,6 +41,9 @@ class ForemanApp extends StatefulWidget {
 
   /// Opens a page outside the app.
   final Future<void> Function(Uri page) openPage;
+
+  /// Null when there is nothing to sign in to, as on sample data.
+  final Account? account;
 
   /// Null where the app does not install its own new versions, such as on the web.
   final AppUpdates? updates;
@@ -90,6 +98,7 @@ class _ForemanAppState extends State<ForemanApp> {
               (workspace) => SettingsScreen(
                 workspace: workspace,
                 client: widget.client,
+                account: widget.account,
                 appearance: _appearance,
               ),
             ),
@@ -107,6 +116,14 @@ class _ForemanAppState extends State<ForemanApp> {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: Paths.signedIn,
+        redirect: (_, state) {
+          final code = state.uri.queryParameters['code'];
+          unawaited(widget.account?.finishSignIn(code));
+          return Paths.chat;
+        },
       ),
     ],
     errorBuilder: (_, _) => const MissingPage(),
@@ -150,6 +167,10 @@ class _ForemanAppState extends State<ForemanApp> {
   Widget _withWorkspace(Widget Function(Workspace) build) => ListenableBuilder(
     listenable: _feed,
     builder: (_, _) => switch (_feed.workspace) {
+      null when _feed.isSignedOut => SignInPage(
+        widget.account!,
+        hasFailed: _feed.trouble == Trouble.signInFailed,
+      ),
       null => OpeningPage(isUnreachable: _feed.trouble == Trouble.unreachable),
       final workspace => build(workspace),
     },
@@ -174,6 +195,7 @@ class _ForemanAppState extends State<ForemanApp> {
                 child: Column(
                   children: [
                     UpdateNotice(_updates),
+                    _UnreachableLine(_feed),
                     Expanded(child: page!),
                   ],
                 ),
@@ -184,6 +206,39 @@ class _ForemanAppState extends State<ForemanApp> {
       ),
     );
   }
+}
+
+/// Says over the page that what it shows may be old.
+class _UnreachableLine extends StatelessWidget {
+  const _UnreachableLine(this.feed);
+
+  final WorkspaceFeed feed;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: feed,
+    builder: (context, _) {
+      final showsOldData =
+          feed.trouble == Trouble.unreachable && feed.workspace != null;
+      if (!showsOldData) return const SizedBox.shrink();
+      return Semantics(
+        liveRegion: true,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.s4,
+            vertical: Space.s2,
+          ),
+          color: context.colors.soft,
+          child: Text(
+            'Foreman does not answer. This is what it last said.',
+            textAlign: TextAlign.center,
+            style: context.text.bodySmall,
+          ),
+        ),
+      );
+    },
+  );
 }
 
 /// The page's colour to the edges of the screen, with the phone's own icons readable on it.
