@@ -16,7 +16,13 @@ class SettingsChange {
 }
 
 /// Why nothing new arrives.
-enum Trouble { signedOut, unreachable }
+enum Trouble {
+  signedOut,
+
+  /// Signed out, and the last try to sign in did not finish.
+  signInFailed,
+  unreachable,
+}
 
 /// Foreman did not take a command, such as "Build it" on a plan that changed since.
 class Refused implements Exception {

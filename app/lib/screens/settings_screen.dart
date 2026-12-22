@@ -8,6 +8,7 @@ import 'package:foreman_app/screens/paths.dart';
 import 'package:foreman_app/screens/runs_commands.dart';
 import 'package:foreman_app/workspace/client.dart';
 import 'package:foreman_app/workspace/costs.dart';
+import 'package:foreman_app/workspace/live/account.dart';
 import 'package:foreman_app/workspace/personas.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:go_router/go_router.dart';
@@ -52,12 +53,16 @@ class SettingsScreen extends StatefulWidget {
     required this.workspace,
     required this.client,
     required this.appearance,
+    this.account,
     super.key,
   });
 
   final Workspace workspace;
   final ForemanClient client;
   final Appearance appearance;
+
+  /// Null when there is nothing to sign out of.
+  final Account? account;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -175,6 +180,8 @@ class _SettingsScreenState extends State<SettingsScreen> with RunsCommands {
                 onChanged: (mode) => widget.appearance.value = mode,
               ),
             ),
+            if (widget.account case final account?)
+              LinkRow('Sign out', onOpen: () => run(account.signOut())),
           ],
         ),
         SettingsGroup(
@@ -275,17 +282,16 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen>
           rows: [
             ValueRow('Runs on', project.hosting),
             ValueRow('File storage', project.hasFileStorage ? 'On' : 'Off'),
-            if (!readOnly)
-              ValueRow(
-                'Cost this week',
-                formatUsd(
-                  totalCost(
-                    workspace.costs.where(
-                      (entry) => entry.projectId == project.id,
-                    ),
+            ValueRow(
+              'Cost this week',
+              formatUsd(
+                totalCost(
+                  workspace.costs.where(
+                    (entry) => entry.projectId == project.id,
                   ),
                 ),
               ),
+            ),
           ],
         ),
         SettingsGroup(

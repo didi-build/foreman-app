@@ -13,6 +13,9 @@ abstract final class Paths {
   /// The name of the project in a dashboard's address.
   static const project = 'project';
 
+  /// Where the browser returns to the Android app after signing in (AndroidManifest.xml).
+  static const signedIn = '/signed-in';
+
   static const insights = '/insights';
   static const settings = '/settings';
   static const log = '/settings/log';

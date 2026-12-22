@@ -55,20 +55,24 @@ jobs:
         run: flutter pub get --enforce-lockfile
       # Only a build of main gets the real key, and only for the build itself. With no key stored,
       # or on a pull request, Gradle signs with the temporary key (app/android/app/build.gradle.kts).
+      # Only an app with the real key signs in to Foreman; any other shows sample data (ADR 0009).
       - name: Build the app
         env:
           ANDROID_KEY: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.ANDROID_KEY || '' }}
           ANDROID_KEY_PASSWORD: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.ANDROID_KEY_PASSWORD || '' }}
         run: |
           set -euo pipefail
+          real_data=false
           if [ -n "$ANDROID_KEY" ]; then
+            real_data=true
             export ANDROID_KEY_FILE="$RUNNER_TEMP/android-key.p12"
             trap 'rm -f "$ANDROID_KEY_FILE"' EXIT
             printf '%s' "$ANDROID_KEY" | base64 --decode >"$ANDROID_KEY_FILE"
           fi
           cd app
           flutter build apk --release --no-pub --target-platform android-arm64 \
-            --build-number "$GITHUB_RUN_NUMBER" --build-name "0.1.$GITHUB_RUN_NUMBER"
+            --build-number "$GITHUB_RUN_NUMBER" --build-name "0.1.$GITHUB_RUN_NUMBER" \
+            --dart-define "REAL_DATA=$real_data"
       - name: Describe the app
         id: describe
         run: |

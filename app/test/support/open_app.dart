@@ -3,6 +3,7 @@ import 'package:foreman_app/app.dart';
 import 'package:foreman_app/platform/phone/phone_storage.dart';
 import 'package:foreman_app/platform/updates/app_updates.dart';
 import 'package:foreman_app/workspace/client.dart';
+import 'package:foreman_app/workspace/live/account.dart';
 import 'package:foreman_app/workspace/sample/sample_client.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,6 +20,7 @@ Future<void> openApp(
   WidgetTester tester, {
   String? at,
   ForemanClient? client,
+  Account? account,
   PhoneStorage? storage,
   AppUpdates? updates,
   Future<void> Function(Uri)? openPage,
@@ -31,6 +33,7 @@ Future<void> openApp(
       key: UniqueKey(),
       startsAt: at,
       client: client ?? stillSample(),
+      account: account,
       storage: storage ?? MemoryStorage(),
       openPage: openPage ?? (_) async {},
       updates: updates,

@@ -278,7 +278,9 @@ class CostEntry {
 
   /// The day it was spent, as YYYY-MM-DD.
   final String day;
-  final String projectId;
+
+  /// Null for the main chat, which belongs to no project.
+  final String? projectId;
   final Persona persona;
   final double usd;
 }
