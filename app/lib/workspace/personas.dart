@@ -10,3 +10,10 @@ enum Persona {
 
   final String displayName;
 }
+
+/// "Product, Designer and Quality".
+String listNames(List<Persona> personas) {
+  final names = [for (final persona in personas) persona.displayName];
+  if (names.length < 2) return names.join();
+  return '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
+}
