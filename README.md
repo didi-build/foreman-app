@@ -39,6 +39,7 @@ npm run check        # conflict markers, format, lint, typecheck, test, secrets,
 npm run test         # vitest
 npm run build        # the site (the app and the gallery) into dist/site
 npx wrangler dev     # the Worker and the built site on localhost, with a local D1 database
+scripts/install-flutter.sh   # the pinned Flutter, which check and build need
 npm run test:watch   # vitest watch mode
 npm run repo-settings   # dry-run / --apply / --verify GitHub repo settings
 npm run verify-action-pins   # verify each pinned action SHA matches its # vX.Y.Z comment

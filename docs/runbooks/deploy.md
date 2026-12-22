@@ -6,11 +6,12 @@
 
 One Worker serves the whole project ([ADR 0007](../decisions/0007-worker-backend-and-staging-build.md)):
 
-| Path       | Served by                                                                                                                         |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `/`        | The app, `index.html` and `src/app/`, static assets ([ADR 0008](../decisions/0008-chat-v1-built-directly.md))                     |
-| `/gallery` | The component gallery, `gallery/index.html`, a static asset ([component gallery](../component-gallery.md))                        |
-| `/api/*`   | The Worker, `src/worker/index.ts`. `/api/health` answers `{"status":"ok"}`; every other path answers a JSON 404 until you add one |
+| Path       | Served by                                                                                                                                                              |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`        | The app, `index.html` and `src/app/`, static assets ([ADR 0008](../decisions/0008-chat-v1-built-directly.md))                                                          |
+| `/gallery` | The component gallery, `gallery/index.html`, a static asset ([component gallery](../component-gallery.md))                                                             |
+| `/next/`   | The Flutter app, `app/`, until it replaces the one at `/` ([ADR 0009](../decisions/0009-flutter-app.md)). Its Android version: [Android app runbook](./android-app.md) |
+| `/api/*`   | The Worker, `src/worker/index.ts`. `/api/health` answers `{"status":"ok"}`; every other path answers a JSON 404 until you add one                                      |
 
 `wrangler.jsonc` says so: `main` is the Worker, `assets.run_worker_first: ["/api/*"]` makes only `/api` run code, and `not_found_handling: "single-page-application"` serves `index.html` for a page that matches no file. A request outside `/api` that matches no file and is not a browser navigation (a script fetching a missing file) reaches the Worker too, which answers it with a JSON 404.
 

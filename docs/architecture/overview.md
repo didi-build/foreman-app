@@ -27,6 +27,8 @@ Foreman's own app: the planning chat, the plans and items views, and the system 
 
 A route in `src/app/` follows the workspace (projects, work, conversations, settings, costs and log) through `ForemanClient` and gives it to a page in `src/ui/` as plain data. The page draws it with components from `components/`. Didi's action goes back through a `ForemanClient` command, and its result arrives as the next update. The rules about work, costs and suggestions are plain functions in `src/workspace/`.
 
+The Flutter app in `app/`, which replaces these pages step by step, keeps the same flow with its own folders ([ADR 0009](../decisions/0009-flutter-app.md)). The installed Android app also reads this repository's newest GitHub release, to offer its next version.
+
 ## Open questions
 
 - The routes under `/api` that the real client calls (Foreman's ADR 0115, open points).

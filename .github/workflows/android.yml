@@ -1,0 +1,113 @@
+name: Android
+
+# Builds the Android app (ADR 0009). On a pull request that touches it, the build only has to work.
+# On main, the `release` job attaches the app to a GitHub release, which is where Didi installs it
+# from and where the installed app finds its next version (docs/runbooks/android-app.md).
+#
+# The build number is this workflow's run number. It only ever goes up, which Android needs to
+# install one version over another.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - ".github/workflows/android.yml"
+      - "scripts/android-release-manifest.mjs"
+      - "scripts/install-flutter.sh"
+  # Makes a release without a change to the app, such as the first one with the real signing key.
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "app/**"
+      - ".github/workflows/android.yml"
+      - "scripts/android-release-manifest.mjs"
+      - "scripts/install-flutter.sh"
+
+# Releases go out one after the other and none is cut short. A new push to a pull request replaces
+# its older build.
+concurrency:
+  group: android-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  build:
+    name: android-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.describe.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - name: Install Flutter
+        run: scripts/install-flutter.sh
+      - name: Get the packages
+        working-directory: app
+        run: flutter pub get --enforce-lockfile
+      # Only a build of main gets the real key, and only for the build itself. With no key stored,
+      # or on a pull request, Gradle signs with the temporary key (app/android/app/build.gradle.kts).
+      - name: Build the app
+        env:
+          ANDROID_KEY: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.ANDROID_KEY || '' }}
+          ANDROID_KEY_PASSWORD: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.ANDROID_KEY_PASSWORD || '' }}
+        run: |
+          set -euo pipefail
+          if [ -n "$ANDROID_KEY" ]; then
+            export ANDROID_KEY_FILE="$RUNNER_TEMP/android-key.p12"
+            trap 'rm -f "$ANDROID_KEY_FILE"' EXIT
+            printf '%s' "$ANDROID_KEY" | base64 --decode >"$ANDROID_KEY_FILE"
+          fi
+          cd app
+          flutter build apk --release --no-pub --target-platform android-arm64 \
+            --build-number "$GITHUB_RUN_NUMBER" --build-name "0.1.$GITHUB_RUN_NUMBER"
+      - name: Describe the app
+        id: describe
+        run: |
+          set -euo pipefail
+          version="0.1.$GITHUB_RUN_NUMBER"
+          mkdir -p release
+          cp app/build/app/outputs/flutter-apk/app-release.apk release/foreman.apk
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          signer="$("$apksigner" verify --print-certs release/foreman.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)"
+          node scripts/android-release-manifest.mjs release/foreman.apk "$GITHUB_RUN_NUMBER" "$version" "$signer" release/android.json
+          cat release/android.json
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+      - name: Keep the app
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: android-app
+          path: release/
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: android-release
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: android-app
+          path: release
+      # gh uploads both files to a draft and publishes it last, so the app never sees half a release.
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          gh release create "v$VERSION" release/foreman.apk release/android.json \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "Foreman $VERSION for Android" \
+            --notes "Open foreman.apk on an Android phone to install it. The app offers later versions itself."

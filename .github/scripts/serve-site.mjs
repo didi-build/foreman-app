@@ -34,6 +34,7 @@ const TYPES = {
   ".woff": "font/woff",
   ".woff2": "font/woff2",
   ".ttf": "font/ttf",
+  ".wasm": "application/wasm",
 };
 
 /** The request handler for the site under `root`. */

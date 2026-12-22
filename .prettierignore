@@ -3,3 +3,4 @@ dist/
 coverage/
 test-results/
 package-lock.json
+app/pubspec.lock
