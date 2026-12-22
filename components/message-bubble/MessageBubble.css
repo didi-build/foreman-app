@@ -1,0 +1,113 @@
+.message {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  margin-top: 3px;
+}
+
+.message--starts-run {
+  margin-top: var(--space-4);
+}
+
+.message-face {
+  width: 36px;
+  flex: none;
+}
+
+.message-body {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.message-name {
+  padding-left: 14px;
+  color: var(--persona-ink);
+  font-size: var(--font-small);
+  font-weight: 700;
+}
+
+.message-text {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 9px 14px;
+  border-radius: 20px 20px 20px 6px;
+  background: color-mix(in oklab, var(--persona-tint) var(--bubble-tint), var(--card));
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.message--didi {
+  justify-content: flex-end;
+}
+
+.message--didi .message-text {
+  max-width: 82%;
+  border-radius: 20px 20px 6px;
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.message-dots {
+  display: flex;
+  gap: 4px;
+  padding: 15px 16px;
+}
+
+.message-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--persona-ink);
+}
+
+.message-joined {
+  margin: var(--space-4) 0 0;
+  color: var(--text-muted);
+  font-size: var(--font-small);
+  text-align: center;
+}
+
+.message-joined b {
+  color: var(--persona-ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .message,
+  .message-joined {
+    animation: message-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+  }
+
+  .message-dots i {
+    animation: message-dot 1s infinite;
+  }
+
+  .message-dots i:nth-of-type(2) {
+    animation-delay: 0.14s;
+  }
+
+  .message-dots i:nth-of-type(3) {
+    animation-delay: 0.28s;
+  }
+}
+
+@keyframes message-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+}
+
+@keyframes message-dot {
+  30% {
+    transform: translateY(-4px);
+  }
+
+  0%,
+  60%,
+  to {
+    transform: none;
+  }
+}

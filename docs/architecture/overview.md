@@ -1,20 +1,18 @@
 # Architecture overview — Foreman App
 
-Replace this file with your system’s architecture. Keep it short; link to deeper docs as the project grows.
-
 ## Purpose
 
 Foreman's own app: the planning chat, the plans and items views, and the system topology, in one installable phone-first app.
 
 ## Boundaries
 
-- **In scope:** What this repository owns.
-- **Out of scope:** What lives in other repos, vendors, or platforms.
+- **In scope:** the app's screens and its component catalog.
+- **Out of scope:** the chat's server side, its model calls and sign-in. They live in the `foreman` repository (Foreman's ADR 0115 decision 5).
 
 ## Interfaces
 
-- **Inbound:** APIs, webhooks, CLI, UI — who calls this system and how.
-- **Outbound:** Databases, queues, third-party APIs — what this system calls.
+- **Inbound:** one person, in the browser.
+- **Outbound:** `ForemanClient` (`src/workspace/client.ts`), the only way the pages reach Foreman. Today the sample client answers it, in memory.
 
 ## Environments
 
@@ -27,8 +25,8 @@ Foreman's own app: the planning chat, the plans and items views, and the system 
 
 ## Data flow
 
-Describe the main paths (request → logic → storage → response). A simple diagram or bullet flow is enough for v1.
+A route in `src/app/` follows the workspace (projects, work, conversations, settings, costs and log) through `ForemanClient` and gives it to a page in `src/ui/` as plain data. The page draws it with components from `components/`. Didi's action goes back through a `ForemanClient` command, and its result arrives as the next update. The rules about work, costs and suggestions are plain functions in `src/workspace/`.
 
 ## Open questions
 
-List unknowns explicitly. Resolve them via `docs/decisions/` before building the affected feature.
+- The routes under `/api` that the real client calls (Foreman's ADR 0115, open points).

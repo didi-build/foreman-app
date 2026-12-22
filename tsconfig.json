@@ -20,6 +20,7 @@
   },
   "include": [
     "src/**/*.ts",
+    "src/**/*.tsx",
     "gallery/**/*.ts",
     "gallery/**/*.tsx",
     "components/**/*.ts",
@@ -29,6 +30,7 @@
     "design/*/*/options/*/**/*.ts",
     "design/*/*/options/*/**/*.tsx",
     "test/**/*.ts",
+    "test/**/*.tsx",
     "scripts/**/*.ts",
     "vite.config.ts",
     "scripts/lib/launchpad-attribution.mjs",

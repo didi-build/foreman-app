@@ -1,0 +1,31 @@
+/* Only the pills take taps: what shows between them stays part of the chat. */
+.suggestion-pills {
+  display: flex;
+  gap: 7px;
+  padding: 4px var(--space-3) 10px;
+  overflow-x: auto;
+  pointer-events: none;
+  scrollbar-width: none;
+}
+
+.suggestion-pills button {
+  max-width: 300px;
+  min-height: var(--touch);
+  padding: 9px 15px;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--floating);
+  box-shadow: var(--shadow-floating);
+  color: var(--text);
+  font: 0.9375rem var(--font-stack);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.suggestion-pills button:focus-visible {
+  outline: 3px solid var(--focus);
+}

@@ -8,7 +8,7 @@ One Worker serves the whole project ([ADR 0007](../decisions/0007-worker-backend
 
 | Path       | Served by                                                                                                                         |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `/`        | The landing page, `index.html`, a static asset. `init-project` fills in the display name and the purpose                          |
+| `/`        | The app, `index.html` and `src/app/`, static assets ([ADR 0008](../decisions/0008-chat-v1-built-directly.md))                     |
 | `/gallery` | The component gallery, `gallery/index.html`, a static asset ([component gallery](../component-gallery.md))                        |
 | `/api/*`   | The Worker, `src/worker/index.ts`. `/api/health` answers `{"status":"ok"}`; every other path answers a JSON 404 until you add one |
 

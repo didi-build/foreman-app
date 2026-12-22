@@ -1,0 +1,209 @@
+@import "../../components/tokens.css";
+
+/* A page fills the phone's screen, and only its middle scrolls. */
+.page {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  background: var(--page);
+  color: var(--text);
+  font: var(--font-body) / 1.4 var(--font-stack);
+}
+
+.page > .page-header {
+  flex: none;
+}
+
+.page > .page-header:not(:has(+ .chat-area)) {
+  border-bottom: 1px solid var(--line);
+}
+
+.page-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: 14px var(--space-4) max(var(--space-6), env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+
+.page-body > * {
+  flex: none;
+}
+
+.page-body > .filter-row {
+  margin: 0 calc(-1 * var(--space-4));
+  padding: 0 var(--space-4);
+}
+
+.page-body > .settings-group + .settings-group {
+  margin-top: var(--space-2);
+}
+
+.page-quiet {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-small);
+}
+
+.page-note {
+  margin: 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--line);
+  color: var(--text-muted);
+  font-size: var(--font-small);
+}
+
+.page-error {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  color: var(--problem);
+  font-weight: 700;
+}
+
+.page-empty {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.page-empty h2 {
+  margin: 0;
+  font-size: var(--font-heading);
+}
+
+.page-empty p {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+}
+
+.page-group {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.page-group h2,
+.board-column h2 {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+}
+
+/* The chat: the threads and the suggestions float over the messages. */
+.chat-area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.chat-log {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 14px var(--space-3) 72px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 14px 0 72px;
+}
+
+.chat-log--below-threads {
+  padding-top: 62px;
+  scroll-padding-top: 62px;
+}
+
+.chat-threads,
+.chat-suggestions {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.chat-threads {
+  top: 0;
+}
+
+.chat-suggestions {
+  bottom: 0;
+}
+
+.board {
+  display: flex;
+  gap: 10px;
+  margin: 0 calc(-1 * var(--space-4));
+  padding: 0 var(--space-4);
+  overflow-x: auto;
+  scroll-padding: var(--space-4);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.page-body > .board {
+  flex: 1;
+}
+
+.board-column {
+  display: flex;
+  flex: 0 0 78%;
+  flex-direction: column;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--soft);
+  scroll-snap-align: start;
+}
+
+.log-list {
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+
+.log-list > * + * {
+  border-top: 1px solid var(--line);
+}
+
+.team-member {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 10px 0;
+}
+
+.team-member p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-small);
+}
+
+.team-member b {
+  display: block;
+  color: var(--text);
+  font-size: var(--font-body);
+}
+
+.team-memory {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
+
+.team-memory p {
+  margin: 0;
+}
+
+.menu-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  max-width: 480px;
+  margin: 0 auto;
+}
