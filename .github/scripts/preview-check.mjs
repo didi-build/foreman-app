@@ -11,9 +11,9 @@
 //     Writes the commit marker `foreman-commit.txt` at the site's root: the commit, 40 lowercase
 //     hex characters, and a newline. The path is fixed: Foreman's staging deploy uses it too.
 //   node .github/scripts/preview-check.mjs probe <origin> <commit>
-//     Checks the site served at <origin> (`http://127.0.0.1:<port>`): the gallery loads at
-//     /gallery, judged by its bundle marker in its built JavaScript and never in the page's HTML
-//     alone, and the served commit marker is <commit>.
+//     Checks the site served at <origin> (`http://127.0.0.1:<port>`): the page at / names Flutter's
+//     start script, that script is Flutter's and not the page again, and the served commit marker is
+//     <commit>. Whether the app then works is for scripts/web-app-smoke.mjs, in a real browser.
 //   node .github/scripts/preview-check.mjs worker <origin> <commit>
 //     Checks the build Wrangler runs locally at <origin>: the Worker's bundle, with the site as
 //     its assets and a local D1 database (ADR 0007). `/` answers 200, the served commit marker is
@@ -29,16 +29,12 @@ import { pathToFileURL } from "node:url";
 /** The commit marker at the site's root (Foreman's `COMMIT_MARKER_FILE`). */
 export const COMMIT_MARKER_FILE = "foreman-commit.txt";
 
-/** In the gallery's built JavaScript only (`GALLERY_PROBE_MARKER`, gallery/gallery-probe-marker.ts). */
-export const GALLERY_BUNDLE_MARKER = "launchpad-gallery-bundle-probe";
-
-/** The gallery's page, as the hosted preview's probe read it. */
-export const GALLERY_PATH = "/gallery";
+/** The script the page starts the app with, and what `flutter build web` puts in it. */
+export const START_SCRIPT = "flutter_bootstrap.js";
+export const START_CALL = "_flutter.loader.load(";
 
 const COMMIT = /^[0-9a-f]{40}$/;
 const LOCAL_ORIGIN = /^http:\/\/127\.0\.0\.1:\d{1,5}$/;
-/** The gallery's entry script, as Vite names it in the page (`/assets/gallery-<hash>.js`). */
-const ENTRY_SCRIPT = /\/assets\/[A-Za-z0-9_-]+\.js/;
 
 /** The Worker's health path, and the one answer Foreman's staging check accepts. */
 export const HEALTH_PATH = "/api/health";
@@ -144,17 +140,14 @@ export async function probeSite(origin, commit, limits = PROBE_LIMITS) {
   checkArguments(origin, commit);
   await waitForServer(origin, limits);
 
-  const page = await get(origin, GALLERY_PATH, limits);
-  if (page.includes(GALLERY_BUNDLE_MARKER)) {
-    throw new PreviewCheckError(
-      "the bundle marker is in the page's HTML; it must be only in the built JavaScript",
-    );
+  const page = await get(origin, "/", limits);
+  if (!page.includes(`src="${START_SCRIPT}"`)) {
+    throw new PreviewCheckError(`the page does not start ${START_SCRIPT}`);
   }
-  const script = page.match(ENTRY_SCRIPT)?.[0];
-  if (!script) throw new PreviewCheckError(`no gallery script in ${GALLERY_PATH}`);
-  const code = await get(origin, script, limits);
-  if (!code.includes(GALLERY_BUNDLE_MARKER)) {
-    throw new PreviewCheckError("the gallery's script has no bundle marker");
+  // A missing file is answered with the page itself, so the name alone proves nothing.
+  const script = await get(origin, `/${START_SCRIPT}`, limits);
+  if (!script.includes(START_CALL)) {
+    throw new PreviewCheckError(`${START_SCRIPT} is not Flutter's`);
   }
 
   await checkServedMarker(origin, commit, limits);

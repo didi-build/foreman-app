@@ -11,9 +11,9 @@ This file is the single source of truth for how agents work in this repository. 
 
 ## Engineering standards
 
-- **`design/` is designer-only.** Developers edit `components/` only for props or tiny non-design wiring fixes. Designers explore exactly two options as real components and screens under `design/<area>/<feature>/options/<name>/`; after the pick they move the picked option's code into `components/` and `screens/`, and every option folder is removed before the merge (Foreman's ADR 0120). See `docs/component-gallery.md`.
+- **The look follows [design/BRIEF.md](design/BRIEF.md).** Its tokens and components are in `app/lib/design/`. A change to the look changes the brief in the same pull request, and its image tests (`app/test/images/`) are looked at, not only regenerated.
 - Prefer clean, modular boundaries; small extensions over clever hacks; readable names; minimal duplication.
-- **The app is moving to Flutter** ([ADR 0009](docs/decisions/0009-flutter-app.md)). New work goes in `app/`; `src/ui/`, `src/app/`, `components/` and `screens/` are its reference and take no new work.
+- **The app is in `app/`, in Flutter, for the web and Android** ([ADR 0009](docs/decisions/0009-flutter-app.md)). `workspace/` is plain Dart, `design/` knows no page, `screens/` reach Foreman only through `ForemanClient`, and `platform/` holds what only a device can do.
 - Follow this repo’s docs and config over your general habits.
 - Mark unknowns as unknown. Do not guess requirements or infrastructure.
 - Do not add personal data to logs, queues, or tables without updating the data map (`docs/privacy/data-map.yml` when nodrift scaffolding is present).
@@ -57,9 +57,8 @@ This file is the single source of truth for how agents work in this repository. 
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run check`              | Conflict markers, workflow YAML guards, format, lint, typecheck, test, the Flutter app's checks, site build, secret scan, placeholders, attribution, nodrift (when `.nodrift/manifest.json` or `docs/privacy/data-map.yml` exists) |
 | `npm run workflow-yaml`      | Parse `.github/workflows/*.yml` and fail on bare `if: !…` conditions (invalid YAML tags)                                                                                                                                           |
-| `npm run build`              | Vite build of the site (the app at `/` and the component gallery at `/gallery`) and the Flutter web app at `/next/`, into `dist/site`, the Worker's static assets                                                                  |
+| `npm run build`              | The web app into `dist/site`, the Worker's static assets                                                                                                                                                                           |
 | `npm run flutter-check`      | The Flutter app in `app/`: packages, format, analysis and tests, on the version `app/flutter-version.json` pins (install it with `scripts/install-flutter.sh`)                                                                     |
-| `npm run dev:gallery`        | Local Vite dev server for `/` and `/gallery/`                                                                                                                                                                                      |
 | `npm run nodrift`            | `@didi-build/nodrift check` when `.nodrift/manifest.json` or `docs/privacy/data-map.yml` exists; skipped otherwise                                                                                                                 |
 | `npm run lint`               | ESLint                                                                                                                                                                                                                             |
 | `npm run format`             | Prettier write                                                                                                                                                                                                                     |

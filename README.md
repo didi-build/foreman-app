@@ -13,23 +13,23 @@ Created from [Launchpad](https://github.com/didi-build/launchpad) by Didi Build 
 
 ## Layout
 
-| Path                                                                             | Why it exists                                                                                                                                                              |
-| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `LICENSE`                                                                        | Project license (from `LICENSE.project` at init)                                                                                                                           |
-| `LICENSES/launchpad-MIT.txt`                                                     | Preserved MIT notice for Launchpad template (required by `npm run check`)                                                                                                  |
-| `src/`                                                                           | Application source; `src/worker/` is the Worker, the backend at `/api` ([deploy runbook](./docs/runbooks/deploy.md))                                                       |
-| `index.html`                                                                     | The app at `/`; its code is `src/app/` (routes), `src/ui/` (pages) and `src/workspace/` (data and client, see [ADR 0008](./docs/decisions/0008-chat-v1-built-directly.md)) |
-| `migrations/`                                                                    | D1 migrations for the Worker's `DB` binding, applied by Foreman on staging                                                                                                 |
-| `design/`, `components/`, `gallery/`                                             | Designer specs (`design/<area>/<feature>/`), gallery UI, and `/gallery` route; see [docs/component-gallery.md](./docs/component-gallery.md)                                |
-| `test/`                                                                          | Vitest tests (script and integration tests under `test/`)                                                                                                                  |
-| `docs/`                                                                          | Architecture, decisions, runbooks; see [docs/README.md](./docs/README.md)                                                                                                  |
-| `AGENTS.md`                                                                      | Single source of truth for agent rules                                                                                                                                     |
-| `scripts/`                                                                       | `init-project`, conflict-marker / placeholder / attribution checks, `repo-settings`, `verify-action-pins`                                                                  |
-| `.github/workflows/ci.yml`, `dependabot-automerge.yml`, `.github/dependabot.yml` | CI (`npm run check`, Foreman's `preview-check`, the `staging-site` build), Dependabot config, and green Dependabot auto-merge                                              |
-| `.github/workflows/screenshots.yml`                                              | Foreman's screenshots on each pull request: the gallery and the design options, for its design pick and visual check                                                       |
-| `.github/scripts/`                                                               | The scripts the workflows run (preview check, staging build, Bootstrap); see [ADR 0006](./docs/decisions/0006-foreman-preview-check.md)                                    |
-| `wrangler.jsonc`                                                                 | The Worker (`<slug>`): assets from `dist/site`, `/api` to the Worker, the D1 binding `DB` (`<slug>-staging`); no preview Worker                                            |
-| `.husky/`                                                                        | Fast pre-commit checks + secret scan                                                                                                                                       |
+| Path                                                                             | Why it exists                                                                                                                                      |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LICENSE`                                                                        | Project license (from `LICENSE.project` at init)                                                                                                   |
+| `LICENSES/launchpad-MIT.txt`                                                     | Preserved MIT notice for Launchpad template (required by `npm run check`)                                                                          |
+| `app/`                                                                           | The app, in Flutter, for the web and Android ([ADR 0009](./docs/decisions/0009-flutter-app.md), [Android runbook](./docs/runbooks/android-app.md)) |
+| `src/worker/`                                                                    | The Worker, the backend at `/api` ([deploy runbook](./docs/runbooks/deploy.md))                                                                    |
+| `migrations/`                                                                    | D1 migrations for the Worker's `DB` binding, applied by Foreman on staging                                                                         |
+| `design/BRIEF.md`                                                                | Who the app is for and what is fixed about its look                                                                                                |
+| `test/`                                                                          | Vitest tests (script and integration tests under `test/`)                                                                                          |
+| `docs/`                                                                          | Architecture, decisions, runbooks; see [docs/README.md](./docs/README.md)                                                                          |
+| `AGENTS.md`                                                                      | Single source of truth for agent rules                                                                                                             |
+| `scripts/`                                                                       | `init-project`, conflict-marker / placeholder / attribution checks, `repo-settings`, `verify-action-pins`                                          |
+| `.github/workflows/ci.yml`, `dependabot-automerge.yml`, `.github/dependabot.yml` | CI (`npm run check`, Foreman's `preview-check`, the `staging-site` build), Dependabot config, and green Dependabot auto-merge                      |
+| `.github/workflows/android.yml`                                                  | Builds the Android app and releases it from `main`                                                                                                 |
+| `.github/scripts/`                                                               | The scripts the workflows run (preview check, staging build, Bootstrap); see [ADR 0006](./docs/decisions/0006-foreman-preview-check.md)            |
+| `wrangler.jsonc`                                                                 | The Worker (`<slug>`): assets from `dist/site`, `/api` to the Worker, the D1 binding `DB` (`<slug>-staging`); no preview Worker                    |
+| `.husky/`                                                                        | Fast pre-commit checks + secret scan                                                                                                               |
 
 ## Commands
 
@@ -37,7 +37,8 @@ Created from [Launchpad](https://github.com/didi-build/launchpad) by Didi Build 
 npm install          # install deps and git hooks (prepare)
 npm run check        # conflict markers, format, lint, typecheck, test, secrets, placeholders, attribution
 npm run test         # vitest
-npm run build        # the site (the app and the gallery) into dist/site
+npm run build        # the web app into dist/site
+cd app && flutter run   # the app on a connected phone or in Chrome
 npx wrangler dev     # the Worker and the built site on localhost, with a local D1 database
 scripts/install-flutter.sh   # the pinned Flutter, which check and build need
 npm run test:watch   # vitest watch mode

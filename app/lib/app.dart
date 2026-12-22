@@ -256,6 +256,8 @@ class _Frame extends StatelessWidget {
       value: icons.copyWith(
         statusBarColor: Colors.transparent,
         systemNavigationBarColor: Colors.transparent,
+        // Without this Android draws a grey band behind its three buttons.
+        systemNavigationBarContrastEnforced: false,
       ),
       child: Material(color: context.colors.page, child: child),
     );

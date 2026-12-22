@@ -1,4 +1,4 @@
-# 0009. Build the app in Flutter, beside the React app until it can replace it
+# 0009. Build the app in Flutter
 
 - **Status:** accepted (Didi, 2026-12-22, with Foreman's ADR 0127)
 - **Date:** 2026-12-22
@@ -12,7 +12,7 @@ This record holds what that means inside this repository.
 
 ## Decision
 
-1. The Flutter app is in `app/`. It is served at `/next/`, beside the React app at `/`, until it does as much. Then it moves to `/` and the React app is removed in the same pull request.
+1. The Flutter app is in `app/` and is served at `/`. While it was built, step by step, it was at `/next/` beside the React app, which was removed once the new one did as much (2026-12-22).
 2. `app/flutter-version.json` pins one Flutter version. `scripts/install-flutter.sh` installs it and `npm run check` refuses any other, because the image tests only match on one version.
 3. The code has four folders under `app/lib/`:
    - `workspace/`: data, rules and the client. Plain Dart, no Flutter.
@@ -21,7 +21,7 @@ This record holds what that means inside this repository.
    - `platform/`: what only a device can do, each behind a Dart interface. Its Kotlin is under `app/android/`.
 4. Every merge to `main` that touches `app/` makes a GitHub release with `foreman.apk` and `android.json`, which describes it: the build number, the size, the SHA-256 of the file and of its signing certificate.
 5. The installed app reads the newest `android.json` when it opens and when Didi comes back to it, at most every 15 minutes. It downloads only when Didi taps "Update", refuses a file whose hash differs, and hands it to Android's own installer. Android asks Didi to confirm each time.
-6. Screens have addresses (`go_router`), the same on the phone and in the browser. Until the app moves to `/`, the browser keeps them after a `#`, because the site answers every unknown path with the React app.
+6. Screens have addresses (`go_router`), the same on the phone and in the browser. The site answers every unknown path with the app, which then shows the page or says it does not exist.
 7. What Didi wrote and did not send stays on the phone (`shared_preferences`), per conversation. Nothing secret goes there.
 8. The app is signed with a temporary key until Didi makes the real one. The temporary key is in the repository on purpose. It is not a secret, and it proves nothing about who built an app.
 9. The app shows real work only at `foreman.didi.build` and in a release signed with the real key. Everywhere else, previews included, it shows sample data and says so.
@@ -40,7 +40,7 @@ This record holds what that means inside this repository.
 - Anyone can sign an app with the temporary key. The app offers only what this repository releases, over HTTPS, so another app would have to be opened by hand. Until the real key is in use the app must hold no real data or session.
 - Changing to the real key means removing the app and installing it once more. The app sees the new certificate and says so.
 - `npm run check` needs Flutter installed.
-- `components/`, `src/ui/` and `screens/` take no new work. They are the reference for the Flutter screens.
+- The component gallery and the screenshots workflow went with the React app, because they only drew React components. The image tests take their place here. Foreman's own design track (its ADR 0120) reads those screenshots, so Foreman's agents cannot take a design item on this repository until that track knows Flutter.
 
 ## Tests
 

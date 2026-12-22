@@ -2,7 +2,7 @@
 // command for the whole repository (ADR 0009).
 //
 //   node scripts/flutter-app.mjs check   format, analysis and tests
-//   node scripts/flutter-app.mjs web     the web app, into dist/site/next (after Vite's build)
+//   node scripts/flutter-app.mjs web     the web app, into dist/site
 import { spawnSync } from "node:child_process";
 import { cpSync, readFileSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
@@ -10,9 +10,8 @@ import { delimiter, join } from "node:path";
 
 const APP = "app";
 const WEB_BUILD = join(APP, "build/web");
-/** Where the site serves the Flutter app until it replaces the React app at `/`. */
-const WEB_PATH = "/next/";
-const WEB_TARGET = `dist/site${WEB_PATH}`;
+/** What the Worker serves (wrangler.jsonc). */
+const SITE = "dist/site";
 
 const PATH = [process.env.PATH, join(homedir(), ".flutter-sdk/bin")].join(delimiter);
 const env = { ...process.env, PATH };
@@ -56,18 +55,11 @@ const COMMANDS = {
   web() {
     run("flutter", ["pub", "get", "--enforce-lockfile"]);
     // Everything comes from the site itself, never from Google's servers.
-    run("flutter", [
-      "build",
-      "web",
-      "--release",
-      "--no-pub",
-      "--no-web-resources-cdn",
-      `--base-href=${WEB_PATH}`,
-    ]);
-    rmSync(WEB_TARGET, { recursive: true, force: true });
+    run("flutter", ["build", "web", "--release", "--no-pub", "--no-web-resources-cdn"]);
+    rmSync(SITE, { recursive: true, force: true });
     // The debugging symbols of Flutter's engine are 8 MB that no browser asks for.
     const filter = (file) => !file.endsWith(".symbols");
-    cpSync(WEB_BUILD, WEB_TARGET, { recursive: true, filter });
+    cpSync(WEB_BUILD, SITE, { recursive: true, filter });
   },
 };
 

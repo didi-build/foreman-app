@@ -56,7 +56,7 @@ const jobText = JSON.stringify(job);
 
 /** The commit the job builds and marks: the PR's head on a pull request, the pushed commit on main. */
 const COMMIT = "${{ github.event.pull_request.head.sha || github.sha }}";
-/** The site root the host serves (wrangler.jsonc) and Vite builds into. */
+/** The site root the host serves (wrangler.jsonc) and the build writes. */
 const SITE = "dist/site";
 /** Wrangler's dry run writes the Worker's bundle here. */
 const BUNDLE = "dist/worker";
@@ -120,7 +120,9 @@ describe("the preview check's workflow (unit: repo guard, ADR 0006)", () => {
     );
     const wrangler = readFileSync("wrangler.jsonc", "utf8");
     expect(wrangler).toContain(`"directory": "./${SITE}"`);
-    expect(readFileSync("vite.config.ts", "utf8")).toContain(`outDir: "${SITE}"`);
+    expect(readFileSync("scripts/flutter-app.mjs", "utf8")).toContain(
+      `const SITE = "${SITE}"`,
+    );
 
     const serveAndProbe = runs[probe]!.split("\n");
     expect(serveAndProbe[0]).toBe("set -euo pipefail");

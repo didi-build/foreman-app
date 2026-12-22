@@ -6,12 +6,10 @@
 
 One Worker serves the whole project ([ADR 0007](../decisions/0007-worker-backend-and-staging-build.md)):
 
-| Path       | Served by                                                                                                                                                              |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`        | The app, `index.html` and `src/app/`, static assets ([ADR 0008](../decisions/0008-chat-v1-built-directly.md))                                                          |
-| `/gallery` | The component gallery, `gallery/index.html`, a static asset ([component gallery](../component-gallery.md))                                                             |
-| `/next/`   | The Flutter app, `app/`, until it replaces the one at `/` ([ADR 0009](../decisions/0009-flutter-app.md)). Its Android version: [Android app runbook](./android-app.md) |
-| `/api/*`   | The Worker, `src/worker/index.ts`. `/api/health` answers `{"status":"ok"}`; every other path answers a JSON 404 until you add one                                      |
+| Path     | Served by                                                                                                                                       |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`      | The web app, `app/`, static assets ([ADR 0009](../decisions/0009-flutter-app.md)). Its Android version: [Android app runbook](./android-app.md) |
+| `/api/*` | The Worker, `src/worker/index.ts`. `/api/health` answers `{"status":"ok"}`; every other path answers a JSON 404 until you add one               |
 
 `wrangler.jsonc` says so: `main` is the Worker, `assets.run_worker_first: ["/api/*"]` makes only `/api` run code, and `not_found_handling: "single-page-application"` serves `index.html` for a page that matches no file. A request outside `/api` that matches no file and is not a browser navigation (a script fetching a missing file) reaches the Worker too, which answers it with a JSON 404.
 
@@ -35,7 +33,7 @@ Nothing is deployed for a pull request: there are no hosted previews and no repo
 1. It checks out the commit it checks: the PR's head on a pull request (never the merge ref), the pushed commit on main.
 2. `npm ci` and `npm run build` build the site into `dist/site`, the folder `wrangler.jsonc` serves.
 3. `node .github/scripts/preview-check.mjs marker dist/site <commit>` writes the commit marker `foreman-commit.txt` at the site's root: the commit and a newline. The path is fixed; Foreman's staging check reads it.
-4. `node .github/scripts/serve-site.mjs dist/site 4173` serves the build on 127.0.0.1, and `preview-check.mjs probe` checks that the gallery loads (its bundle marker in the built JavaScript, not the page's HTML alone) and that `/foreman-commit.txt` is the commit.
+4. `node .github/scripts/serve-site.mjs dist/site 4173` serves the build on 127.0.0.1. `preview-check.mjs probe` checks that the page starts Flutter and that `/foreman-commit.txt` is the commit, and `scripts/web-app-smoke.mjs` uses the app in a real browser.
 5. `npx wrangler deploy --dry-run --outdir dist/worker` bundles the Worker. A dry run needs no credential and deploys nothing.
 6. `node .github/scripts/staging-site.mjs` lays out the staging build in `dist/staging-site` (below), and refuses, with one plain line, a build Foreman would refuse.
 7. `npx wrangler d1 migrations apply DB --local`, then `npx wrangler dev` runs exactly the laid-out bundle and assets on 127.0.0.1 with a local D1 database, and `preview-check.mjs worker` checks that `/` answers, that the marker is the commit and that `/api/health` answers exactly `{"status":"ok"}`.

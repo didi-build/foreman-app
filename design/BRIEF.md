@@ -37,7 +37,7 @@ Avoid:
 ## 4. Visual system
 
 - Colours: the page is calm, and the colour comes from the personas. The values live in
-  `components/tokens.css`, each with a light and a dark value. **Locked:** on 2026-12-22
+  `app/lib/design/tokens.dart`, each with a light and a dark value. **Locked:** on 2026-12-22
   Didi picked this look, "Character colours", from four on the agreed layout.
 
   | Persona   | Tint    | Name and progress, light | Name and progress, dark |
@@ -57,7 +57,7 @@ Avoid:
   with more than one persona shows them stacked.
 - Typeface: Locked. Nunito, part of the same look, shipped inside the app so it opens with no network, with
   the system fonts behind it. Body text is 16 pixels at the phone's default text size.
-- Spacing: one scale on a base of 4 pixels, in `components/tokens.css`.
+- Spacing: one scale on a base of 4 pixels, in `app/lib/design/tokens.dart`.
 - Shapes: round corners, thin outlines on cards, soft shadows only under what floats.
 - Light and dark: Locked. Both, following the phone's setting unless Didi picks one in Settings.
 
