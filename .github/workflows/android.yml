@@ -73,6 +73,12 @@ jobs:
           flutter build apk --release --no-pub --target-platform android-arm64 \
             --build-number "$GITHUB_RUN_NUMBER" --build-name "0.1.$GITHUB_RUN_NUMBER" \
             --dart-define "REAL_DATA=$real_data"
+      # A build succeeds without the app's own Kotlin, and then closes the moment it opens.
+      - name: Check that the app can open
+        run: |
+          set -euo pipefail
+          unzip -p app/build/app/outputs/flutter-apk/app-release.apk 'classes*.dex' >"$RUNNER_TEMP/classes"
+          grep -aq 'Lbuild/didi/foreman/MainActivity;' "$RUNNER_TEMP/classes"
       - name: Describe the app
         id: describe
         run: |
