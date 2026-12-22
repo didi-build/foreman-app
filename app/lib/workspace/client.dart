@@ -24,17 +24,7 @@ enum Trouble {
   unreachable,
 }
 
-/// Foreman did not take a command, such as "Build it" on a plan that changed since.
-class Refused implements Exception {
-  const Refused(this.reason);
-
-  final String reason;
-
-  @override
-  String toString() => 'Refused: $reason';
-}
-
-/// What went wrong, in words for Didi.
+/// Why a command was not taken, in words for Didi.
 class Problem implements Exception {
   const Problem(this.message);
 
@@ -65,7 +55,7 @@ abstract interface class ForemanClient {
   /// Brings the messages before the ones that are here.
   Future<void> loadOlder(String conversationId);
 
-  /// Approves the plan Didi saw. Refused when the plan has changed since.
+  /// Approves the plan Didi saw. Fails when the plan has changed since.
   Future<void> buildPlan(String workId, int planVersion);
 
   Future<void> pickDesign(String workId, String option);

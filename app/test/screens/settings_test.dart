@@ -101,7 +101,7 @@ void main() {
   testWidgets('real settings can be read and not changed', (tester) async {
     final client = HandClient(
       workspace: Workspace(
-        readOnly: true,
+        settingsReadOnly: true,
         today: _sample.today,
         projects: _sample.projects,
         works: _sample.works,

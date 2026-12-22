@@ -13,7 +13,7 @@ Workspace readServiceAnswer(Map<String, dynamic> sent) {
   );
   final stored = sent['conversations'] as _Json? ?? const {};
   return Workspace(
-    readOnly: true,
+    settingsReadOnly: true,
     today: sent['today'] as String,
     projects: _each(sent['projects'], _project),
     works: works,

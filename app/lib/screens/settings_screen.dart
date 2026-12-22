@@ -71,10 +71,11 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> with RunsCommands {
   @override
   Widget build(BuildContext context) {
-    final Workspace(:settings, :projects, :readOnly) = widget.workspace;
+    final Workspace(:settings, :projects, :settingsReadOnly) = widget.workspace;
 
     /// What a changed row does, or null where nothing can be changed.
-    ValueChanged<T>? changing<T>(SettingsChange Function(T) change) => readOnly
+    ValueChanged<T>? changing<T>(SettingsChange Function(T) change) =>
+        settingsReadOnly
         ? null
         : (value) => run(widget.client.changeSettings(change(value)));
 
@@ -82,7 +83,7 @@ class _SettingsScreenState extends State<SettingsScreen> with RunsCommands {
       title: 'Settings',
       error: commandError,
       body: _Groups([
-        if (readOnly) const _ReadOnlyNote(),
+        if (settingsReadOnly) const _ReadOnlyNote(),
         SettingsGroup(
           title: 'Work',
           rows: [
@@ -237,7 +238,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen>
   @override
   Widget build(BuildContext context) {
     final ProjectSettingsScreen(:workspace, :project, :client) = widget;
-    final Workspace(:settings, :readOnly) = workspace;
+    final Workspace(:settings, :settingsReadOnly) = workspace;
     final registries = project.packageRegistries.join(', ');
     return PageFrame(
       title: project.name,
@@ -245,7 +246,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen>
       error: commandError,
       otherwise: Paths.settings,
       body: _Groups([
-        if (readOnly) const _ReadOnlyNote(),
+        if (settingsReadOnly) const _ReadOnlyNote(),
         SettingsGroup(
           title: 'Work',
           rows: [
@@ -257,7 +258,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen>
               on:
                   settings.paused ||
                   workspace.pausedProjectIds.contains(project.id),
-              onChanged: settings.paused || readOnly
+              onChanged: settings.paused || settingsReadOnly
                   ? null
                   : (paused) =>
                         run(client.pauseProject(project.id, paused: paused)),

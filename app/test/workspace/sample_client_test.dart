@@ -41,7 +41,7 @@ class _Started {
     unawaited(
       command().then<void>(
         (_) {},
-        onError: (Object error) => reason = (error as Refused).reason,
+        onError: (Object error) => reason = (error as Problem).message,
       ),
     );
     time.flushMicrotasks();

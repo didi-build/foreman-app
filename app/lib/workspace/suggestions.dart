@@ -70,20 +70,16 @@ Iterable<Suggestion> _forMainChat(Workspace workspace) {
   return byUrgency.take(_mostNextSteps);
 }
 
-List<Suggestion> _forThread(Work work, {required bool canBuild}) =>
-    switch (work.need) {
-      Question() => const [SaySuggestion('What would you pick?')],
-      PlanApproval() when !canBuild => const [],
-      PlanApproval() => [
-        BuildSuggestion('Build it', work.id, work.planVersion),
-      ],
-      DesignPick() ||
-      OpenRequests() => const [SaySuggestion('Which one do you recommend?')],
-      null when work.stage == WorkStage.building => const [
-        SaySuggestion('How far along is this?'),
-      ],
-      null => const [],
-    };
+List<Suggestion> _forThread(Work work) => switch (work.need) {
+  Question() => const [SaySuggestion('What would you pick?')],
+  PlanApproval() => [BuildSuggestion('Build it', work.id, work.planVersion)],
+  DesignPick() ||
+  OpenRequests() => const [SaySuggestion('Which one do you recommend?')],
+  null when work.stage == WorkStage.building => const [
+    SaySuggestion('How far along is this?'),
+  ],
+  null => const [],
+};
 
 List<Suggestion> suggestionsFor(Workspace workspace, String conversationId) {
   final standing = standingQuestions.map(SaySuggestion.new);
@@ -99,8 +95,7 @@ List<Suggestion> suggestionsFor(Workspace workspace, String conversationId) {
   if (thread != null && !thread.takesMessages) return const [];
   return [
     for (final work in workspace.works)
-      if (work.id == conversationId)
-        ..._forThread(work, canBuild: !workspace.readOnly),
+      if (work.id == conversationId) ..._forThread(work),
     ...standing,
   ];
 }

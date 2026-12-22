@@ -42,8 +42,8 @@ void main() {
         need: need,
         planVersion: planVersion,
       );
-  Workspace withWorks(List<Work> works, {bool readOnly = false}) => Workspace(
-    readOnly: readOnly,
+  Workspace withWorks(List<Work> works) => Workspace(
+    settingsReadOnly: false,
     today: workspace.today,
     projects: workspace.projects,
     works: works,
@@ -190,14 +190,6 @@ void main() {
       expect(
         suggestionsFor(withWorks([ready]), ready.id).first,
         isA<BuildSuggestion>().having((it) => it.planVersion, 'planVersion', 4),
-      );
-    });
-
-    test('does not offer to build where that is not possible yet', () {
-      final ready = planning(const PlanApproval());
-      expect(
-        labels(withWorks([ready], readOnly: true), ready.id),
-        standingQuestions,
       );
     });
   });
