@@ -1,0 +1,56 @@
+import 'package:foreman_app/workspace/types.dart';
+
+/// What to change; what is left out stays as it is.
+class SettingsChange {
+  const SettingsChange({
+    this.paused,
+    this.stuckAfterMinutes,
+    this.failedTries,
+    this.dailySpendUsd,
+  });
+
+  final bool? paused;
+  final int? stuckAfterMinutes;
+  final int? failedTries;
+  final num? dailySpendUsd;
+}
+
+/// Why nothing new arrives.
+enum Trouble { signedOut, unreachable }
+
+/// Foreman did not take a command, such as "Build it" on a plan that changed since.
+class Refused implements Exception {
+  const Refused(this.reason);
+
+  final String reason;
+
+  @override
+  String toString() => 'Refused: $reason';
+}
+
+/// The one way the screens reach Foreman (Foreman's D-498).
+///
+/// Commands answer only whether they were taken, and throw when not. Every change, Didi's own
+/// messages included, arrives through [follow], so the screens have one source for what they show.
+abstract interface class ForemanClient {
+  /// Calls [onUpdate] with everything as it is now and after each change, until the returned
+  /// function is called. Calls [onTrouble] when that stops working, and with null once it works
+  /// again.
+  void Function() follow(
+    void Function(Workspace) onUpdate, {
+    void Function(Trouble?)? onTrouble,
+  });
+
+  Future<void> sendMessage(String conversationId, String text);
+
+  /// Approves the plan Didi saw. Refused when the plan has changed since.
+  Future<void> buildPlan(String workId, int planVersion);
+
+  Future<void> pickDesign(String workId, String option);
+
+  Future<void> changeSettings(SettingsChange change);
+
+  Future<void> pauseProject(String projectId, {required bool paused});
+
+  Future<void> forgetMemory(String projectId);
+}

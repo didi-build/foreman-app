@@ -1,0 +1,284 @@
+import 'package:foreman_app/workspace/costs.dart';
+import 'package:foreman_app/workspace/personas.dart';
+import 'package:foreman_app/workspace/sample/script.dart';
+import 'package:foreman_app/workspace/types.dart';
+
+// The sample workspace: made-up work, costs, reports and log lines around a given moment.
+
+const _projects = [
+  Project(
+    id: 'foreman-app',
+    name: 'foreman-app',
+    holdsPersonalData: true,
+    packageRegistries: ['npm'],
+    hosting: 'Cloudflare',
+    hasFileStorage: false,
+    memory: 'You prefer the smallest first version. Costs are shown in small print.',
+  ),
+  Project(
+    id: 'form-trial',
+    name: 'form-trial',
+    holdsPersonalData: true,
+    packageRegistries: ['npm'],
+    hosting: 'Cloudflare',
+    hasFileStorage: false,
+    memory: 'You already decided against accounts for visitors.',
+  ),
+  Project(
+    id: 'launchpad',
+    name: 'launchpad',
+    holdsPersonalData: false,
+    packageRegistries: [],
+    hosting: 'Cloudflare',
+    hasFileStorage: false,
+  ),
+];
+
+const _personaShare = {
+  Persona.developer: 0.46,
+  Persona.quality: 0.22,
+  Persona.designer: 0.18,
+  Persona.product: 0.14,
+};
+
+/// What each project spent per day, oldest day first.
+const _dailySpend = {
+  'foreman-app': [0.6, 0.35, 0.8, 0.1, 0.2, 0.75, 0.4],
+  'form-trial': [0.3, 0.17, 0.34, 0.06, 0.1, 0.35, 0.2],
+  'launchpad': [0.2, 0.1, 0.2, 0.04, 0.05, 0.19, 0.12],
+};
+
+List<CostEntry> _costs(String today) => [
+  for (final (index, day) in weekEnding(today).indexed)
+    for (final MapEntry(key: projectId, value: spend) in _dailySpend.entries)
+      for (final MapEntry(key: persona, value: share) in _personaShare.entries)
+        CostEntry(
+          day: day,
+          projectId: projectId,
+          persona: persona,
+          usd: spend[index] * share,
+        ),
+];
+
+/// One sample work, with the first two messages of its thread.
+class _Sample {
+  const _Sample({
+    required this.id,
+    required this.projectId,
+    required this.title,
+    required this.team,
+    required this.settled,
+    required this.idea,
+    required this.reply,
+    this.doneTasks,
+    this.designs,
+  });
+
+  final String id;
+  final String projectId;
+  final String title;
+  final List<Persona> team;
+  final String settled;
+  final String idea;
+  final String reply;
+
+  /// Null when the build is finished.
+  final int? doneTasks;
+  final List<String>? designs;
+
+  Work get work {
+    final choices = [Settled(Persona.product, settled)];
+    final steps = stepsFor(team: team, settled: choices);
+    return Work(
+      id: id,
+      projectId: projectId,
+      title: title,
+      stage: doneTasks == null ? WorkStage.done : WorkStage.building,
+      planVersion: 1,
+      team: team,
+      settled: choices,
+      steps: atTask(steps, doneTasks ?? taskCount(steps)),
+      need: designs == null ? null : DesignPick(designs!),
+    );
+  }
+
+  Conversation get thread => Conversation([
+    DidiMessage('$id-idea', idea),
+    PersonaMessage('$id-reply', Persona.product, text: reply),
+    PersonaMessage('$id-card', Persona.foreman, card: WorkCardRef(id)),
+  ]);
+}
+
+const _samples = [
+  _Sample(
+    id: 'how-it-works',
+    projectId: 'form-trial',
+    title: 'Add a How it works section',
+    team: [Persona.product, Persona.designer],
+    settled: 'Three short steps under the headline',
+    idea: 'Can we show how the form works on the landing page?',
+    reply: 'Yes. Three short steps under the headline should do it.',
+    doneTasks: 7,
+    designs: ['One step at a time', 'Three in a row'],
+  ),
+  _Sample(
+    id: 'dark-theme',
+    projectId: 'launchpad',
+    title: 'Dark theme',
+    team: [Persona.product, Persona.designer, Persona.developer],
+    settled: 'Follows the phone setting',
+    idea: 'New projects should have a dark theme',
+    reply: 'It will follow the phone setting.',
+    doneTasks: 9,
+  ),
+  _Sample(
+    id: 'weekly-cost',
+    projectId: 'foreman-app',
+    title: 'Weekly cost summary',
+    team: [Persona.product, Persona.developer, Persona.quality],
+    settled: 'One number every Monday',
+    idea: 'I want to know what a week costs',
+    reply: 'One number every Monday, then.',
+    doneTasks: 10,
+  ),
+  _Sample(
+    id: 'thank-you',
+    projectId: 'form-trial',
+    title: 'Thank you page',
+    team: [
+      Persona.product,
+      Persona.designer,
+      Persona.developer,
+      Persona.quality,
+    ],
+    settled: 'Shows after someone sends the form',
+    idea: 'Say thank you after the form',
+    reply: 'It shows right after someone sends it.',
+  ),
+  _Sample(
+    id: 'running-cost',
+    projectId: 'foreman-app',
+    title: 'Running cost in chats',
+    team: [Persona.product, Persona.developer, Persona.quality],
+    settled: 'Shows the cost so far',
+    idea: 'Show what a chat costs',
+    reply: 'Small print, always there.',
+  ),
+];
+
+const _mainConversation = Conversation([
+  DidiMessage(
+    'main-idea',
+    'Can we show how the form works on the landing page?',
+  ),
+  PersonaMessage(
+    'main-planned',
+    Persona.foreman,
+    text:
+        'The team planned it, and the Designer has two versions for you. Pick one and I will '
+        'build it.',
+    card: WorkCardRef('how-it-works'),
+  ),
+]);
+
+List<LogEvent> _log(DateTime now) {
+  LogEvent event(
+    int minutesAgo,
+    LogArea area,
+    LogLevel level,
+    String text,
+    Map<String, String> details,
+  ) => LogEvent(
+    id: 'sample-$minutesAgo',
+    at: now.subtract(Duration(minutes: minutesAgo)),
+    area: area,
+    level: level,
+    text: text,
+    details: details,
+  );
+  return [
+    event(6, LogArea.github, LogLevel.ok, 'pull request checks passed', {
+      'repository': 'foreman-app',
+      'checks': '6 of 6',
+    }),
+    event(
+      19,
+      LogArea.run,
+      LogLevel.error,
+      'developer run stopped: out of turns',
+      {
+        'run': 'sample-run-2',
+        'item': 'Dark theme',
+        'outcome': 'budget_exceeded',
+        'turns': '100 of 100',
+        'cost': r'$0.22',
+      },
+    ),
+    event(
+      20,
+      LogArea.system,
+      LogLevel.ok,
+      'item returned to building, try 2 of 3',
+      {'item': 'Dark theme', 'move': 'in_progress > in_progress'},
+    ),
+    event(
+      47,
+      LogArea.system,
+      LogLevel.warning,
+      'model provider busy, waited 60 s',
+      {'run': 'sample-run-2', 'status': '429', 'retries': '1 of 3'},
+    ),
+    event(126, LogArea.github, LogLevel.ok, 'deployed to staging', {
+      'repository': 'form-trial',
+      'seconds': '41',
+    }),
+  ];
+}
+
+Workspace createSampleWorkspace(DateTime now) {
+  final today = dayOf(now);
+  final [_, _, _, _, dayBefore, yesterday, _] = weekEnding(today);
+  return Workspace(
+    readOnly: false,
+    today: today,
+    projects: _projects,
+    works: [for (final sample in _samples) sample.work],
+    conversations: {
+      mainChat: _mainConversation,
+      for (final sample in _samples) sample.id: sample.thread,
+    },
+    settings: const OverallSettings(
+      paused: false,
+      stuckAfterMinutes: 60,
+      failedTries: 3,
+      dailySpendUsd: 25,
+      docsSites: 14,
+    ),
+    pausedProjectIds: const {},
+    costs: _costs(today),
+    reports: [
+      DailyReport(
+        day: today,
+        movedForward: 2,
+        waitingForDidi: 1,
+        spentUsd: 1.29,
+        scan: '1 finding, already on the list',
+      ),
+      DailyReport(
+        day: yesterday,
+        movedForward: 4,
+        waitingForDidi: 2,
+        spentUsd: 0.35,
+        scan: 'Nothing new',
+      ),
+      DailyReport(
+        day: dayBefore,
+        movedForward: 1,
+        waitingForDidi: 1,
+        spentUsd: 0.2,
+        scan: '2 findings, 1 new idea filed',
+      ),
+    ],
+    log: _log(now),
+  );
+}
