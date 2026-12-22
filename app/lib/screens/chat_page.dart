@@ -22,6 +22,8 @@ class ChatPage extends StatefulWidget {
     required this.actions,
     required this.onDraftChanged,
     required this.onSend,
+    required this.onTryAgain,
+    required this.onLoadOlder,
     required this.onLeaveThread,
     this.menu,
     this.notice,
@@ -45,6 +47,8 @@ class ChatPage extends StatefulWidget {
 
   /// Whether the message was taken.
   final Future<bool> Function(String text) onSend;
+  final VoidCallback onTryAgain;
+  final VoidCallback onLoadOlder;
   final VoidCallback onLeaveThread;
 
   /// Opens from the side of the main chat.
@@ -101,6 +105,8 @@ class _ChatPageState extends State<ChatPage> {
                         ? actions
                         : actions.changingPlanWith(_messageBox.requestFocus),
                     onSay: widget.onSend,
+                    onTryAgain: widget.onTryAgain,
+                    onLoadOlder: widget.onLoadOlder,
                   ),
                 ),
                 if (threads.isNotEmpty)
@@ -144,8 +150,8 @@ class _ChatPageState extends State<ChatPage> {
             ),
           ),
           if (error != null) ErrorLine(error),
-          if (workspace.readOnly)
-            const _ReadOnlyLine()
+          if (!workspace.conversations[conversationId]!.takesMessages)
+            const _NoMessagesLine()
           else
             Composer(
               focusNode: _messageBox,
@@ -225,8 +231,8 @@ class _ChatHeader extends StatelessWidget {
   }
 }
 
-class _ReadOnlyLine extends StatelessWidget {
-  const _ReadOnlyLine();
+class _NoMessagesLine extends StatelessWidget {
+  const _NoMessagesLine();
 
   @override
   Widget build(BuildContext context) {
@@ -240,7 +246,7 @@ class _ReadOnlyLine extends StatelessWidget {
         border: Border(top: BorderSide(color: context.colors.line)),
       ),
       child: Text(
-        'You can look at your real work here. Chatting with the team comes next.',
+        'This was planned outside the app, so it has no chat. Ask about it in the main chat.',
         textAlign: TextAlign.center,
         style: context.text.bodySmall!.copyWith(
           color: context.colors.textMuted,

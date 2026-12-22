@@ -14,9 +14,6 @@ class CostCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final byProject = costBy(costs, (entry) => entry.projectId, [
-      for (final project in projects) project.id,
-    ]);
     final heading = context.text.titleMedium;
     return SurfaceCard(
       children: [
@@ -30,12 +27,8 @@ class CostCard extends StatelessWidget {
           ),
         ),
         BarList([
-          for (final (index, project) in projects.indexed)
-            Bar(
-              label: project.name,
-              value: byProject[index].usd,
-              text: formatUsd(byProject[index].usd),
-            ),
+          for (final (:label, :usd) in costByProject(costs, projects))
+            Bar(label: label, value: usd, text: formatUsd(usd)),
         ]),
       ],
     );

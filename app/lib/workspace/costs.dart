@@ -17,6 +17,22 @@ List<({K key, double usd})> costBy<K>(
     (key: key, usd: totalCost(costs.where((entry) => field(entry) == key))),
 ];
 
+/// The total for each project, and for the main chat when that cost something.
+List<({String label, double usd})> costByProject(
+  List<CostEntry> costs,
+  List<Project> projects,
+) {
+  final totals = costBy(costs, (entry) => entry.projectId, [
+    for (final project in projects) project.id,
+    null,
+  ]);
+  return [
+    for (final (index, project) in projects.indexed)
+      (label: project.name, usd: totals[index].usd),
+    if (totals.last.usd > 0) (label: 'Main chat', usd: totals.last.usd),
+  ];
+}
+
 String dayOf(DateTime moment) =>
     moment.toUtc().toIso8601String().substring(0, 10);
 

@@ -5,10 +5,12 @@ import 'package:foreman_app/design/choice_list.dart';
 import 'package:foreman_app/design/line_icon.dart';
 import 'package:foreman_app/design/persona_avatar.dart';
 import 'package:foreman_app/design/pills.dart';
+import 'package:foreman_app/design/quiet_note.dart';
 import 'package:foreman_app/design/step_list.dart';
 import 'package:foreman_app/design/surface_card.dart';
 import 'package:foreman_app/design/tappable.dart';
 import 'package:foreman_app/design/tokens.dart';
+import 'package:foreman_app/workspace/costs.dart';
 import 'package:foreman_app/workspace/personas.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:foreman_app/workspace/work.dart';
@@ -24,7 +26,8 @@ class WorkCardActions {
     required this.answerElsewhere,
   });
 
-  final VoidCallback build;
+  /// Null while a plan cannot be built from the app.
+  final VoidCallback? build;
   final VoidCallback change;
   final ValueChanged<String> pickDesign;
   final VoidCallback openThread;
@@ -135,6 +138,13 @@ class _WorkCardState extends State<WorkCard>
               onAnswer: () => actions.answerElsewhere(Uri.parse(answerPage)),
             ),
           ],
+          PlanApproval() when actions.build == null => [
+            const QuietNote('Building a plan from here comes next.'),
+            OutlinedButton(
+              onPressed: actions.change,
+              child: const Text('Change'),
+            ),
+          ],
           PlanApproval() => [
             Row(
               spacing: Space.s2,
@@ -241,7 +251,7 @@ class _Details extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Work(:settled, :steps) = work;
+    final Work(:settled, :steps, :plan, :chatCostUsd) = work;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 14,
@@ -258,8 +268,17 @@ class _Details extends StatelessWidget {
               color: context.colors.textMuted,
             ),
           ),
+        if (plan != null) _Section('The plan', [Text(plan.plan)]),
+        if (plan != null) _Section('Why', [Text(plan.productDirection)]),
         if (steps.isNotEmpty)
           _Section('Progress', [StepList(steps, persona: persona)]),
+        if (chatCostUsd != null && chatCostUsd > 0)
+          Text(
+            'Talking about it cost ${formatUsd(chatCostUsd)}',
+            style: context.text.bodySmall!.copyWith(
+              color: context.colors.textMuted,
+            ),
+          ),
       ],
     );
   }

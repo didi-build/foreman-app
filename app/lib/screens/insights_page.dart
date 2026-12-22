@@ -122,10 +122,8 @@ class _CostDetailsState extends State<_CostDetails> {
           if (usd > 0) _bar(key.displayName, usd, key),
       ],
       _CostView.project => [
-        for (final (:key, :usd) in costBy(costs, (entry) => entry.projectId, [
-          for (final project in projects) project.id,
-        ]))
-          _bar(projects.firstWhere((project) => project.id == key).name, usd),
+        for (final (:label, :usd) in costByProject(costs, projects))
+          _bar(label, usd),
       ],
     };
   }

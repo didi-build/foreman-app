@@ -19,6 +19,8 @@ class MessageLog extends StatefulWidget {
     required this.conversationId,
     required this.actions,
     required this.onSay,
+    required this.onTryAgain,
+    required this.onLoadOlder,
     required this.belowThreads,
     this.notice,
     super.key,
@@ -28,6 +30,8 @@ class MessageLog extends StatefulWidget {
   final String conversationId;
   final WorkActions actions;
   final ValueChanged<String> onSay;
+  final VoidCallback onTryAgain;
+  final VoidCallback onLoadOlder;
 
   /// Whether the open threads float over the top.
   final bool belowThreads;
@@ -39,6 +43,7 @@ class MessageLog extends StatefulWidget {
 
 class _MessageLogState extends State<MessageLog> {
   static const _typingKey = 'typing';
+  static const _olderKey = 'older';
 
   final _scroll = ScrollController();
 
@@ -58,7 +63,8 @@ class _MessageLogState extends State<MessageLog> {
     super.didUpdateWidget(oldWidget);
     final before = _conversationOf(oldWidget);
     final arrived =
-        _conversation.messages.length > before.messages.length ||
+        _conversation.messages.lastOrNull?.id !=
+            before.messages.lastOrNull?.id ||
         (_conversation.typing != null && before.typing == null);
     if (!arrived) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -75,7 +81,7 @@ class _MessageLogState extends State<MessageLog> {
 
   @override
   Widget build(BuildContext context) {
-    final Conversation(:messages, :typing) = _conversation;
+    final Conversation(:messages, :typing, :hasOlder) = _conversation;
     final notice = widget.notice;
     // From the end upwards.
     final rows = [
@@ -90,6 +96,16 @@ class _MessageLogState extends State<MessageLog> {
         ),
       for (var index = messages.length - 1; index >= 0; index--)
         _Row(messages[index].id, _bubble(messages, index, typing)),
+      if (hasOlder)
+        _Row(
+          _olderKey,
+          Center(
+            child: TextButton(
+              onPressed: widget.onLoadOlder,
+              child: const Text('Show earlier messages'),
+            ),
+          ),
+        ),
       if (notice != null) _Row('notice', QuietNote(notice)),
     ];
     final indexes = {for (final (index, row) in rows.indexed) row.id: index};
@@ -137,8 +153,11 @@ class _MessageLogState extends State<MessageLog> {
     switch (message) {
       case JoinedMessage(:final persona, :final reason):
         return JoinedLine(persona, reason);
-      case DidiMessage(:final text):
-        return DidiBubble(text, startsRun: startsRun);
+      case DidiMessage(:final text, :final isOnItsWay):
+        final bubble = DidiBubble(text, startsRun: startsRun);
+        return isOnItsWay ? Opacity(opacity: 0.6, child: bubble) : bubble;
+      case FailedMessage(:final failure):
+        return _FailedLine(failure, onTryAgain: widget.onTryAgain);
       case PersonaMessage(:final persona, :final text):
         final isLast = index == messages.length - 1;
         final next = isLast ? typing : _speakerOf(messages[index + 1]);
@@ -214,8 +233,47 @@ class _Row {
 Object? _speakerOf(Message? message) => switch (message) {
   PersonaMessage(:final persona) => persona,
   DidiMessage() => 'didi',
-  JoinedMessage() || null => null,
+  JoinedMessage() || FailedMessage() || null => null,
 };
+
+/// Why there is no answer, and a way to ask again.
+class _FailedLine extends StatelessWidget {
+  const _FailedLine(this.failure, {required this.onTryAgain});
+
+  final AnswerFailure failure;
+  final VoidCallback onTryAgain;
+
+  String get _text => switch (failure) {
+    AnswerFailure.unreachable => 'The team could not be reached.',
+    AnswerFailure.refused => 'The model refused to answer this.',
+    AnswerFailure.noModel => 'The chat has no working model key yet.',
+    AnswerFailure.unusable => 'The answer made no sense, so it is not shown.',
+    AnswerFailure.tooLong =>
+      'This thread is too long to go on. Start a new one from the main chat.',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Space.s2),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: Space.s2,
+        children: [
+          Text(
+            _text,
+            style: context.text.bodySmall!.copyWith(
+              color: context.colors.textMuted,
+            ),
+          ),
+          if (failure != AnswerFailure.tooLong)
+            TextButton(onPressed: onTryAgain, child: const Text('Try again')),
+        ],
+      ),
+    );
+  }
+}
 
 /// Lets a message that just arrived rise into place.
 class _Entrance extends StatefulWidget {

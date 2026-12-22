@@ -111,6 +111,22 @@ class Settled {
   final String text;
 }
 
+/// The plan the team wrote in a work's thread.
+class WorkPlan {
+  const WorkPlan({
+    required this.hash,
+    required this.plan,
+    required this.productDirection,
+  });
+
+  /// Names exactly this plan.
+  final String hash;
+  final String plan;
+
+  /// Why it is worth doing.
+  final String productDirection;
+}
+
 /// One idea, from the first message to staging. Its id is also its thread's id.
 class Work {
   const Work({
@@ -124,6 +140,8 @@ class Work {
     required this.steps,
     required this.need,
     this.working,
+    this.plan,
+    this.chatCostUsd,
   });
 
   final String id;
@@ -146,6 +164,12 @@ class Work {
   /// stage alone says so.
   final bool? working;
 
+  /// Null until the team has written one.
+  final WorkPlan? plan;
+
+  /// What talking about it cost so far, or null when nobody counted.
+  final double? chatCostUsd;
+
   /// This work with some of it changed. Pass [need] as a function, so it can become null.
   Work copyWith({
     WorkStage? stage,
@@ -165,6 +189,8 @@ class Work {
     steps: steps ?? this.steps,
     need: need == null ? this.need : need(),
     working: working,
+    plan: plan,
+    chatCostUsd: chatCostUsd,
   );
 }
 
@@ -214,9 +240,12 @@ sealed class Message {
 }
 
 class DidiMessage extends Message {
-  const DidiMessage(super.id, this.text);
+  const DidiMessage(super.id, this.text, {this.isOnItsWay = false});
 
   final String text;
+
+  /// Shown already, and not taken by Foreman yet.
+  final bool isOnItsWay;
 }
 
 class PersonaMessage extends Message {
@@ -241,10 +270,30 @@ class JoinedMessage extends Message {
   final String reason;
 }
 
+enum AnswerFailure { unreachable, refused, noModel, unusable, tooLong }
+
+/// The team could not answer. Only ever the last message, since asking again replaces it.
+class FailedMessage extends Message {
+  const FailedMessage(super.id, this.failure);
+
+  final AnswerFailure failure;
+}
+
 class Conversation {
-  const Conversation(this.messages, {this.typing});
+  const Conversation(
+    this.messages, {
+    this.typing,
+    this.hasOlder = false,
+    this.takesMessages = true,
+  });
 
   final List<Message> messages;
+
+  /// Whether there are messages before these, which the client's `loadOlder` brings.
+  final bool hasOlder;
+
+  /// False for work that was planned outside the chat.
+  final bool takesMessages;
 
   /// Who is writing right now.
   final Persona? typing;
@@ -342,8 +391,7 @@ class Workspace {
     required this.log,
   });
 
-  /// Real work that can be seen and not changed here yet: no messages, no "Build it" and no
-  /// settings.
+  /// Real work, which can be talked about and not changed here yet: no "Build it" and no settings.
   final bool readOnly;
 
   /// Today, as YYYY-MM-DD, by the server's clock.
