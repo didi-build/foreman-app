@@ -1,6 +1,6 @@
 # 0004. Add a per-repo component gallery on Cloudflare Workers
 
-- **Status:** accepted (partially superseded by [0005](./0005-preview-worker-isolation.md); point 5, PR previews, superseded by [0007](./0007-worker-backend-and-staging-build.md))
+- **Status:** superseded by [0009](./0009-flutter-app.md), which removed the gallery (before that, partially superseded by [0005](./0005-preview-worker-isolation.md); point 5, PR previews, superseded by [0007](./0007-worker-backend-and-staging-build.md))
 - **Date:** 2026-10-26
 
 ## Context

@@ -1,7 +1,7 @@
 // CI's preview check for Foreman (ADR 0006): a small static server for the built site, on
 // 127.0.0.1 only, with Node's built-in modules and nothing else. It serves the files under one
 // folder, read-only, as the site's host does: a folder serves its `index.html`, and any other path
-// with no file serves the root `index.html`, because the gallery is a single-page app
+// with no file serves the root `index.html`, because the app is a single-page app
 // (`not_found_handling: single-page-application` in wrangler.jsonc). No path outside the folder,
 // and no dot-named file or folder, is ever served. It lives under `.github/`, a path Foreman
 // treats as privileged, so a pull request cannot change what the check does without the owner's

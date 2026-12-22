@@ -2,11 +2,11 @@
 // 127.0.0.1 against a fake built site in a temporary folder, ADR 0006; the Worker probe against
 // a fake Worker on 127.0.0.1, ADR 0007).
 // `.github/scripts/serve-site.mjs` serves the site; `.github/scripts/preview-check.mjs` writes
-// the commit marker and probes. Covered: a site that passes, a missing bundle marker, a wrong
+// the commit marker and probes. Covered: a site that passes, a missing or wrong start script, a wrong
 // commit, a server that does not answer, and the server's own rules. Both are also run as the
 // workflow runs them, as Node processes. Nothing leaves 127.0.0.1.
 import { spawn, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer as createHttpServer, type Server } from "node:http";
 import {
   createServer as createTcpServer,
@@ -19,22 +19,22 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   COMMIT_MARKER_FILE,
-  GALLERY_BUNDLE_MARKER,
   HEALTH_PATH,
   isHealthAnswer,
   PreviewCheckError,
   probeSite,
   probeWorker,
+  START_CALL,
+  START_SCRIPT,
   writeCommitMarker,
 } from "../.github/scripts/preview-check.mjs";
 import { HOST, startSiteServer } from "../.github/scripts/serve-site.mjs";
-import { GALLERY_PROBE_MARKER } from "../gallery/gallery-probe-marker.js";
 
 const SERVE = ".github/scripts/serve-site.mjs";
 const PROBE = ".github/scripts/preview-check.mjs";
 const HEAD = "b".repeat(40);
 const OTHER = "c".repeat(40);
-const SCRIPT = "/assets/index-Ab12_cD.js";
+const PAGE = `<!doctype html><html><body><script src="${START_SCRIPT}" async></script></body></html>`;
 /** Short waits, so a server that does not answer fails the test quickly. */
 const QUICK = { waitMs: 600, requestMs: 200, retryMs: 50 };
 
@@ -43,22 +43,16 @@ afterEach(async () => {
   while (cleanups.length > 0) await cleanups.pop()!();
 });
 
-/** A built site as Vite makes it: the page names the entry script, which holds the marker. */
+/** A built site as Flutter makes it: the page names the start script. */
 function site(
-  options: { page?: string; code?: string; marker?: string | null } = {},
+  options: { page?: string; code?: string | null; marker?: string | null } = {},
 ): string {
   const dir = mkdtempSync(join(tmpdir(), "preview-site-"));
   cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
-  mkdirSync(join(dir, "assets"));
-  writeFileSync(
-    join(dir, "index.html"),
-    options.page ??
-      `<!doctype html><html><head><script type="module" src="${SCRIPT}"></script></head><body><div id="root"></div></body></html>`,
-  );
-  writeFileSync(
-    join(dir, SCRIPT),
-    options.code ?? `console.log(${JSON.stringify(GALLERY_BUNDLE_MARKER)});`,
-  );
+  writeFileSync(join(dir, "index.html"), options.page ?? PAGE);
+  if (options.code !== null) {
+    writeFileSync(join(dir, START_SCRIPT), options.code ?? `${START_CALL}{});`);
+  }
   if (options.marker !== null) writeCommitMarker(dir, options.marker ?? HEAD);
   return dir;
 }
@@ -104,10 +98,6 @@ describe("the commit marker (integration: .github/scripts/preview-check.mjs mark
     cleanups.push(() => rmSync(empty, { recursive: true, force: true }));
     expect(() => writeCommitMarker(empty, HEAD)).toThrow(/no index.html/);
   });
-
-  it("probes for the gallery's own bundle marker", () => {
-    expect(GALLERY_BUNDLE_MARKER).toBe(GALLERY_PROBE_MARKER);
-  });
 });
 
 describe("the probe (integration: .github/scripts/preview-check.mjs probe on a local server)", () => {
@@ -115,21 +105,19 @@ describe("the probe (integration: .github/scripts/preview-check.mjs probe on a l
     await expect(probeSite(await served(site()), HEAD, QUICK)).resolves.toBeUndefined();
   });
 
-  it("fails when the built script has no bundle marker", async () => {
-    const error = await failure(await served(site({ code: "console.log('app');" })));
+  it("fails when the page does not start the app", async () => {
+    const error = await failure(await served(site({ page: "<html></html>" })));
     expect(error).toBeInstanceOf(PreviewCheckError);
-    expect((error as Error).message).toBe("the gallery's script has no bundle marker");
+    expect((error as Error).message).toBe(
+      "the page does not start flutter_bootstrap.js",
+    );
   });
 
-  it("fails when the marker is only in the page's HTML, or the page names no script", async () => {
-    const inPage = await failure(
-      await served(
-        site({ page: `<html><body>${GALLERY_BUNDLE_MARKER}</body></html>`, code: "" }),
-      ),
-    );
-    expect((inPage as Error).message).toMatch(/must be only in the built JavaScript/);
-    const noScript = await failure(await served(site({ page: "<html></html>" })));
-    expect((noScript as Error).message).toBe("no gallery script in /gallery");
+  it("fails when the start script is missing or something else", async () => {
+    for (const code of [null, "console.log('app');"]) {
+      const error = await failure(await served(site({ code })));
+      expect((error as Error).message).toBe("flutter_bootstrap.js is not Flutter's");
+    }
   });
 
   it("fails on a wrong commit, and on a site with no marker", async () => {
@@ -180,25 +168,6 @@ describe("the probe (integration: .github/scripts/preview-check.mjs probe on a l
     await expect(probeSite("http://127.0.0.1:4173", "main", QUICK)).rejects.toThrow(
       /40 lowercase hex/,
     );
-  });
-});
-
-describe("the probe on the build's two pages (integration: probe on a local server)", () => {
-  it("finds the gallery at /gallery/index.html, beside the landing page at /", async () => {
-    const dir = site({
-      page: "<!doctype html><html><body><h1>My App</h1></body></html>",
-    });
-    const gallery = "/assets/gallery-Xy12_ab.js";
-    mkdirSync(join(dir, "gallery"));
-    writeFileSync(
-      join(dir, "gallery", "index.html"),
-      `<!doctype html><html><head><script type="module" crossorigin src="${gallery}"></script></head><body><div id="root"></div></body></html>`,
-    );
-    writeFileSync(
-      join(dir, gallery),
-      `console.log(${JSON.stringify(GALLERY_BUNDLE_MARKER)});`,
-    );
-    await expect(probeSite(await served(dir), HEAD, QUICK)).resolves.toBeUndefined();
   });
 });
 
@@ -293,12 +262,12 @@ describe("the static server (integration: .github/scripts/serve-site.mjs)", () =
       fetch(`${origin}${path}`, { method, redirect: "manual" });
 
     expect(await (await get(`/${COMMIT_MARKER_FILE}`)).text()).toBe(`${HEAD}\n`);
-    const script = await get(SCRIPT);
+    const script = await get(`/${START_SCRIPT}`);
     expect(script.headers.get("content-type")).toMatch(/^text\/javascript/);
-    for (const path of ["/", "/gallery", "/gallery/deep/link"]) {
+    for (const path of ["/", "/dashboard", "/thread/deep/link"]) {
       const page = await get(path);
       expect(page.status, path).toBe(200);
-      expect(await page.text(), path).toContain(SCRIPT);
+      expect(await page.text(), path).toBe(PAGE);
     }
     for (const path of [
       "/.env",
@@ -308,7 +277,7 @@ describe("the static server (integration: .github/scripts/serve-site.mjs)", () =
     ]) {
       expect((await get(path)).status, path).toBe(404);
     }
-    expect(await (await get("/../package.json")).text()).toContain(SCRIPT);
+    expect(await (await get("/../package.json")).text()).toBe(PAGE);
     expect((await get("/", "POST")).status).toBe(405);
   });
 });

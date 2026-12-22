@@ -43,7 +43,7 @@ describe("the Worker (unit: its fetch handler)", () => {
       "/api/users/1",
       "/",
       "/missing.js",
-      "/gallery/x",
+      "/dashboard/x",
     ]) {
       const answer = await call(path);
       expect(answer.status, path).toBe(404);

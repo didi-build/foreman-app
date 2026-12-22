@@ -180,8 +180,6 @@ const textFiles = [
   "index.html",
   ...listFiles("docs"),
   ...listFiles("design"),
-  ...listFiles("components"),
-  ...listFiles("gallery"),
   ...listFiles(".github"),
   ".cursor/rules/launchpad.mdc",
   "CLAUDE.md",

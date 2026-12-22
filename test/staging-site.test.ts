@@ -65,10 +65,10 @@ function checkout(
   const root = mkdtempSync(join(tmpdir(), "staging-site-"));
   dirs.push(root);
   mkdirSync(join(root, "dist/site/assets"), { recursive: true });
-  mkdirSync(join(root, "dist/site/gallery"), { recursive: true });
+  mkdirSync(join(root, "dist/site/icons"), { recursive: true });
   writeFileSync(join(root, "dist/site/index.html"), "<!doctype html><h1>My App</h1>");
-  writeFileSync(join(root, "dist/site/gallery/index.html"), "<!doctype html>");
-  writeFileSync(join(root, "dist/site/assets/gallery-Ab12.js"), "console.log(1);");
+  writeFileSync(join(root, "dist/site/icons/index.html"), "<!doctype html>");
+  writeFileSync(join(root, "dist/site/assets/app-Ab12.js"), "console.log(1);");
   if (options.marker !== null) {
     writeFileSync(
       join(root, "dist/site/foreman-commit.txt"),
@@ -129,9 +129,9 @@ describe("the staging build's layout (integration: temporary folders)", () => {
     const result = layOut(root);
     const out = join(root, "dist/staging-site");
     expect(tree(out)).toEqual([
-      "assets/assets/gallery-Ab12.js",
+      "assets/assets/app-Ab12.js",
       "assets/foreman-commit.txt",
-      "assets/gallery/index.html",
+      "assets/icons/index.html",
       "assets/index.html",
       "foreman-deploy.json",
       "migrations/0001_init.sql",

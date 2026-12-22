@@ -6,13 +6,13 @@ Foreman's own app: the planning chat, the plans and items views, and the system 
 
 ## Boundaries
 
-- **In scope:** the app's screens and its component catalog.
+- **In scope:** the app, for the web and Android, and its look.
 - **Out of scope:** the chat's server side, its model calls and sign-in. They live in the `foreman` repository (Foreman's ADR 0115 decision 5).
 
 ## Interfaces
 
-- **Inbound:** one person, in the browser.
-- **Outbound:** `ForemanClient` (`src/workspace/client.ts`), the only way the pages reach Foreman. Today the sample client answers it, in memory.
+- **Inbound:** one person, in the browser or in the Android app.
+- **Outbound:** `ForemanClient` (`app/lib/workspace/client.dart`), the only way the pages reach Foreman. `LiveClient` answers it from Foreman's service (`/api/app`, Foreman's ADR 0126), and the sample client, in memory, everywhere the app has no real data. The installed Android app also reads this repository's newest GitHub release, to offer its next version.
 
 ## Environments
 
@@ -25,10 +25,4 @@ Foreman's own app: the planning chat, the plans and items views, and the system 
 
 ## Data flow
 
-A route in `src/app/` follows the workspace (projects, work, conversations, settings, costs and log) through `ForemanClient` and gives it to a page in `src/ui/` as plain data. The page draws it with components from `components/`. Didi's action goes back through a `ForemanClient` command, and its result arrives as the next update. The rules about work, costs and suggestions are plain functions in `src/workspace/`.
-
-The Flutter app in `app/`, which replaces these pages step by step, keeps the same flow with its own folders ([ADR 0009](../decisions/0009-flutter-app.md)). The installed Android app also reads this repository's newest GitHub release, to offer its next version.
-
-## Open questions
-
-- The routes under `/api` that the real client calls (Foreman's ADR 0115, open points).
+`WorkspaceFeed` follows the workspace (projects, work, conversations, settings, costs and log) through `ForemanClient` while the app is on screen. A page in `app/lib/screens/` draws it with components from `app/lib/design/`. Didi's action goes back through a `ForemanClient` command, and its result arrives as the next update. The rules about work, costs and suggestions are plain Dart functions in `app/lib/workspace/`. The folders and their borders are in [ADR 0009](../decisions/0009-flutter-app.md).

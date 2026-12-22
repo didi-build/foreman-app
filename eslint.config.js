@@ -15,23 +15,4 @@ export default tseslint.config(
       globals: globals.node,
     },
   },
-  {
-    // The gallery's code, which runs in the browser: its components, and its screen entries under
-    // screens/ and in exploration option folders, with the option's own components (ADR 0120).
-    // The app itself (src/app/, src/ui/, src/workspace/) runs there too.
-    files: [
-      "gallery/**/*.{ts,tsx}",
-      "components/**/*.{ts,tsx}",
-      "screens/**/*.{ts,tsx}",
-      "src/{app,ui,workspace}/**/*.{ts,tsx}",
-      "design/*/*/options/*/**/*.{ts,tsx}",
-    ],
-    languageOptions: {
-      ecmaVersion: 2022,
-      globals: globals.browser,
-      parserOptions: {
-        ecmaFeatures: { jsx: true },
-      },
-    },
-  },
 );

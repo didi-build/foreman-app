@@ -52,7 +52,7 @@ try {
   await message.click();
   assert.equal(await message.inputValue(), "Half a thought");
 
-  await page.goto(`${address}#/thread/dark-theme`);
+  await page.goto(new URL("/thread/dark-theme", address).href);
   await page.getByRole("button", { name: /^Back/ }).click();
   await page.getByRole("group", { name: "Main chat" }).waitFor();
 

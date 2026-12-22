@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:foreman_app/app.dart';
 import 'package:foreman_app/platform/phone/open_page.dart';
 import 'package:foreman_app/platform/phone/saved_storage.dart';
@@ -14,6 +15,8 @@ const _sampleNotice =
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // In a browser, addresses such as /dashboard instead of /#/dashboard.
+  usePathUrlStrategy();
   // On the web Flutter builds the tree screen readers use only when asked to.
   if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
   final live = await connectLive();
