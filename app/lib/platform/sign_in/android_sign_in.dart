@@ -92,16 +92,18 @@ class AndroidSignIn implements SignInWay {
       throw Exception('The sign-in answered ${answer.statusCode}');
     }
     final token = (jsonDecode(answer.body) as Map)['token'] as String;
-    await _secrets.write(_tokenKey, token);
-    _token = token;
+    await accept(token);
     return true;
   }
 
   @override
-  Future<void> forget() async {
-    _token = null;
-    await _secrets.write(_tokenKey, null);
+  Future<void> accept(String? token) async {
+    await _secrets.write(_tokenKey, token);
+    _token = token;
   }
+
+  @override
+  Future<void> forget() => accept(null);
 
   static String _base64(List<int> bytes) =>
       base64Url.encode(bytes).replaceAll('=', '');

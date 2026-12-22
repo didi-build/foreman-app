@@ -37,6 +37,14 @@ Didi does this once, on a laptop with Java and the GitHub CLI. Until then the ap
 5. Make a release with it: on GitHub, open Actions, then Android, then "Run workflow" on `main`.
 6. The app says the next version has a new signing key. Tap "Download it", remove the app, then open the downloaded file. This happens once.
 
+7. Let the app use passkeys. Read `signer` in [android.json](https://github.com/didi-build/foreman-app/releases/latest/download/android.json) of that release, then open a pull request with what this writes:
+
+   ```bash
+   node scripts/android-asset-links.mjs <signer>
+   ```
+
+   Foreman needs the same value as `app.androidCertificate` in its `infra/kubernetes/settings/production.json`, in the form the file has it, with colons. Until both are there, Android signs in with Google only.
+
 Only the build step of a run on `main` reads the key. A pull request never does.
 
 ## Build it on a laptop

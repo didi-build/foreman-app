@@ -33,6 +33,14 @@ class _SignInPageState extends State<SignInPage> with RunsCommands {
             child: const Text('Sign in with Google'),
           ),
         ),
+        if (widget.account.passkeys case final passkeys?)
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: () => run(passkeys.signIn()),
+              child: const Text('Use a passkey'),
+            ),
+          ),
         if (commandError case final error?) ErrorLine(error),
       ],
     );

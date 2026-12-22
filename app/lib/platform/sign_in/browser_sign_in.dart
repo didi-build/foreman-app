@@ -22,5 +22,8 @@ class BrowserSignIn implements SignInWay {
   Future<bool> finish(String? code) async => false;
 
   @override
+  Future<void> accept(String? token) async {}
+
+  @override
   Future<void> forget() async {}
 }

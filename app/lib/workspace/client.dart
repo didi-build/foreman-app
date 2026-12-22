@@ -34,6 +34,16 @@ class Refused implements Exception {
   String toString() => 'Refused: $reason';
 }
 
+/// What went wrong, in words for Didi.
+class Problem implements Exception {
+  const Problem(this.message);
+
+  final String message;
+
+  @override
+  String toString() => 'Problem: $message';
+}
+
 /// The one way the screens reach Foreman (Foreman's D-498).
 ///
 /// Commands answer only whether they were taken, and throw when not. Every change, Didi's own

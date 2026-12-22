@@ -64,4 +64,7 @@ flutter {
 dependencies {
     // FileProvider, which hands a downloaded version to Android's installer.
     implementation("androidx.core:core:1.17.0")
+    // Passkeys. The second one hands them to Google's password manager before Android 14.
+    implementation("androidx.credentials:credentials:1.6.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
 }

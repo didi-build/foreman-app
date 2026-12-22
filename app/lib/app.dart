@@ -13,6 +13,7 @@ import 'package:foreman_app/screens/insights_page.dart';
 import 'package:foreman_app/screens/log_page.dart';
 import 'package:foreman_app/screens/missing_page.dart';
 import 'package:foreman_app/screens/opening_page.dart';
+import 'package:foreman_app/screens/passkeys_screen.dart';
 import 'package:foreman_app/screens/paths.dart';
 import 'package:foreman_app/screens/settings_screen.dart';
 import 'package:foreman_app/screens/sign_in_page.dart';
@@ -107,6 +108,15 @@ class _ForemanAppState extends State<ForemanApp> {
                 path: 'log',
                 builder: (_, _) =>
                     _withWorkspace((workspace) => LogPage(workspace.log)),
+              ),
+              GoRoute(
+                path: 'passkeys',
+                builder: (_, _) => _withWorkspace(
+                  (_) => switch (widget.account?.passkeys) {
+                    null => const MissingPage(),
+                    final passkeys => PasskeysScreen(passkeys),
+                  },
+                ),
               ),
               GoRoute(
                 path: 'project/:projectId',
