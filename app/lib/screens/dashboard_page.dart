@@ -3,7 +3,7 @@ import 'package:foreman_app/design/line_icon.dart';
 import 'package:foreman_app/design/page_header.dart';
 import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/design/view_choice.dart';
-import 'package:foreman_app/screens/error_line.dart';
+import 'package:foreman_app/screens/page_frame.dart';
 import 'package:foreman_app/screens/project_filter.dart';
 import 'package:foreman_app/screens/work_actions.dart';
 import 'package:foreman_app/workspace/types.dart';
@@ -19,7 +19,7 @@ class DashboardPage extends StatefulWidget {
     required this.projectId,
     required this.actions,
     required this.onFilter,
-    required this.onClose,
+    required this.onOpenSettings,
     this.error,
     super.key,
   });
@@ -30,7 +30,7 @@ class DashboardPage extends StatefulWidget {
   final String? projectId;
   final WorkActions actions;
   final ValueChanged<String?> onFilter;
-  final VoidCallback onClose;
+  final VoidCallback onOpenSettings;
   final String? error;
 
   @override
@@ -47,17 +47,16 @@ class _DashboardPageState extends State<DashboardPage> {
     final works = workspace.works
         .where((work) => projectId == null || work.projectId == projectId)
         .toList();
-    return Scaffold(
+    return PageFrame(
+      title: 'Dashboard',
+      error: error,
+      end: HeaderAction(
+        icon: LineIcons.settings,
+        label: projectId == null ? 'Settings' : 'Project settings',
+        onTap: widget.onOpenSettings,
+      ),
       body: Column(
         children: [
-          PageHeader(
-            title: 'Dashboard',
-            start: HeaderAction(
-              icon: LineIcons.back,
-              label: 'Back',
-              onTap: widget.onClose,
-            ),
-          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               Space.s4,
@@ -86,7 +85,6 @@ class _DashboardPageState extends State<DashboardPage> {
             showsNeeds: true,
             onFilter: widget.onFilter,
           ),
-          if (error != null) ErrorLine(error),
           Expanded(
             child: switch (_view) {
               _View.needsMe => _NeedsMe(works, _card),
@@ -109,7 +107,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
 typedef _CardOf = Widget Function(Work work);
 
-const _pagePadding = EdgeInsets.fromLTRB(
+const _belowFilter = EdgeInsets.fromLTRB(
   Space.s4,
   Space.s3,
   Space.s4,
@@ -152,7 +150,7 @@ class _NeedsMe extends StatelessWidget {
     final waiting = works.where((work) => work.need != null).toList();
     if (waiting.isEmpty) {
       return ListView(
-        padding: _pagePadding,
+        padding: _belowFilter,
         children: const [
           EmptyCard(
             title: 'Nothing needs you',
@@ -162,7 +160,7 @@ class _NeedsMe extends StatelessWidget {
       );
     }
     return ListView.separated(
-      padding: _pagePadding,
+      padding: _belowFilter,
       itemCount: waiting.length,
       separatorBuilder: (_, _) => const SizedBox(height: Space.s3),
       itemBuilder: (_, index) => card(waiting[index]),
@@ -185,7 +183,7 @@ class _List extends StatelessWidget {
       ],
     ];
     return ListView.separated(
-      padding: _pagePadding,
+      padding: _belowFilter,
       itemCount: rows.length,
       separatorBuilder: (_, _) => const SizedBox(height: Space.s3),
       itemBuilder: (_, index) => rows[index],

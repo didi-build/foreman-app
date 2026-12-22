@@ -238,6 +238,17 @@ ThemeData foremanTheme(ForemanColors colors) {
       ),
     ),
     textButtonTheme: TextButtonThemeData(style: button),
+    switchTheme: SwitchThemeData(
+      thumbColor: const WidgetStatePropertyAll(Colors.white),
+      trackColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? colors.switchOn
+            : colors.control,
+      ),
+      trackOutlineColor: _focusRingColor,
+      // The same size of thumb on and off.
+      thumbIcon: const WidgetStatePropertyAll(Icon(null)),
+    ),
     extensions: [colors],
   );
 }
@@ -248,6 +259,12 @@ WidgetStateProperty<BorderSide> _focusRing(BorderSide otherwise) =>
           ? const BorderSide(color: ForemanColors.focus, width: 3)
           : otherwise,
     );
+
+final _focusRingColor = WidgetStateProperty.resolveWith(
+  (states) => states.contains(WidgetState.focused)
+      ? ForemanColors.focus
+      : Colors.transparent,
+);
 
 extension ForemanThemeContext on BuildContext {
   ForemanColors get colors => Theme.of(this).extension<ForemanColors>()!;

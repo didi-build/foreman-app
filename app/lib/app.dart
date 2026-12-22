@@ -3,12 +3,16 @@ import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/platform/phone/phone_storage.dart';
 import 'package:foreman_app/platform/updates/app_updates.dart';
 import 'package:foreman_app/platform/updates/update_controller.dart';
+import 'package:foreman_app/screens/appearance.dart';
 import 'package:foreman_app/screens/chat_screen.dart';
 import 'package:foreman_app/screens/dashboard_screen.dart';
 import 'package:foreman_app/screens/drafts.dart';
+import 'package:foreman_app/screens/insights_page.dart';
+import 'package:foreman_app/screens/log_page.dart';
 import 'package:foreman_app/screens/missing_page.dart';
 import 'package:foreman_app/screens/opening_page.dart';
 import 'package:foreman_app/screens/paths.dart';
+import 'package:foreman_app/screens/settings_screen.dart';
 import 'package:foreman_app/screens/update_notice.dart';
 import 'package:foreman_app/screens/workspace_feed.dart';
 import 'package:foreman_app/workspace/client.dart';
@@ -53,6 +57,7 @@ class _ForemanAppState extends State<ForemanApp> {
   late final _updates = UpdateController(widget.updates);
   late final _feed = WorkspaceFeed(widget.client);
   late final _drafts = Drafts(widget.storage);
+  late final _appearance = Appearance(widget.storage);
   late final _router = GoRouter(
     initialLocation: widget.startsAt,
     routes: [
@@ -75,6 +80,32 @@ class _ForemanAppState extends State<ForemanApp> {
               ),
             ),
           ),
+          GoRoute(
+            path: 'insights',
+            builder: (_, _) => _withWorkspace(InsightsPage.new),
+          ),
+          GoRoute(
+            path: 'settings',
+            builder: (_, _) => _withWorkspace(
+              (workspace) => SettingsScreen(
+                workspace: workspace,
+                client: widget.client,
+                appearance: _appearance,
+              ),
+            ),
+            routes: [
+              GoRoute(
+                path: 'log',
+                builder: (_, _) =>
+                    _withWorkspace((workspace) => LogPage(workspace.log)),
+              ),
+              GoRoute(
+                path: 'project/:projectId',
+                builder: (_, state) =>
+                    _projectSettings(state.pathParameters['projectId']!),
+              ),
+            ],
+          ),
         ],
       ),
     ],
@@ -85,6 +116,7 @@ class _ForemanAppState extends State<ForemanApp> {
   void dispose() {
     _router.dispose();
     _feed.dispose();
+    _appearance.dispose();
     _updates.dispose();
     super.dispose();
   }
@@ -101,6 +133,19 @@ class _ForemanAppState extends State<ForemanApp> {
     ),
   );
 
+  Widget _projectSettings(String projectId) => _withWorkspace((workspace) {
+    final project = workspace.projects
+        .where((project) => project.id == projectId)
+        .firstOrNull;
+    return project == null
+        ? const MissingPage()
+        : ProjectSettingsScreen(
+            workspace: workspace,
+            project: project,
+            client: widget.client,
+          );
+  });
+
   /// Builds a screen again whenever the workspace changes.
   Widget _withWorkspace(Widget Function(Workspace) build) => ListenableBuilder(
     listenable: _feed,
@@ -112,22 +157,26 @@ class _ForemanAppState extends State<ForemanApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'Foreman',
-      debugShowCheckedModeBanner: false,
-      theme: foremanTheme(ForemanColors.light),
-      darkTheme: foremanTheme(ForemanColors.dark),
-      routerConfig: _router,
-      builder: (context, page) => _Frame(
-        child: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: _widest),
-              child: Column(
-                children: [
-                  UpdateNotice(_updates),
-                  Expanded(child: page!),
-                ],
+    return ValueListenableBuilder(
+      valueListenable: _appearance,
+      builder: (_, appearance, _) => MaterialApp.router(
+        title: 'Foreman',
+        debugShowCheckedModeBanner: false,
+        themeMode: appearance,
+        theme: foremanTheme(ForemanColors.light),
+        darkTheme: foremanTheme(ForemanColors.dark),
+        routerConfig: _router,
+        builder: (context, page) => _Frame(
+          child: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: _widest),
+                child: Column(
+                  children: [
+                    UpdateNotice(_updates),
+                    Expanded(child: page!),
+                  ],
+                ),
               ),
             ),
           ),

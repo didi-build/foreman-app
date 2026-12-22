@@ -12,4 +12,11 @@ abstract final class Paths {
 
   /// The name of the project in a dashboard's address.
   static const project = 'project';
+
+  static const insights = '/insights';
+  static const settings = '/settings';
+  static const log = '/settings/log';
+
+  static String projectSettings(String projectId) =>
+      '/settings/project/$projectId';
 }
