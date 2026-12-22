@@ -1,4 +1,5 @@
 import 'package:foreman_app/design/work_card.dart';
+import 'package:foreman_app/workspace/client.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:foreman_app/workspace/work.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +13,19 @@ class WorkActions {
     required this.openThread,
     required this.openPage,
   });
+
+  /// Connects them to the client. [run] keeps what goes wrong for the screen to show.
+  WorkActions.through(
+    ForemanClient client, {
+    required Future<bool> Function(Future<void>) run,
+    required Future<void> Function(Uri page) openPage,
+    required this.openThread,
+  }) : build = ((workId, version) => run(client.buildPlan(workId, version))),
+       pickDesign = ((workId, option) =>
+           run(client.pickDesign(workId, option))),
+       // A plan changes by talking about it.
+       changePlan = openThread,
+       openPage = ((page) => run(openPage(page)));
 
   final void Function(String workId, int planVersion) build;
   final void Function(String workId) changePlan;

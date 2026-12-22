@@ -1,5 +1,7 @@
+import 'package:foreman_app/screens/app_menu.dart';
 import 'package:foreman_app/screens/chat_page.dart';
 import 'package:foreman_app/screens/drafts.dart';
+import 'package:foreman_app/screens/go_back.dart';
 import 'package:foreman_app/screens/missing_page.dart';
 import 'package:foreman_app/screens/paths.dart';
 import 'package:foreman_app/screens/runs_commands.dart';
@@ -35,8 +37,6 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> with RunsCommands {
   late final _draft = widget.drafts.of(widget.conversationId);
 
-  void _openThread(String workId) => context.go(Paths.thread(workId));
-
   @override
   Widget build(BuildContext context) {
     final ChatScreen(:workspace, :conversationId, :client, :drafts) = widget;
@@ -49,16 +49,16 @@ class _ChatScreenState extends State<ChatScreen> with RunsCommands {
       draft: _draft,
       notice: conversationId == mainChat ? widget.notice : null,
       error: commandError,
-      actions: WorkActions(
-        build: (workId, version) => run(client.buildPlan(workId, version)),
-        pickDesign: (workId, option) => run(client.pickDesign(workId, option)),
-        openThread: _openThread,
-        changePlan: _openThread,
-        openPage: (page) => run(widget.openPage(page)),
+      actions: WorkActions.through(
+        client,
+        run: run,
+        openPage: widget.openPage,
+        openThread: (workId) => context.go(Paths.thread(workId)),
       ),
       onDraftChanged: (text) => drafts.save(conversationId, text),
       onSend: (text) => run(client.sendMessage(conversationId, text)),
-      onOpenMainChat: () => context.go(Paths.chat),
+      onLeaveThread: () => goBack(context),
+      menu: conversationId == mainChat ? AppMenu(workspace) : null,
     );
   }
 }

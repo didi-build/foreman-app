@@ -1,4 +1,4 @@
-import 'package:foreman_app/design/surface_card.dart';
+import 'package:foreman_app/design/empty_card.dart';
 import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/screens/paths.dart';
 import 'package:go_router/go_router.dart';
@@ -14,22 +14,9 @@ class MissingPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(Space.s4),
         children: [
-          SurfaceCard(
-            children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  'There is nothing here',
-                  style: context.text.titleMedium,
-                ),
-              ),
-              Text(
-                'It may have been finished or removed.',
-                style: context.text.bodyLarge!.copyWith(
-                  color: context.colors.textMuted,
-                ),
-              ),
-            ],
+          const EmptyCard(
+            title: 'There is nothing here',
+            text: 'It may have been finished or removed.',
           ),
           const SizedBox(height: Space.s3),
           FilledButton(

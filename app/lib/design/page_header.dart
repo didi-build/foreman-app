@@ -27,6 +27,8 @@ class PageHeader extends StatelessWidget {
     this.start,
     this.face,
     this.aside,
+    this.end,
+    this.hasEdge = true,
     super.key,
   });
 
@@ -39,12 +41,21 @@ class PageHeader extends StatelessWidget {
 
   /// Something that only shows at the end, such as the characters in a thread.
   final Widget? aside;
+  final HeaderAction? end;
+
+  /// A line under it. Not over a chat, where the threads float right below.
+  final bool hasEdge;
 
   @override
   Widget build(BuildContext context) {
-    final PageHeader(:start, :subtitle) = this;
-    return Padding(
+    final PageHeader(:start, :end, :subtitle) = this;
+    return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        border: hasEdge
+            ? Border(bottom: BorderSide(color: context.colors.line))
+            : null,
+      ),
       child: Row(
         spacing: Space.s2,
         children: [
@@ -82,6 +93,7 @@ class PageHeader extends StatelessWidget {
             ),
           ),
           ?aside,
+          if (end != null) _HeaderButton(end),
         ],
       ),
     );

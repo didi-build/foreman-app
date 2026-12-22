@@ -9,6 +9,7 @@ class Tappable extends StatefulWidget {
     this.label,
     this.hint,
     this.expanded,
+    this.selected,
     this.color,
     this.border = BorderSide.none,
     this.corners = Corners.small,
@@ -25,6 +26,9 @@ class Tappable extends StatefulWidget {
 
   /// For something that opens in place: whether it is open.
   final bool? expanded;
+
+  /// For one of several: whether it is the one shown now.
+  final bool? selected;
   final Color? color;
   final BorderSide border;
   final BorderRadius corners;
@@ -49,6 +53,7 @@ class _TappableState extends State<Tappable> {
         label: label,
         hint: widget.hint,
         expanded: widget.expanded,
+        selected: widget.selected,
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: corners,
