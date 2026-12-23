@@ -6,7 +6,10 @@ plugins {
 
 android {
     namespace = "build.didi.foreman"
-    compileSdk = flutter.compileSdkVersion
+    // Newer than Flutter's own default (36), because androidx.core 1.19 and later need it. It only
+    // chooses the Android APIs the build sees: targetSdk, which changes how the app runs, stays
+    // Flutter's.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -63,7 +66,7 @@ flutter {
 
 dependencies {
     // FileProvider, which hands a downloaded version to Android's installer.
-    implementation("androidx.core:core:1.17.0")
+    implementation("androidx.core:core:1.20.0")
     // Passkeys. The second one hands them to Google's password manager before Android 14.
     implementation("androidx.credentials:credentials:1.6.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
