@@ -53,13 +53,13 @@
     "globals": "16.5.0",
     "husky": "9.1.7",
     "lint-staged": "16.4.0",
-    "playwright-core": "1.65.2",
+    "playwright-core": "1.66.0",
     "prettier": "3.10.3",
     "secretlint": "10.2.2",
     "typescript": "5.9.3",
-    "typescript-eslint": "8.74.0",
+    "typescript-eslint": "8.76.0",
     "vitest": "4.1.12",
-    "wrangler": "4.171.0",
+    "wrangler": "4.175.0",
     "yaml": "2.9.1"
   }
 }
