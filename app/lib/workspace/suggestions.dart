@@ -60,14 +60,21 @@ String _openLabel(Need need) => switch (need) {
 };
 
 Iterable<Suggestion> _forMainChat(Workspace workspace) {
-  // By urgency, and in the workspace's own order within one.
-  final byUrgency = [
-    for (var urgency = 0; urgency <= 3; urgency++)
-      for (final work in workspace.works)
-        if (work.need case final need? when _urgency(need) == urgency)
-          OpenSuggestion(_openLabel(need), work.id, work.title),
-  ];
-  return byUrgency.take(_mostNextSteps);
+  // By urgency, and in the workspace's own order within one. Two pills that read the same tell
+  // Didi nothing, so each label shows once; "What needs me?" lists the rest.
+  final byLabel = <String, OpenSuggestion>{};
+  for (var urgency = 0; urgency <= 3; urgency++) {
+    for (final work in workspace.works) {
+      if (work.need case final need? when _urgency(need) == urgency) {
+        final label = _openLabel(need);
+        byLabel.putIfAbsent(
+          label,
+          () => OpenSuggestion(label, work.id, work.title),
+        );
+      }
+    }
+  }
+  return byLabel.values.take(_mostNextSteps);
 }
 
 List<Suggestion> _forThread(Work work) => switch (work.need) {
