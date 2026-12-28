@@ -1,5 +1,6 @@
 import 'package:foreman_app/design/persona_avatar.dart';
 import 'package:foreman_app/design/tokens.dart';
+import 'package:foreman_app/screens/app_page.dart';
 import 'package:foreman_app/workspace/personas.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,7 +19,7 @@ class WelcomeFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return AppPage(
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(Space.s6),

@@ -5,6 +5,7 @@ import 'package:foreman_app/design/persona_avatar.dart';
 import 'package:foreman_app/design/pills.dart';
 import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/screens/app_menu.dart';
+import 'package:foreman_app/screens/app_page.dart';
 import 'package:foreman_app/screens/error_line.dart';
 import 'package:foreman_app/screens/message_log.dart';
 import 'package:foreman_app/screens/work_actions.dart';
@@ -82,9 +83,8 @@ class _ChatPageState extends State<ChatPage> {
     final ChatPage(:workspace, :conversationId, :actions, :error) = widget;
     final inMainChat = conversationId == mainChat;
     final threads = inMainChat ? openThreads(workspace) : const <Work>[];
-    return Scaffold(
-      drawer: widget.menu,
-      drawerScrimColor: ForemanColors.scrim,
+    return AppPage(
+      menu: widget.menu,
       body: Column(
         children: [
           _ChatHeader(

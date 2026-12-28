@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:foreman_app/design/notice_pill.dart';
 import 'package:foreman_app/platform/updates/app_updates.dart';
 import 'package:foreman_app/platform/updates/update_controller.dart';
 import 'package:material_ui/material_ui.dart';
@@ -74,7 +75,7 @@ void main() {
       const UpdateFailure(UpdateFailureReason.download),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('download stopped'), findsOneWidget);
+    expect(find.textContaining('Download stopped'), findsOneWidget);
 
     updates.download = null;
     await tester.tap(find.textContaining('Try again'));
@@ -102,6 +103,50 @@ void main() {
     await tap(tester, 'Not now');
     expect(offer, findsNothing);
     expect(updates.installed, isEmpty);
+  });
+
+  for (final reason in [null, ...UpdateFailureReason.values]) {
+    testWidgets('floats in the header beside its button, ${reason?.name}', (
+      tester,
+    ) async {
+      await open(tester);
+      final before = tester.getRect(find.text('Foreman').first);
+
+      updates
+        ..offer = release(build: 1234)
+        ..failure = reason;
+      await open(tester);
+      if (reason != null) {
+        await tester.tap(offer);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Try again'), findsOneWidget);
+      }
+
+      expect(tester.getRect(find.text('Foreman').first), before);
+      final pill = tester.getRect(find.byType(NoticePill));
+      final menu = tester.getRect(control(RegExp('^Menu')));
+      expect(pill.left, greaterThan(menu.right));
+      expect(pill.right, lessThan(phone.width));
+      expect(pill.bottom, lessThanOrEqualTo(menu.bottom), reason: 'one line');
+    });
+  }
+
+  testWidgets('leaves the menu all of its controls', (tester) async {
+    updates.offer = release();
+    await open(tester);
+    await tap(tester, RegExp('^Menu'));
+    expect(offer.hitTestable(), findsNothing);
+    await tap(tester, RegExp('Settings'));
+    expect(find.text('Settings'), findsWidgets);
+    expect(offer.hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('shows on a page without a header too', (tester) async {
+    updates.offer = release();
+    await openApp(tester, updates: updates, at: '/nowhere');
+    expect(offer.hitTestable(), findsOneWidget);
+    await tap(tester, 'Open the chat');
+    expect(offer.hitTestable(), findsOneWidget);
   });
 
   testWidgets('"Later" hides this version, and a newer one still shows', (
