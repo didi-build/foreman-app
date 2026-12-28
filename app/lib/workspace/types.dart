@@ -556,6 +556,8 @@ class Usage {
     this.billedThrough,
     this.servers = const [],
     this.byProject = const [],
+    this.hostingBill,
+    this.serverUse = const {},
   });
 
   /// The last thirty days.
@@ -574,11 +576,59 @@ class Usage {
   /// The agents' and the chat's part of [models], by project. Always Foreman's own count, because
   /// the bill names no project. Empty from a service that does not send it yet.
   final List<ProjectModelUse> byProject;
+
+  /// DigitalOcean's own bill, or null while it was not read.
+  final HostingBill? hostingBill;
+
+  /// How busy each server was over the last days, oldest first, by [Server.id].
+  final Map<String, List<ServerStep>> serverUse;
+}
+
+/// DigitalOcean's bill of one month.
+class HostingBill {
+  const HostingBill({
+    required this.month,
+    required this.usd,
+    required this.taxUsd,
+    required this.billedThrough,
+  });
+
+  /// As YYYY-MM.
+  final String month;
+
+  /// Tax included.
+  final double usd;
+  final double taxUsd;
+
+  /// What the amount covers: up to this moment, or the month's end.
+  final DateTime billedThrough;
+
+  bool get isWholeMonth =>
+      billedThrough.toUtc().month != int.parse(month.substring(5));
+}
+
+/// How busy a server was in three hours.
+class ServerStep {
+  const ServerStep({
+    required this.at,
+    required this.memoryGb,
+    required this.idle,
+  });
+
+  /// When it starts.
+  final DateTime at;
+
+  /// The most memory in use.
+  final double memoryGb;
+
+  /// The share of the time the processor had nothing to do, from 0 to 1.
+  final double idle;
 }
 
 /// One of the computers Foreman runs on.
 class Server {
   const Server({
+    required this.id,
     required this.name,
     required this.detail,
     required this.cpus,
@@ -589,6 +639,7 @@ class Server {
     required this.runs,
   });
 
+  final String id;
   final String name;
 
   /// What it is for, in one sentence.

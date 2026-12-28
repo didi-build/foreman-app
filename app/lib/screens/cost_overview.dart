@@ -46,7 +46,7 @@ class CostOverview extends StatelessWidget {
           text: formatUsd(bill.usdPerMonth),
           color: billColor(index),
           inside: bill.id == digitalOcean && servers.isNotEmpty
-              ? ServersSection(servers)
+              ? ServersSection(usage)
               : null,
         ),
       Bar(
@@ -92,7 +92,10 @@ class CostOverview extends StatelessWidget {
         QuietNote(
           bills.isEmpty
               ? 'Hosting is not counted yet.'
-              : 'Hosting is estimated from list prices, spread over the days. '
+              : usage.hostingBill == null
+              ? 'Hosting is estimated from list prices, spread over the days. '
+                    'Windmill is not counted.'
+              : 'DigitalOcean is its own bill, with tax, spread over the days. '
                     'Windmill is not counted.',
         ),
       ],

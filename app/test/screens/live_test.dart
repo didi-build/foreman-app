@@ -433,7 +433,7 @@ void main() {
     tester,
   ) async {
     await open(tester, at: '/insights');
-    expect(find.text(r'$54.47'), findsOneWidget, reason: 'with the bills');
+    expect(find.text(r'$69.88'), findsOneWidget, reason: 'with the bills');
     expect(find.text(r'$1.47'), findsOneWidget, reason: 'the models');
     await tester.drag(find.byType(ListView).last, const Offset(0, -900));
     await tester.pumpAndSettle();
@@ -452,7 +452,8 @@ void main() {
 
     await open(tester, at: '/insights');
     await tap(tester, RegExp(r'^DigitalOcean\n'));
-    expect(find.text('Platform server'), findsOneWidget);
+    expect(find.text(r'$42.50'), findsOneWidget, reason: "DigitalOcean's bill");
+    expect(find.text('1.9 of 4 GB'), findsOneWidget);
     expect(find.text('github-receiver'), findsOneWidget);
 
     await open(tester, at: '/settings/log');
@@ -486,6 +487,21 @@ void main() {
     expect(find.text('Spending'), findsOneWidget);
     expect(control('Notes'), findsNothing);
   });
+
+  testWidgets(
+    'shows only the servers when a service sends no bill or use of them',
+    (tester) async {
+      final usage = {...service.workspace['usage']! as Map<String, dynamic>}
+        ..remove('hostingBill')
+        ..remove('serverUse');
+      service.workspace = {...service.workspace, 'usage': usage};
+      await open(tester, at: '/insights');
+      await tap(tester, RegExp(r'^DigitalOcean\n'));
+      expect(find.text('github-receiver'), findsOneWidget);
+      expect(find.text('Memory'), findsNothing);
+      expect(find.text('Idle time'), findsNothing);
+    },
+  );
 
   testWidgets('opens nothing behind DigitalOcean when no servers are sent', (
     tester,

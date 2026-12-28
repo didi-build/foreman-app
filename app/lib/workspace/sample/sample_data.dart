@@ -75,6 +75,7 @@ const _modelSpend = [
 
 const _servers = [
   Server(
+    id: 'platform',
     name: 'Platform server',
     detail: "Always on. It runs Foreman's own services.",
     cpus: 2,
@@ -100,6 +101,7 @@ const _servers = [
     ],
   ),
   Server(
+    id: 'agents',
     name: 'Agents server',
     detail: 'Works only while a run is going, and is paid for all month.',
     cpus: 2,
@@ -124,6 +126,36 @@ const _servers = [
   ),
 ];
 
+HostingBill _hostingBill(String today) => HostingBill(
+  month: today.substring(0, 7),
+  usd: 38.42,
+  taxUsd: 4.42,
+  billedThrough: DateTime.parse('${today}T06:42:00Z'),
+);
+
+/// A week in steps of three hours. The agents' server works in the middle of the day.
+Map<String, List<ServerStep>> _serverUse(String today) {
+  final end = DateTime.parse('${today}T11:00:00');
+  ServerStep step(int index, double memoryGb, double idle) => ServerStep(
+    at: end.subtract(Duration(hours: 3 * (55 - index))),
+    memoryGb: memoryGb,
+    idle: idle,
+  );
+  return {
+    'platform': [
+      for (var index = 0; index < 56; index++)
+        step(index, 1.6 + (index % 5) * 0.04, 0.91),
+    ],
+    'agents': [
+      for (var index = 0; index < 56; index++)
+        if (index % 8 case 4 || 5 when index % 24 > 8)
+          step(index, 2.9 + (index % 3) * 0.2, 0.42)
+        else
+          step(index, 1.1 + (index % 3) * 0.03, 0.93),
+    ],
+  };
+}
+
 Usage _usage(String today) {
   final used = [
     for (final (index, day) in usageDaysEnding(today).indexed)
@@ -142,7 +174,7 @@ Usage _usage(String today) {
         id: digitalOcean,
         name: 'DigitalOcean',
         detail: 'two servers',
-        usdPerMonth: 48,
+        usdPerMonth: 54.24,
       ),
       FixedBill(
         id: 'cloudflare',
@@ -153,6 +185,8 @@ Usage _usage(String today) {
     ],
     billedThrough: usageDaysEnding(today)[usageDays - 2],
     servers: _servers,
+    hostingBill: _hostingBill(today),
+    serverUse: _serverUse(today),
     models: [
       for (final (:day, :model, :usd, :requests) in used)
         ModelUse(

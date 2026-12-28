@@ -1,35 +1,209 @@
+import 'dart:math' as math;
+
 import 'package:foreman_app/design/amount_card.dart';
+import 'package:foreman_app/design/bar.dart';
 import 'package:foreman_app/design/carousel.dart';
+import 'package:foreman_app/design/line_chart.dart';
 import 'package:foreman_app/design/quiet_note.dart';
 import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/workspace/costs.dart';
 import 'package:foreman_app/workspace/types.dart';
+import 'package:foreman_app/workspace/usage.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// What DigitalOcean's bill pays for: each server, its size and what runs on it (Foreman's
-/// ADR 0132, D-639).
+/// What DigitalOcean costs, how busy its servers are, and what runs on each (Foreman's ADR 0132,
+/// D-639, D-648).
 class ServersSection extends StatelessWidget {
-  const ServersSection(this.servers, {super.key});
+  const ServersSection(this.usage, {super.key});
 
-  final List<Server> servers;
+  final Usage usage;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: Space.s3,
-    children: [
-      Carousel(
-        label: 'Servers',
-        slides: [
-          for (final server in servers) Slide(server.name, _Server(server)),
-        ],
-      ),
-      const QuietNote(
-        'Prices are list prices. The real bill, memory in use and idle time '
-        'are not read yet.',
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final Usage(:servers, :hostingBill, :serverUse) = usage;
+    final chartColors = context.colors.chartColors;
+    // The servers that were measured, each with the same colour in every graph.
+    final measured = [
+      for (final (index, server) in servers.indexed)
+        if (serverUse[server.id] case final steps? when steps.isNotEmpty)
+          (
+            server: server,
+            steps: steps,
+            color: chartColors[index % chartColors.length],
+          ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.s3,
+      children: [
+        // The servers' own slides are far taller, so they are a carousel of their own.
+        if (hostingBill != null || measured.isNotEmpty)
+          Carousel(
+            label: 'Graphs of DigitalOcean',
+            slides: [
+              if (hostingBill != null) Slide('Bill', _Bill(hostingBill)),
+              if (measured.isNotEmpty) ...[
+                Slide('Memory', _Memory(measured)),
+                Slide('Idle time', _IdleTime(measured)),
+              ],
+            ],
+          ),
+        Carousel(
+          label: 'Servers',
+          slides: [
+            for (final server in servers) Slide(server.name, _Server(server)),
+          ],
+        ),
+        QuietNote(
+          hostingBill == null
+              ? 'Prices are list prices, before tax. The real bill, memory in '
+                    'use and idle time are not read yet.'
+              : 'Read every morning at 6:00 AM. The price of a server is its '
+                    'list price, before tax.',
+        ),
+      ],
+    );
+  }
+}
+
+typedef _Measured = ({Server server, List<ServerStep> steps, Color color});
+
+class _Bill extends StatelessWidget {
+  const _Bill(this.bill);
+
+  final HostingBill bill;
+
+  @override
+  Widget build(BuildContext context) {
+    final HostingBill(:month, :usd, :taxUsd, :billedThrough) = bill;
+    final [color, ...] = context.colors.chartColors;
+    return AmountSection(
+      title: 'Bill for ${monthName(month)}',
+      headline: formatUsd(usd),
+      detail: bill.isWholeMonth
+          ? 'the whole month'
+          : 'up to ${shortDate(localDayOf(billedThrough))}',
+      children: [
+        BarList(full: usd, [
+          Bar(
+            label: 'Servers and disks',
+            value: usd - taxUsd,
+            text: formatUsd(usd - taxUsd),
+            color: color,
+          ),
+          Bar(
+            label: 'Tax',
+            value: taxUsd,
+            text: formatUsd(taxUsd),
+            color: context.colors.chartRest,
+          ),
+        ]),
+      ],
+    );
+  }
+}
+
+/// The memory in use over the last days, with the amounts of the hours Didi picks.
+class _Memory extends StatefulWidget {
+  const _Memory(this.measured);
+
+  final List<_Measured> measured;
+
+  @override
+  State<_Memory> createState() => _MemoryState();
+}
+
+class _MemoryState extends State<_Memory> {
+  /// The hours Didi picked. Null is the newest.
+  DateTime? _picked;
+
+  @override
+  Widget build(BuildContext context) {
+    final measured = widget.measured;
+    final byServer = [
+      for (final (server: _, :steps, color: _) in measured)
+        {for (final step in steps) step.at: step.memoryGb},
+    ];
+    final times = {for (final used in byServer) ...used.keys}.toList()..sort();
+    final picked = times.contains(_picked) ? _picked! : times.last;
+    final full = measured
+        .map((one) => one.server.memoryGb)
+        .reduce(math.max)
+        .toDouble();
+    // The fullest server at that time leads.
+    final (:used, :server) = [
+      for (final (index, one) in measured.indexed)
+        (used: byServer[index][picked] ?? 0, server: one.server),
+    ].reduce((a, b) => b.used > a.used ? b : a);
+    return AmountSection(
+      title: 'Memory',
+      headline: '${used.toStringAsFixed(1)} of ${server.memoryGb} GB',
+      detail: server.name,
+      children: [
+        LineChart(
+          name: 'Memory in use',
+          days: [for (final time in times) shortHour(time)],
+          chosen: times.indexOf(picked),
+          onChoose: (index) => setState(() => _picked = times[index]),
+          top: (value: full, label: '${full.round()} GB'),
+          lines: [
+            for (final (index, one) in measured.indexed)
+              ChartLine(
+                color: one.color,
+                values: [for (final time in times) byServer[index][time]],
+              ),
+          ],
+        ),
+        BarList(full: full, [
+          for (final (index, one) in measured.indexed)
+            Bar(
+              label: one.server.name,
+              value: byServer[index][picked] ?? 0,
+              text: switch (byServer[index][picked]) {
+                null => 'no number',
+                final used => '${used.toStringAsFixed(1)} GB',
+              },
+              color: one.color,
+            ),
+        ]),
+      ],
+    );
+  }
+}
+
+class _IdleTime extends StatelessWidget {
+  const _IdleTime(this.measured);
+
+  final List<_Measured> measured;
+
+  @override
+  Widget build(BuildContext context) {
+    double idleOf(_Measured one) =>
+        one.steps.fold<double>(0, (sum, step) => sum + step.idle) /
+        one.steps.length;
+    String percent(double share) => '${(100 * share).round()}%';
+    final most = measured.reduce((a, b) => idleOf(b) > idleOf(a) ? b : a);
+    final first = measured
+        .map((one) => one.steps.first.at)
+        .reduce((a, b) => b.isBefore(a) ? b : a);
+    return AmountSection(
+      title: 'Idle time',
+      headline: percent(idleOf(most)),
+      detail: '${most.server.name}, since ${shortDate(localDayOf(first))}',
+      children: [
+        BarList(full: 1, [
+          for (final one in measured)
+            Bar(
+              label: one.server.name,
+              value: idleOf(one),
+              text: percent(idleOf(one)),
+              color: one.color,
+            ),
+        ]),
+        const QuietNote('Idle means the processor had nothing to do.'),
+      ],
+    );
+  }
 }
 
 class _Server extends StatelessWidget {

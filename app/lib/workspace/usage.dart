@@ -57,6 +57,30 @@ String shortDate(String day) =>
     '${_months[int.parse(day.substring(5, 7)) - 1]} '
     '${int.parse(day.substring(8, 10))}';
 
+/// "Dec 5, 3 PM", on Didi's clock.
+String shortHour(DateTime moment) {
+  final here = moment.toLocal();
+  final hour = here.hour % 12 == 0 ? 12 : here.hour % 12;
+  return '${_months[here.month - 1]} ${here.day}, $hour '
+      '${here.hour < 12 ? 'AM' : 'PM'}';
+}
+
+/// "December" for "2026-12".
+String monthName(String month) => const [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+][int.parse(month.substring(5)) - 1];
+
 /// "12,670".
 String formatCount(int count) =>
     '$count'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
