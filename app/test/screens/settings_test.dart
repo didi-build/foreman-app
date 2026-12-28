@@ -62,7 +62,8 @@ void main() {
     expect(find.text(r'$120.60'), findsOneWidget);
     expect(find.text(r'Most on Nov 26: $5.50'), findsOneWidget);
     expect(find.text(r'$53.00'), findsOneWidget);
-    await tap(tester, RegExp(r'^Models\n.*\n\$42\.60'));
+    expect(find.text(r'$42.60'), findsOneWidget);
+    await tap(tester, RegExp(r'^Models\n'));
     expect(find.text('Spending'), findsOneWidget);
     await tap(tester, 'Back');
     expect(find.text('All costs'), findsOneWidget);
