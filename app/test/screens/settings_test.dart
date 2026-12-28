@@ -136,6 +136,11 @@ void main() {
       await tester.tapAt(area.centerLeft + Offset(area.width * 12.5 / 56, 0));
       await tester.pumpAndSettle();
       expect(find.text('2.9 of 4 GB'), findsOneWidget);
+      expect(
+        find.textContaining('Agents server 83%, Dec'),
+        findsOneWidget,
+        reason: 'the highest of all days',
+      );
       await scrollTo(tester, control('Next: Idle time'));
       await tap(tester, 'Next: Idle time');
       await scrollBackTo(tester, find.text('Idle time'));
