@@ -16,6 +16,7 @@ import 'package:foreman_app/screens/missing_page.dart';
 import 'package:foreman_app/screens/opening_page.dart';
 import 'package:foreman_app/screens/passkeys_screen.dart';
 import 'package:foreman_app/screens/paths.dart';
+import 'package:foreman_app/screens/servers_page.dart';
 import 'package:foreman_app/screens/settings_screen.dart';
 import 'package:foreman_app/screens/sign_in_page.dart';
 import 'package:foreman_app/screens/update_notice.dart';
@@ -116,6 +117,15 @@ class _ForemanAppState extends State<ForemanApp> {
                 ),
               ),
               GoRoute(
+                path: 'servers',
+                builder: (_, _) => _withWorkspace(
+                  (workspace) => switch (workspace.usage?.servers) {
+                    null || [] => const MissingPage(),
+                    final servers => ServersPage(servers),
+                  },
+                ),
+              ),
+              GoRoute(
                 path: 'team',
                 builder: (_, _) => _withWorkspace(
                   (workspace) => switch (workspace.team) {
@@ -195,6 +205,7 @@ class _ForemanAppState extends State<ForemanApp> {
 
   Widget _projectSettings(String projectId) => _withWorkspace((workspace) {
     final project = workspace.projects
+        .followedBy(workspace.archived)
         .where((project) => project.id == projectId)
         .firstOrNull;
     return project == null

@@ -214,6 +214,85 @@ void main() {
     },
   );
 
+  testWidgets('tells Foreman what Didi closes, reopens and archives', (
+    tester,
+  ) async {
+    final live = service.connect(way);
+    await live.closePlan('w', CloseMark.alreadyDone, reason: 'By hand');
+    await live.reopenPlan('w');
+    await live.archiveProject('p1', archived: true);
+    await live.archiveProject('p1', archived: false);
+    expect(_sentTo(service, 'closures'), [
+      {'workId': 'w', 'mark': 'already_done', 'reason': 'By hand'},
+      {'workId': 'w', 'mark': 'reopened'},
+      {'projectId': 'p1', 'mark': 'archived'},
+      {'projectId': 'p1', 'mark': 'reopened'},
+    ]);
+  });
+
+  testWidgets('shows what Foreman says is closed or archived', (tester) async {
+    service.workspace = {
+      ...serviceExample,
+      'projects': [
+        for (final project
+            in (serviceExample['projects'] as List)
+                .cast<Map<String, dynamic>>())
+          {
+            ...project,
+            if (project['id'] == 'p2') 'archivedAt': '2026-12-20T15:00:00.000Z',
+          },
+      ],
+      'works': [
+        for (final work
+            in (serviceExample['works'] as List).cast<Map<String, dynamic>>())
+          if (work['projectId'] != 'p2')
+            {
+              ...work,
+              if (work['id'] == 'search') ...{
+                'canClose': false,
+                'closed': {
+                  'mark': 'wont_do',
+                  'reason': 'Too big',
+                  'at': '2026-12-21T15:00:00.000Z',
+                },
+              },
+            },
+      ],
+    };
+    await open(tester, at: '/plans');
+    expect(find.text('Clock'), findsNothing);
+    await tester.drag(find.byType(ListView), const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Closed 1');
+    expect(find.text("Won't do, Dec 21"), findsOneWidget);
+    expect(find.text('Too big'), findsOneWidget);
+    await open(tester, at: '/settings/project/p2');
+    expect(find.text('Since Dec 20'), findsOneWidget);
+  });
+
+  testWidgets('offers neither with a service that is older than the app', (
+    tester,
+  ) async {
+    service.workspace = {
+      ...serviceExample,
+      for (final list in ['projects', 'works'])
+        list: [
+          for (final item
+              in (serviceExample[list] as List).cast<Map<String, dynamic>>())
+            {...item}
+              ..remove('archivedAt')
+              ..remove('closed')
+              ..remove('canClose'),
+        ],
+    };
+    await open(tester, at: '/thread/thread-1');
+    expect(find.text('Close this plan'), findsNothing);
+    await open(tester, at: '/settings/project/p1');
+    await tester.drag(find.byType(ListView), const Offset(0, -900));
+    await tester.pumpAndSettle();
+    expect(find.text('Archive this project'), findsNothing);
+  });
+
   testWidgets('shows a thread as the team left it, with its plan', (
     tester,
   ) async {
@@ -354,8 +433,8 @@ void main() {
     tester,
   ) async {
     await open(tester, at: '/insights');
-    expect(find.text(r'$78.42'), findsOneWidget, reason: 'with the bills');
-    expect(find.text(r'$0.42'), findsOneWidget, reason: 'the models');
+    expect(find.text(r'$54.47'), findsOneWidget, reason: 'with the bills');
+    expect(find.text(r'$1.47'), findsOneWidget, reason: 'the models');
     await tester.drag(find.byType(ListView).last, const Offset(0, -900));
     await tester.pumpAndSettle();
     expect(control(RegExp(r'^Costs by project\n\$0\.67')), findsOneWidget);
@@ -366,6 +445,13 @@ void main() {
     // The older report did not count the wait yet.
     expect(find.text('Longest wait'), findsOneWidget);
     expect(find.text('2 days'), findsOneWidget);
+
+    await open(tester, at: '/insights/models');
+    expect(find.textContaining('own bill up to Dec 21.'), findsOneWidget);
+
+    await open(tester, at: '/insights/servers');
+    expect(find.text('Platform server'), findsOneWidget);
+    expect(find.text('github-receiver'), findsOneWidget);
 
     await open(tester, at: '/settings/log');
     expect(find.text('Developer run stopped: over its budget'), findsOneWidget);
@@ -387,6 +473,18 @@ void main() {
     },
   );
 
+  testWidgets('opens nothing behind DigitalOcean when no servers are sent', (
+    tester,
+  ) async {
+    final usage = {...service.workspace['usage']! as Map<String, dynamic>}
+      ..remove('servers');
+    service.workspace = {...service.workspace, 'usage': usage};
+    await open(tester, at: '/insights');
+    await tester.tap(find.text('DigitalOcean'));
+    await tester.pumpAndSettle();
+    expect(find.text('All costs'), findsOneWidget);
+  });
+
   testWidgets('counts only the models when a service sends no bills', (
     tester,
   ) async {
@@ -394,7 +492,7 @@ void main() {
       ..remove('bills');
     service.workspace = {...service.workspace, 'usage': usage};
     await open(tester, at: '/insights');
-    expect(find.text(r'$0.42'), findsNWidgets(2), reason: 'total and models');
+    expect(find.text(r'$1.47'), findsNWidgets(2), reason: 'total and models');
     expect(find.text('Hosting is not counted yet.'), findsOneWidget);
   });
 

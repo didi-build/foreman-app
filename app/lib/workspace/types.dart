@@ -12,6 +12,8 @@ class Project {
     required this.hasFileStorage,
     this.holdsPersonalData,
     this.memory,
+    this.canArchive = false,
+    this.archivedOn,
   });
 
   final String id;
@@ -26,13 +28,26 @@ class Project {
   /// Short notes the team keeps from past chats, or null when there are none.
   final String? memory;
 
-  Project withoutMemory() => Project(
+  /// False from a service that cannot do it yet.
+  final bool canArchive;
+
+  /// The day Didi archived it, as YYYY-MM-DD, or null.
+  final String? archivedOn;
+
+  /// This project with some of it changed. Pass functions, so a value can become null.
+  Project copyWith({
+    String? Function()? memory,
+    String? Function()? archivedOn,
+  }) => Project(
     id: id,
     name: name,
     hosting: hosting,
     packageRegistries: packageRegistries,
     hasFileStorage: hasFileStorage,
     holdsPersonalData: holdsPersonalData,
+    memory: memory == null ? this.memory : memory(),
+    canArchive: canArchive,
+    archivedOn: archivedOn == null ? this.archivedOn : archivedOn(),
   );
 }
 
@@ -199,6 +214,26 @@ class WorkPlan {
   final String productDirection;
 }
 
+enum CloseMark {
+  wontDo("Won't do"),
+  alreadyDone('Already done');
+
+  const CloseMark(this.label);
+
+  final String label;
+}
+
+/// How Didi closed a plan.
+class Closed {
+  const Closed(this.mark, {required this.on, this.reason = ''});
+
+  final CloseMark mark;
+
+  /// The day, as YYYY-MM-DD.
+  final String on;
+  final String reason;
+}
+
 /// One idea, from the first message to staging. Its id is also its thread's id.
 class Work {
   const Work({
@@ -215,6 +250,8 @@ class Work {
     this.working,
     this.plan,
     this.chatCostUsd,
+    this.closed,
+    this.canClose = false,
   });
 
   final String id;
@@ -246,6 +283,13 @@ class Work {
   /// What talking about it cost so far, or null when nobody counted.
   final double? chatCostUsd;
 
+  /// Null unless Didi closed it. Then nothing new starts for it.
+  final Closed? closed;
+  final bool canClose;
+
+  /// Not done, and not closed either.
+  bool get isOpen => stage != WorkStage.done && closed == null;
+
   /// This work with some of it changed. Pass [need] as a function, so it can become null.
   Work copyWith({
     WorkStage? stage,
@@ -254,6 +298,8 @@ class Work {
     List<Settled>? settled,
     List<Step>? steps,
     Need? Function()? need,
+    Closed? closed,
+    bool? canClose,
   }) => Work(
     id: id,
     projectId: projectId,
@@ -268,6 +314,8 @@ class Work {
     working: working,
     plan: plan,
     chatCostUsd: chatCostUsd,
+    closed: closed ?? this.closed,
+    canClose: canClose ?? this.canClose,
   );
 }
 
@@ -438,11 +486,13 @@ class ModelUse {
 /// A cost that is the same every month.
 class FixedBill {
   const FixedBill({
+    required this.id,
     required this.name,
     required this.detail,
     required this.usdPerMonth,
   });
 
+  final String id;
   final String name;
 
   /// What it pays for, in a few words.
@@ -450,15 +500,67 @@ class FixedBill {
   final double usdPerMonth;
 }
 
+/// The [FixedBill.id] of the bill that the servers are on.
+const digitalOcean = 'digitalocean';
+
 /// What the models used and what the rest costs, for the graphs.
 class Usage {
-  const Usage({required this.models, this.bills = const []});
+  const Usage({
+    required this.models,
+    this.bills = const [],
+    this.billedThrough,
+    this.servers = const [],
+  });
 
   /// The last thirty days.
   final List<ModelUse> models;
 
   /// Empty from a service that does not send them yet.
   final List<FixedBill> bills;
+
+  /// The last day whose DeepInfra numbers are its bill's, as YYYY-MM-DD. Null while all of them are
+  /// Foreman's own count.
+  final String? billedThrough;
+
+  /// What DigitalOcean's bill pays for. Empty from a service that does not send them yet.
+  final List<Server> servers;
+}
+
+/// One of the computers Foreman runs on.
+class Server {
+  const Server({
+    required this.name,
+    required this.detail,
+    required this.cpus,
+    required this.memoryGb,
+    required this.diskGb,
+    required this.region,
+    required this.usdPerMonth,
+    required this.runs,
+  });
+
+  final String name;
+
+  /// What it is for, in one sentence.
+  final String detail;
+
+  /// Processor cores.
+  final int cpus;
+  final int memoryGb;
+  final int diskGb;
+  final String region;
+  final double usdPerMonth;
+  final List<ServerPart> runs;
+}
+
+/// One thing that runs on a server.
+class ServerPart {
+  const ServerPart({required this.name, required this.detail});
+
+  final String name;
+
+  /// What it does, in a few words.
+  final String detail;
 }
 
 /// One week's reviews by Quality.
@@ -585,6 +687,7 @@ class Workspace {
     required this.costs,
     required this.reports,
     required this.log,
+    this.archived = const [],
     this.usage,
     this.team,
   });
@@ -592,6 +695,9 @@ class Workspace {
   /// Today, as YYYY-MM-DD, by the server's clock.
   final String today;
   final List<Project> projects;
+
+  /// The projects Didi archived. Their works are not here, and their past costs are.
+  final List<Project> archived;
 
   /// Newest first.
   final List<Work> works;
@@ -616,8 +722,16 @@ class Workspace {
   /// Null from a service that does not send it yet.
   final Team? team;
 
+  /// The projects to name when showing [costs]: also an archived one, while it still has some.
+  List<Project> get projectsWithCosts => [
+    ...projects,
+    for (final project in archived)
+      if (costs.any((entry) => entry.projectId == project.id)) project,
+  ];
+
   Workspace copyWith({
     List<Project>? projects,
+    List<Project>? archived,
     List<Work>? works,
     Map<String, Conversation>? conversations,
     OverallSettings? settings,
@@ -627,6 +741,7 @@ class Workspace {
   }) => Workspace(
     today: today,
     projects: projects ?? this.projects,
+    archived: archived ?? this.archived,
     works: works ?? this.works,
     conversations: conversations ?? this.conversations,
     settings: settings ?? this.settings,

@@ -69,13 +69,27 @@ void main() {
     tester,
   ) async {
     await openApp(tester, at: '/insights');
-    // The sample's models cost $42.60, DigitalOcean $53 and Supabase $25.
-    expect(find.text(r'$120.60'), findsOneWidget);
-    expect(find.text(r'Most on Nov 26: $5.50'), findsOneWidget);
-    expect(find.text(r'$53.00'), findsOneWidget);
+    // The sample's models cost $42.60, DigitalOcean $48 and Cloudflare $5.
+    expect(find.text(r'$95.60'), findsOneWidget);
+    expect(find.text(r'Most on Nov 26: $4.67'), findsOneWidget);
+    expect(find.text(r'$48.00'), findsOneWidget);
     expect(find.text(r'$42.60'), findsOneWidget);
     await tap(tester, RegExp(r'^Models\n'));
     expect(find.text('Spending'), findsOneWidget);
+    await tap(tester, 'Back');
+    expect(find.text('All costs'), findsOneWidget);
+  });
+
+  testWidgets('opens the servers that the DigitalOcean bill pays for', (
+    tester,
+  ) async {
+    await openApp(tester, at: '/insights');
+    await tap(tester, RegExp(r'^DigitalOcean\n'));
+    expect(find.text('Platform server'), findsOneWidget);
+    expect(find.text('4 GB'), findsNWidgets(2));
+    expect(find.text('chat-proxy'), findsOneWidget);
+    await scrollTo(tester, find.text('Agents server'));
+    await scrollTo(tester, find.text('Weekly model test'));
     await tap(tester, 'Back');
     expect(find.text('All costs'), findsOneWidget);
   });
@@ -86,6 +100,13 @@ void main() {
     await openApp(tester, at: '/insights/models');
     expect(find.text('Spending'), findsOneWidget);
     expect(find.text(r'Most on Nov 26: $2.90'), findsOneWidget);
+    expect(
+      find.text(
+        "From DeepInfra's own bill up to Dec 21. "
+        "After that it is Foreman's count.",
+      ),
+      findsOneWidget,
+    );
     final chart = tester.getRect(find.byType(ColumnChart).first);
     await tester.tapAt(chart.bottomRight - const Offset(2, 40));
     await tester.pumpAndSettle();
@@ -220,6 +241,51 @@ void main() {
     expect(control(RegExp('^Menu')), findsOneWidget);
   });
 
+  testWidgets('archives a project everywhere, and Undo brings it back', (
+    tester,
+  ) async {
+    await openApp(tester, at: '/settings/project/form-trial');
+    await scrollTo(tester, find.text('Archive this project'));
+    await tap(tester, 'Archive this project');
+    expect(find.text('form-trial archived'), findsOneWidget);
+    await scrollTo(tester, find.text('Archived today'));
+    await tap(tester, 'Undo');
+    expect(find.text('Archived today'), findsNothing);
+    expect(find.text('form-trial'), findsOneWidget);
+  });
+
+  testWidgets('an archived project is gone but for its costs, until Didi '
+      'restores it', (tester) async {
+    final client = stillSample();
+    await client.archiveProject('form-trial', archived: true);
+    await openApp(tester, client: client, at: '/plans');
+    expect(find.text('form-trial'), findsNothing);
+    expect(find.text('Add a How it works section'), findsNothing);
+    await openApp(tester, client: client, at: '/thread/how-it-works');
+    expect(control('Thread'), findsNothing);
+    await openApp(tester, client: client, at: '/insights');
+    await scrollTo(tester, find.text('form-trial'));
+    expect(find.text('form-trial'), findsOneWidget);
+    await openApp(tester, client: client, at: '/settings');
+    await scrollTo(tester, find.text('Archived today'));
+    await tap(tester, 'Restore form-trial');
+    expect(find.text('Archived'), findsNothing);
+    await openApp(tester, client: client, at: '/plans');
+    expect(find.text('Add a How it works section'), findsOneWidget);
+  });
+
+  testWidgets('stays on the project when archiving does not go through', (
+    tester,
+  ) async {
+    final client = HandClient(workspace: _sample, refuses: true);
+    await openApp(tester, client: client, at: '/settings/project/launchpad');
+    await scrollTo(tester, find.text('Archive this project'));
+    await tap(tester, 'Archive this project');
+    expect(client.commands, ['archive launchpad true']);
+    expect(find.textContaining('Try again'), findsOneWidget);
+    expect(find.text('Project settings'), findsOneWidget);
+  });
+
   testWidgets('says so when a project does not exist', (tester) async {
     await openApp(tester, at: '/settings/project/gone');
     expect(find.text('There is nothing here'), findsOneWidget);
@@ -233,6 +299,7 @@ void main() {
       '/insights',
       '/insights/models',
       '/insights/team',
+      '/insights/servers',
       '/settings',
       '/settings/project/form-trial',
       '/settings/log',
@@ -259,6 +326,8 @@ void main() {
       await expectScreen(tester, 'team-$look');
       await scrollTo(tester, find.text('Cost per persona'));
       await expectScreen(tester, 'team-more-$look');
+      await open('/insights/servers');
+      await expectScreen(tester, 'servers-$look');
       await open('/insights/models');
       await expectScreen(tester, 'models-$look');
       await scrollTo(tester, find.text('Tokens'));
@@ -269,6 +338,11 @@ void main() {
       await expectScreen(tester, 'settings-choosing-$look');
       await open('/settings/project/form-trial');
       await expectScreen(tester, 'settings-project-$look');
+      await scrollTo(tester, find.text('Archive this project'));
+      await expectScreen(tester, 'settings-archive-$look');
+      await tap(tester, 'Archive this project');
+      await scrollTo(tester, find.text('Archived today'));
+      await expectScreen(tester, 'settings-archived-$look');
       await open('/settings/log');
       await tap(tester, RegExp('developer run stopped'));
       await expectScreen(tester, 'log-$look');

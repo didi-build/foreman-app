@@ -238,6 +238,34 @@ class SelectRow<T> extends StatelessWidget {
   }
 }
 
+/// Something with one thing to do about it.
+class ActionRow extends StatelessWidget {
+  const ActionRow(
+    this.label, {
+    required this.action,
+    required this.onAction,
+    this.hint,
+    super.key,
+  });
+
+  final String label;
+  final String? hint;
+  final String action;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return _Row(
+      label: label,
+      hint: hint,
+      end: OutlinedButton(
+        onPressed: onAction,
+        child: Text(action, semanticsLabel: '$action $label'),
+      ),
+    );
+  }
+}
+
 /// Opens another page.
 class LinkRow extends StatelessWidget {
   const LinkRow(this.label, {required this.onOpen, this.hint, super.key});

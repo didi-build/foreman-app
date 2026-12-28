@@ -20,12 +20,12 @@ class UsageCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Usage(:models) = usage;
+    final Usage(:models, :billedThrough) = usage;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.s3,
       children: [
-        _SpendingCard(models, today: today),
+        _SpendingCard(models, today: today, billedThrough: billedThrough),
         _RequestsCard(models, today: today),
         _TokensCard(models),
       ],
@@ -34,10 +34,15 @@ class UsageCards extends StatelessWidget {
 }
 
 class _SpendingCard extends StatelessWidget {
-  const _SpendingCard(this.uses, {required this.today});
+  const _SpendingCard(
+    this.uses, {
+    required this.today,
+    required this.billedThrough,
+  });
 
   final List<ModelUse> uses;
   final String today;
+  final String? billedThrough;
 
   @override
   Widget build(BuildContext context) {
@@ -99,10 +104,14 @@ class _SpendingCard extends StatelessWidget {
               color: chartRest,
             ),
         ]),
-        const QuietNote(
-          "Foreman's own count, with the weekly model test. "
-          "DeepInfra's bill can be higher.",
-        ),
+        QuietNote(switch (billedThrough) {
+          null =>
+            "Foreman's own count, with the weekly model test. "
+                "DeepInfra's bill can be higher.",
+          final day =>
+            "From DeepInfra's own bill up to ${shortDate(day)}. "
+                "After that it is Foreman's count.",
+        }),
       ],
     );
   }

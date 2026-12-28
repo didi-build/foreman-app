@@ -1,5 +1,6 @@
 import 'package:foreman_app/screens/paths.dart';
 import 'package:foreman_app/screens/runs_commands.dart';
+import 'package:foreman_app/screens/undo_pill.dart';
 import 'package:foreman_app/screens/work_actions.dart';
 import 'package:foreman_app/screens/works_page.dart';
 import 'package:foreman_app/workspace/client.dart';
@@ -39,6 +40,14 @@ class WorksScreen extends StatefulWidget {
 }
 
 class _WorksScreenState extends State<WorksScreen> with RunsCommands {
+  /// The plan has left the page or moved to its end. In a chat its card stays where it is, so
+  /// "Reopen" there is enough.
+  void _offerUndo(String workId) {
+    if (!mounted) return;
+    final client = widget.client;
+    showUndoPill(context, 'Plan closed', undo: () => client.reopenPlan(workId));
+  }
+
   @override
   Widget build(BuildContext context) {
     final page = switch (widget.section) {
@@ -55,7 +64,7 @@ class _WorksScreenState extends State<WorksScreen> with RunsCommands {
         openPage: widget.openPage,
         // On top, so going back from the thread returns here.
         openThread: (workId) => context.push(Paths.thread(workId)),
-      ),
+      ).afterClosing(_offerUndo),
       onFilter: (projectId) => context.go(widget.section.path(projectId)),
     );
   }

@@ -55,6 +55,17 @@ class HandClient implements ForemanClient {
   );
 
   @override
+  Future<void> closePlan(String workId, CloseMark mark, {String reason = ''}) =>
+      _take('close $workId: ${mark.name} $reason');
+
+  @override
+  Future<void> reopenPlan(String workId) => _take('reopen $workId');
+
+  @override
+  Future<void> archiveProject(String projectId, {required bool archived}) =>
+      _take('archive $projectId $archived');
+
+  @override
   Future<void> pickDesign(String workId, String option) =>
       _take('pick $workId: $option');
 
