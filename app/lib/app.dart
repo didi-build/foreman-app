@@ -218,7 +218,15 @@ class _ForemanAppState extends State<ForemanApp> {
                   children: [
                     UpdateNotice(_updates),
                     _UnreachableLine(_feed),
-                    Expanded(child: page!),
+                    // Its own container: a page hides what was drawn before it from screen
+                    // readers, which would hide the two above.
+                    Expanded(
+                      child: Semantics(
+                        container: true,
+                        explicitChildNodes: true,
+                        child: page,
+                      ),
+                    ),
                   ],
                 ),
               ),

@@ -6,6 +6,8 @@ enum LineIcons {
   back('M15 5l-7 7 7 7'),
   check('M5 12.5l4.5 4.5L19 7.5'),
   chevron('M6 9l6 6 6-6'),
+  close('M7 7l10 10M17 7L7 17'),
+  download('M12 4v11M7 10.5l5 5 5-5M5 20h14'),
   forward('M9 6l6 6-6 6'),
   menu('M4 7h16M4 12h16M4 17h10'),
   send('M12 19V5M5 12l7-7 7 7'),

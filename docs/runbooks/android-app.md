@@ -6,7 +6,7 @@
 
 1. On the phone, open <https://github.com/didi-build/foreman-app/releases/latest> and tap `foreman.apk`.
 2. Open the downloaded file. Android asks once to allow installs from the browser.
-3. Open Foreman. From now on it says when a newer version is ready. The first update asks once to allow installs from Foreman itself.
+3. Open Foreman. From now on a pill at the top says when a newer version is ready, and one tap on it downloads and installs it. The first update asks once to allow installs from Foreman itself.
 
 ## Release a version
 
@@ -35,7 +35,7 @@ Didi does this once, on a laptop with Java and the GitHub CLI. Until then the ap
 
 4. Delete `foreman-android.p12` from the laptop.
 5. Make a release with it: on GitHub, open Actions, then Android, then "Run workflow" on `main`.
-6. The app says the next version has a new signing key. Tap "Download it", remove the app, then open the downloaded file. This happens once.
+6. The app says the next version has a new signing key. Tap it to download, remove the app, then open the downloaded file. This happens once.
 
 7. Let the app use passkeys. Read `signer` in [android.json](https://github.com/didi-build/foreman-app/releases/latest/download/android.json) of that release, then open a pull request with what this writes:
 
