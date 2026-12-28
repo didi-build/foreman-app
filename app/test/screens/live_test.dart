@@ -437,19 +437,21 @@ void main() {
     expect(find.text(r'$1.47'), findsOneWidget, reason: 'the models');
     await tester.drag(find.byType(ListView).last, const Offset(0, -900));
     await tester.pumpAndSettle();
-    expect(control(RegExp(r'^Costs by project\n\$0\.67')), findsOneWidget);
     expect(find.text('Too early to say'), findsOneWidget);
-    await tap(tester, RegExp('^Daily report\n1 waits for you'));
+    // Two wait now. This morning's report counted one.
+    await tap(tester, RegExp('^Daily report\n2 wait for you'));
     await tester.drag(find.byType(ListView).last, const Offset(0, -900));
     await tester.pumpAndSettle();
-    // The older report did not count the wait yet.
-    expect(find.text('Longest wait'), findsOneWidget);
     expect(find.text('2 days'), findsOneWidget);
 
-    await open(tester, at: '/insights/models');
+    await open(tester, at: '/insights');
+    await tap(tester, RegExp(r'^Models\n'));
     expect(find.textContaining('own bill up to Dec 21.'), findsOneWidget);
+    await tap(tester, 'Notes');
+    expect(find.text(r'$0.42'), findsWidgets, reason: 'only this project');
 
-    await open(tester, at: '/insights/servers');
+    await open(tester, at: '/insights');
+    await tap(tester, RegExp(r'^DigitalOcean\n'));
     expect(find.text('Platform server'), findsOneWidget);
     expect(find.text('github-receiver'), findsOneWidget);
 
@@ -469,9 +471,21 @@ void main() {
       await open(tester, at: '/insights');
       expect(find.text('All costs'), findsNothing);
       expect(find.text('Team Insights'), findsNothing);
-      expect(control(RegExp('^Costs by project')), findsOneWidget);
+      expect(control(RegExp('^Daily report')), findsOneWidget);
     },
   );
+
+  testWidgets('has no project filters when a service sends no use by project', (
+    tester,
+  ) async {
+    final usage = {...service.workspace['usage']! as Map<String, dynamic>}
+      ..remove('byProject');
+    service.workspace = {...service.workspace, 'usage': usage};
+    await open(tester, at: '/insights');
+    await tap(tester, RegExp(r'^Models\n'));
+    expect(find.text('Spending'), findsOneWidget);
+    expect(control('Notes'), findsNothing);
+  });
 
   testWidgets('opens nothing behind DigitalOcean when no servers are sent', (
     tester,

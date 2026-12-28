@@ -125,6 +125,17 @@ const _servers = [
 ];
 
 Usage _usage(String today) {
+  final used = [
+    for (final (index, day) in usageDaysEnding(today).indexed)
+      for (final (model, spend, requests) in _modelSpend)
+        if (spend[index % spend.length] case final usd when usd > 0)
+          (
+            day: day,
+            model: model,
+            usd: usd,
+            requests: (usd * requests).round(),
+          ),
+  ];
   return Usage(
     bills: const [
       FixedBill(
@@ -143,18 +154,31 @@ Usage _usage(String today) {
     billedThrough: usageDaysEnding(today)[usageDays - 2],
     servers: _servers,
     models: [
-      for (final (index, day) in usageDaysEnding(today).indexed)
-        for (final (model, spend, requests) in _modelSpend)
-          if (spend[index % spend.length] case final usd when usd > 0)
-            ModelUse(
-              day: day,
-              model: model,
-              usd: usd,
-              requests: (usd * requests).round(),
-              inputTokens: (usd * 8000000).round(),
-              cachedTokens: (usd * 7400000).round(),
-              outputTokens: (usd * 80000).round(),
-            ),
+      for (final (:day, :model, :usd, :requests) in used)
+        ModelUse(
+          day: day,
+          model: model,
+          usd: usd,
+          requests: requests,
+          inputTokens: (usd * 8000000).round(),
+          cachedTokens: (usd * 7400000).round(),
+          outputTokens: (usd * 80000).round(),
+        ),
+    ],
+    byProject: [
+      for (final (:day, :model, :usd, :requests) in used)
+        for (final MapEntry(key: projectId, value: share)
+            in _projectShare.entries)
+          ProjectModelUse(
+            projectId: projectId,
+            day: day,
+            model: model,
+            usd: usd * share,
+            requests: (requests * share).round(),
+            inputTokens: (usd * share * 8000000).round(),
+            cachedTokens: (usd * share * 7400000).round(),
+            outputTokens: (usd * share * 80000).round(),
+          ),
     ],
   );
 }
@@ -428,9 +452,56 @@ List<LogEvent> _log(DateTime now) {
   ];
 }
 
+/// Each day's report, oldest first: what moved forward, what waited, how much of that held work up
+/// and for how many hours, and what was spent. The first five did not count how long yet.
+const _reportNumbers = [
+  (3, 0, null, null, 0.9),
+  (5, 2, null, null, 1.4),
+  (1, 3, null, null, 0.4),
+  (0, 3, null, null, 0.1),
+  (1, 1, null, null, 0.2),
+  (6, 1, 0, 5, 1.8),
+  (4, 2, 1, 20, 1.1),
+  (2, 4, 2, 44, 0.7),
+  (0, 5, 3, 68, 0.1),
+  (3, 3, 1, 30, 0.8),
+  (7, 1, 0, 4, 2.3),
+  (5, 1, 1, 9, 1.6),
+  (4, 2, 1, 27, 0.35),
+  (2, 1, 1, 51, 1.29),
+];
+
+/// Newest first.
+List<DailyReport> _reports(String today) => [
+  for (final (index, day) in daysEnding(today, _reportNumbers.length).indexed)
+    if (_reportNumbers[index] case (
+      final moved,
+      final waiting,
+      final blocking,
+      final hours,
+      final spent,
+    ))
+      DailyReport(
+        day: day,
+        movedForward: moved,
+        waitingForDidi: waiting,
+        blockingForDidi: blocking,
+        longestWait: hours == null ? null : Duration(hours: hours),
+        spentUsd: spent,
+        scan: day == today ? '1 finding, already on the list' : 'Nothing found',
+      ),
+].reversed.toList();
+
+/// Each project's share of what the models cost. The rest is the weekly model test.
+const _projectShare = {
+  'foreman-app': 0.5,
+  'form-trial': 0.25,
+  'launchpad': 0.1,
+  null: 0.05,
+};
+
 Workspace createSampleWorkspace(DateTime now) {
   final today = dayOf(now);
-  final [_, _, _, _, dayBefore, yesterday, _] = weekEnding(today);
   return Workspace(
     today: today,
     projects: _projects,
@@ -448,33 +519,7 @@ Workspace createSampleWorkspace(DateTime now) {
     ),
     pausedProjectIds: const {},
     costs: _costs(today),
-    reports: [
-      DailyReport(
-        day: today,
-        movedForward: 2,
-        waitingForDidi: 1,
-        blockingForDidi: 1,
-        longestWait: const Duration(days: 2, hours: 3),
-        spentUsd: 1.29,
-        scan: '1 finding, already on the list',
-      ),
-      DailyReport(
-        day: yesterday,
-        movedForward: 4,
-        waitingForDidi: 2,
-        blockingForDidi: 1,
-        longestWait: const Duration(days: 1, hours: 3),
-        spentUsd: 0.35,
-        scan: 'Nothing new',
-      ),
-      DailyReport(
-        day: dayBefore,
-        movedForward: 1,
-        waitingForDidi: 1,
-        spentUsd: 0.2,
-        scan: '2 findings, 1 new idea filed',
-      ),
-    ],
+    reports: _reports(today),
     log: _log(now),
     usage: _usage(today),
     team: _team(today),

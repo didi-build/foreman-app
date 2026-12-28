@@ -10,8 +10,10 @@ class ExpandCard extends StatefulWidget {
   const ExpandCard({
     required this.title,
     required this.headline,
-    required this.detail,
     required this.children,
+    this.detail,
+    this.question,
+    this.why,
     super.key,
   });
 
@@ -19,7 +21,13 @@ class ExpandCard extends StatefulWidget {
 
   /// The one thing to know without opening it.
   final String headline;
-  final String detail;
+  final String? detail;
+
+  /// What the headline answers, above it.
+  final String? question;
+
+  /// The reason for the headline, under it.
+  final String? why;
   final List<Widget> children;
 
   @override
@@ -31,8 +39,10 @@ class _ExpandCardState extends State<ExpandCard> {
 
   @override
   Widget build(BuildContext context) {
-    final ExpandCard(:title, :headline, :detail, :children) = widget;
+    final ExpandCard(:title, :headline, :detail, :question, :why, :children) =
+        widget;
     final muted = context.colors.textMuted;
+    final quiet = context.text.bodySmall!.copyWith(color: muted);
     return SurfaceCard(
       spacing: 0,
       children: [
@@ -49,18 +59,17 @@ class _ExpandCardState extends State<ExpandCard> {
                   LineIcon(LineIcons.chevron, flipped: _open, color: muted),
                 ],
               ),
+              if (question != null) Text(question, style: quiet),
               Wrap(
                 alignment: WrapAlignment.spaceBetween,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: 10,
                 children: [
                   Text(headline, style: context.text.headlineSmall),
-                  Text(
-                    detail,
-                    style: context.text.bodySmall!.copyWith(color: muted),
-                  ),
+                  if (detail != null) Text(detail, style: quiet),
                 ],
               ),
+              if (why != null) Text(why),
             ],
           ),
         ),

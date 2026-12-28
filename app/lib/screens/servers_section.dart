@@ -1,44 +1,39 @@
 import 'package:foreman_app/design/amount_card.dart';
+import 'package:foreman_app/design/carousel.dart';
 import 'package:foreman_app/design/quiet_note.dart';
 import 'package:foreman_app/design/tokens.dart';
-import 'package:foreman_app/screens/page_frame.dart';
-import 'package:foreman_app/screens/paths.dart';
 import 'package:foreman_app/workspace/costs.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// What DigitalOcean's bill pays for: each server, its size and what runs on it (Foreman's
-/// ADR 0132, D-625).
-class ServersPage extends StatelessWidget {
-  const ServersPage(this.servers, {super.key});
+/// ADR 0132, D-639).
+class ServersSection extends StatelessWidget {
+  const ServersSection(this.servers, {super.key});
 
   final List<Server> servers;
 
   @override
-  Widget build(BuildContext context) => PageFrame.within(
-    title: 'DigitalOcean',
-    otherwise: Paths.insights,
-    body: ListView(
-      padding: pagePadding,
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: Space.s3,
-          children: [
-            for (final server in servers) _ServerCard(server),
-            const QuietNote(
-              'Prices are list prices. The real bill, memory in use and idle '
-              'time are not read yet.',
-            ),
-          ],
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: Space.s3,
+    children: [
+      Carousel(
+        label: 'Servers',
+        slides: [
+          for (final server in servers) Slide(server.name, _Server(server)),
+        ],
+      ),
+      const QuietNote(
+        'Prices are list prices. The real bill, memory in use and idle time '
+        'are not read yet.',
+      ),
+    ],
   );
 }
 
-class _ServerCard extends StatelessWidget {
-  const _ServerCard(this.server);
+class _Server extends StatelessWidget {
+  const _Server(this.server);
 
   final Server server;
 
@@ -55,7 +50,7 @@ class _ServerCard extends StatelessWidget {
       :usdPerMonth,
       :runs,
     ) = server;
-    return AmountCard(
+    return AmountSection(
       title: name,
       headline: formatUsd(usdPerMonth),
       detail: 'a month',

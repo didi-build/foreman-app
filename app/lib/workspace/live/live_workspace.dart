@@ -301,6 +301,7 @@ Usage? _usage(_Json? usage) => usage == null
         bills: _each(usage['bills'] ?? const [], _fixedBill),
         billedThrough: usage['billedThrough'] as String?,
         servers: _each(usage['servers'] ?? const [], _server),
+        byProject: _each(usage['byProject'] ?? const [], _projectUse),
       );
 
 Server _server(_Json server) => Server(
@@ -358,6 +359,30 @@ Team? _team(_Json? team) => team == null
           ),
         ),
       );
+
+ProjectModelUse _projectUse(_Json use) {
+  final ModelUse(
+    :day,
+    :model,
+    :usd,
+    :requests,
+    :inputTokens,
+    :cachedTokens,
+    :outputTokens,
+  ) = _modelUse(
+    use,
+  );
+  return ProjectModelUse(
+    projectId: use['projectId'] as String?,
+    day: day,
+    model: model,
+    usd: usd,
+    requests: requests,
+    inputTokens: inputTokens,
+    cachedTokens: cachedTokens,
+    outputTokens: outputTokens,
+  );
+}
 
 ModelUse _modelUse(_Json use) => ModelUse(
   day: use['day'] as String,

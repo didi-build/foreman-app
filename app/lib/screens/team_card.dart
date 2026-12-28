@@ -1,12 +1,11 @@
 import 'package:foreman_app/design/amount_card.dart';
 import 'package:foreman_app/design/bar.dart';
+import 'package:foreman_app/design/carousel.dart';
 import 'package:foreman_app/design/column_chart.dart';
+import 'package:foreman_app/design/expand_card.dart';
 import 'package:foreman_app/design/persona_avatar.dart';
 import 'package:foreman_app/design/quiet_note.dart';
-import 'package:foreman_app/design/surface_card.dart';
 import 'package:foreman_app/design/tokens.dart';
-import 'package:foreman_app/screens/page_frame.dart';
-import 'package:foreman_app/screens/paths.dart';
 import 'package:foreman_app/workspace/costs.dart';
 import 'package:foreman_app/workspace/team.dart';
 import 'package:foreman_app/workspace/types.dart';
@@ -14,61 +13,44 @@ import 'package:foreman_app/workspace/usage.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Whether the team is set up well: what comes back, what finishes, on which model and at what cost
-/// (Foreman's ADR 0132, D-617).
-class TeamPage extends StatelessWidget {
-  const TeamPage(this.team, {super.key});
-
-  final Team team;
-
-  @override
-  Widget build(BuildContext context) {
-    final totals = personaTotals(team);
-    return PageFrame.within(
-      title: 'Team Insights',
-      otherwise: Paths.insights,
-      body: ListView(
-        padding: pagePadding,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: Space.s3,
-            children: [
-              _VerdictCard(team),
-              _ReviewsCard(team),
-              if (totals.isNotEmpty) ...[
-                _RunsCard(totals),
-                if (team.modelTest.isNotEmpty) _ModelTestCard(team.modelTest),
-                _CostCard(totals, weeks: team.reviews.length),
-              ],
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _VerdictCard extends StatelessWidget {
-  const _VerdictCard(this.team);
+/// (Foreman's ADR 0132, D-618). It opens in place (D-645).
+class TeamCard extends StatelessWidget {
+  const TeamCard(this.team, {super.key});
 
   final Team team;
 
   @override
   Widget build(BuildContext context) {
     final (:answer, :why) = teamVerdict(team);
-    return SurfaceCard(
-      spacing: Space.s1,
+    final totals = personaTotals(team);
+    return ExpandCard(
+      title: 'Team Insights',
+      question: 'Is the team set up well?',
+      headline: answer,
+      why: why,
       children: [
-        Text('Is the team set up well?', style: context.text.titleMedium),
-        Text(answer, style: context.text.headlineSmall),
-        Text(why),
+        Carousel(
+          label: 'Team Insights',
+          slides: [
+            Slide('Sent back by Quality', _Reviews(team)),
+            if (totals.isNotEmpty) ...[
+              Slide('Runs that finish, by model', _Runs(totals)),
+              if (team.modelTest.isNotEmpty)
+                Slide('Weekly model test', _ModelTests(team.modelTest)),
+              Slide(
+                'Cost per persona',
+                _Costs(totals, weeks: team.reviews.length),
+              ),
+            ],
+          ],
+        ),
       ],
     );
   }
 }
 
-class _ReviewsCard extends StatelessWidget {
-  const _ReviewsCard(this.team);
+class _Reviews extends StatelessWidget {
+  const _Reviews(this.team);
 
   final Team team;
 
@@ -77,7 +59,7 @@ class _ReviewsCard extends StatelessWidget {
     final [passedColor, sentBackColor, ...] = context.colors.chartColors;
     final (:passed, :sentBack, :all) = reviewTotals(team);
     String count(double value) => formatCount(value.round());
-    return AmountCard(
+    return AmountSection(
       title: 'Sent back by Quality',
       headline: all == 0 ? 'No reviews' : '${(100 * sentBack / all).round()}%',
       detail: 'last ${team.reviews.length} weeks',
@@ -119,13 +101,15 @@ class _ReviewsCard extends StatelessWidget {
   }
 }
 
-class _RunsCard extends StatelessWidget {
-  const _RunsCard(this.totals);
+class _Runs extends StatelessWidget {
+  const _Runs(this.totals);
 
   final List<PersonaTotal> totals;
 
   @override
-  Widget build(BuildContext context) => SurfaceCard(
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: Space.s3,
     children: [
       Text('Runs that finish, by model', style: context.text.titleMedium),
       for (final (:persona, :finished, :ended, usd: _, :models) in totals) ...[
@@ -159,13 +143,15 @@ class _RunsCard extends StatelessWidget {
   );
 }
 
-class _ModelTestCard extends StatelessWidget {
-  const _ModelTestCard(this.tests);
+class _ModelTests extends StatelessWidget {
+  const _ModelTests(this.tests);
 
   final List<ModelTest> tests;
 
   @override
-  Widget build(BuildContext context) => SurfaceCard(
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: Space.s3,
     children: [
       Text('Weekly model test', style: context.text.titleMedium),
       BarList(full: 1, [
@@ -185,8 +171,8 @@ class _ModelTestCard extends StatelessWidget {
   );
 }
 
-class _CostCard extends StatelessWidget {
-  const _CostCard(this.totals, {required this.weeks});
+class _Costs extends StatelessWidget {
+  const _Costs(this.totals, {required this.weeks});
 
   final List<PersonaTotal> totals;
   final int weeks;
@@ -194,7 +180,7 @@ class _CostCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final byCost = [...totals]..sort((a, b) => b.usd.compareTo(a.usd));
-    return AmountCard(
+    return AmountSection(
       title: 'Cost per persona',
       headline: formatUsd(byCost.fold<double>(0, (sum, one) => sum + one.usd)),
       detail: 'last $weeks weeks',
