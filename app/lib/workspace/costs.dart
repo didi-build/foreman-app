@@ -54,6 +54,16 @@ List<String> daysEnding(String today, int count) {
 /// The seven days that end [today], oldest first.
 List<String> weekEnding(String today) => daysEnding(today, 7);
 
+/// The Sundays of the [count] weeks that end with [today]'s, oldest first.
+List<String> weeksEnding(String today, int count) {
+  final day = DateTime.parse('${today}T00:00:00Z');
+  final sunday = day.subtract(Duration(days: day.weekday % 7));
+  return [
+    for (var ago = count - 1; ago >= 0; ago--)
+      dayOf(sunday.subtract(Duration(days: 7 * ago))),
+  ];
+}
+
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /// "Today", or the weekday such as "Mon".

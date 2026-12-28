@@ -42,6 +42,7 @@ Workspace readServiceAnswer(Map<String, dynamic> sent) {
     reports: _each(sent['reports'], _report),
     log: _each(sent['log'], _event),
     usage: _usage(sent['usage'] as _Json?),
+    team: _team(sent['team'] as _Json?),
   );
 }
 
@@ -278,6 +279,38 @@ FixedBill _fixedBill(_Json bill) => FixedBill(
   usdPerMonth: (bill['usdPerMonth'] as num).toDouble(),
 );
 
+Team? _team(_Json? team) => team == null
+    ? null
+    : Team(
+        reviews: _each(
+          team['reviews'],
+          (week) => WeekReviews(
+            week: week['week'] as String,
+            passed: week['passed'] as int,
+            sentBack: week['sentBack'] as int,
+          ),
+        ),
+        runs: _each(
+          team['runs'],
+          (runs) => PersonaRuns(
+            persona: _persona(runs['persona']),
+            model: runs['model'] as String,
+            finished: runs['finished'] as int,
+            ended: runs['ended'] as int,
+            usd: (runs['usd'] as num).toDouble(),
+          ),
+        ),
+        modelTest: _each(
+          team['modelTest'],
+          (test) => ModelTest(
+            model: test['model'] as String,
+            correct: test['correct'] as int,
+            total: test['total'] as int,
+            usd: (test['usd'] as num).toDouble(),
+          ),
+        ),
+      );
+
 ModelUse _modelUse(_Json use) => ModelUse(
   day: use['day'] as String,
   model: use['model'] as String,
@@ -292,6 +325,11 @@ DailyReport _report(_Json report) => DailyReport(
   day: report['day'] as String,
   movedForward: report['movedForward'] as int,
   waitingForDidi: report['waitingForDidi'] as int,
+  blockingForDidi: report['blockingForDidi'] as int?,
+  longestWait: switch (report['longestWaitMinutes']) {
+    final int minutes => Duration(minutes: minutes),
+    _ => null,
+  },
   spentUsd: (report['spentUsd'] as num).toDouble(),
   scan: report['scan'] as String,
 );
