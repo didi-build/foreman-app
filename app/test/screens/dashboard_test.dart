@@ -10,21 +10,54 @@ import '../support/hand_client.dart';
 import '../support/open_app.dart';
 import '../support/screen_images.dart';
 
+/// The menu with everything in it unfolded.
+Future<void> openWholeMenu(WidgetTester tester) async {
+  await tap(tester, RegExp('^Menu'));
+  await tap(tester, 'Open threads');
+  final quiet = control('2 quiet projects');
+  await tester.ensureVisible(quiet);
+  await tester.pumpAndSettle();
+  await tap(tester, '2 quiet projects');
+}
+
 void main() {
   testWidgets('reaches every section and project from the menu', (
     tester,
   ) async {
-    for (final (label, page) in [
-      ('Dashboard\n1 waiting for you', 'Needs me\n1 waiting for you'),
-      ('form-trial\n1 waiting for you', 'Needs me\n1 waiting for you'),
-      ('launchpad', 'Needs me'),
+    for (final (label, page, isQuiet) in [
+      ('Dashboard\n1 waiting for you', 'Needs me\n1 waiting for you', false),
+      ('form-trial\n1 needs you', 'Needs me\n1 waiting for you', false),
+      ('launchpad', 'Needs me', true),
     ]) {
       await openApp(tester);
       await tap(tester, 'Menu, 1 waiting for you');
+      if (isQuiet) await tap(tester, '2 quiet projects');
       await tap(tester, label);
       expect(find.text('Dashboard'), findsOneWidget);
       expect(control(page), findsOneWidget);
     }
+  });
+
+  testWidgets('opens a thread from the Chat tile', (tester) async {
+    const thread = 'Open thread: Dark theme';
+    await openApp(tester);
+    await tap(tester, RegExp('^Menu'));
+    expect(control(thread).hitTestable(), findsNothing);
+    await tap(tester, 'Open threads');
+    await tap(tester, thread);
+    expect(control('Thread'), findsOneWidget);
+    expect(find.text('Dark theme'), findsWidgets);
+  });
+
+  testWidgets('folds every project once none needs Didi', (tester) async {
+    await openApp(tester, at: '/dashboard');
+    await tap(tester, 'Three in a row');
+    await tap(tester, 'Back');
+    await tap(tester, 'Menu');
+    expect(find.text('launchpad').hitTestable(), findsNothing);
+    await tap(tester, '3 projects');
+    expect(find.text('launchpad').hitTestable(), findsOneWidget);
+    expect(find.text('form-trial').hitTestable(), findsOneWidget);
   });
 
   testWidgets('closes the menu with back, Escape or a tap beside it', (
@@ -124,7 +157,7 @@ void main() {
   ) async {
     final semantics = tester.ensureSemantics();
     await openApp(tester);
-    await tap(tester, RegExp('^Menu'));
+    await openWholeMenu(tester);
     await expectTappable(tester);
     for (final view in ['Needs me\n1 waiting for you', 'List', 'Board']) {
       await openApp(tester, at: '/dashboard');
@@ -140,6 +173,9 @@ void main() {
       await openApp(tester, brightness: brightness);
       await tap(tester, RegExp('^Menu'));
       await expectScreen(tester, 'menu-$look');
+      await tap(tester, 'Open threads');
+      await tap(tester, '2 quiet projects');
+      await expectScreen(tester, 'menu-open-$look');
       await openApp(tester, brightness: brightness, at: '/dashboard');
       await expectScreen(tester, 'dashboard-needs-me-$look');
       await tap(tester, 'List');
@@ -150,6 +186,9 @@ void main() {
   }
 
   testWidgets('fits a phone with very large text', (tester) async {
+    await openApp(tester, textScale: 2);
+    await openWholeMenu(tester);
+    await expectScreen(tester, 'menu-large-text');
     await openApp(tester, textScale: 2, at: '/dashboard');
     await expectScreen(tester, 'dashboard-large-text');
   });

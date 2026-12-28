@@ -12,7 +12,7 @@ written here as Locked.
   screen and opens with no network.
 - Didi comes to do three things: talk an idea through with the team, see what needs them, and
   follow the work through to staging.
-- Sections, in the menu: Chat, Dashboard, Insights and Settings, then each project.
+- Sections, in the menu: Chat with its open threads, Dashboard, Insights, each project, and Settings.
 
 ## 2. Personality
 
@@ -111,6 +111,9 @@ faster while they work. Reduced motion is always respected and stops all of it.
     wait for Didi.
   - A newer version of the app is a slim pill above the page, never over it. One tap downloads and
     installs it, the pill fills as it downloads, and its cross hides it.
+  - The menu is tiles, as Didi picked on 2026-12-28. The Chat tile opens in place to its open
+    threads. A project that needs Didi is a short tile, with who waits, and the quiet projects fold
+    under them. Settings stays at the bottom. With large text, each tile takes a whole row.
   - Insights is its own section. Each part says what it does not cover.
   - Insights opens with one card of all costs, by day and by part. Each part can open a page of
     its own. Didi approved this on 2026-12-28.

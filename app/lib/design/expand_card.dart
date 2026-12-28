@@ -1,3 +1,4 @@
+import 'package:foreman_app/design/fold.dart';
 import 'package:foreman_app/design/line_icon.dart';
 import 'package:foreman_app/design/surface_card.dart';
 import 'package:foreman_app/design/tappable.dart';
@@ -63,20 +64,16 @@ class _ExpandCardState extends State<ExpandCard> {
             ],
           ),
         ),
-        AnimatedSize(
-          duration: Motion.quick,
-          curve: Motion.ease,
-          alignment: Alignment.topCenter,
-          child: _open
-              ? Padding(
-                  padding: const EdgeInsets.only(top: Space.s3),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: 14,
-                    children: children,
-                  ),
-                )
-              : const SizedBox(width: double.infinity),
+        Fold(
+          isOpen: _open,
+          child: Padding(
+            padding: const EdgeInsets.only(top: Space.s3),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 14,
+              children: children,
+            ),
+          ),
         ),
       ],
     );
