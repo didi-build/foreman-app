@@ -20,7 +20,7 @@ class CostOverview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Usage(:models, :bills) = usage;
+    final Usage(:models, :bills, :servers) = usage;
     final ForemanColors(:chartColors, :chartRest) = context.colors;
     final [firstBill, modelsColor, ...] = chartColors;
     Color billColor(int index) => index == 0 ? firstBill : chartRest;
@@ -37,6 +37,9 @@ class CostOverview extends StatelessWidget {
           value: bill.usdPerMonth,
           text: formatUsd(bill.usdPerMonth),
           color: billColor(index),
+          onOpen: bill.id == digitalOcean && servers.isNotEmpty
+              ? () => context.push(Paths.serverInsights)
+              : null,
         ),
       Bar(
         label: 'Models',

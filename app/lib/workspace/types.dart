@@ -416,11 +416,13 @@ class ModelUse {
 /// A cost that is the same every month.
 class FixedBill {
   const FixedBill({
+    required this.id,
     required this.name,
     required this.detail,
     required this.usdPerMonth,
   });
 
+  final String id;
   final String name;
 
   /// What it pays for, in a few words.
@@ -428,15 +430,67 @@ class FixedBill {
   final double usdPerMonth;
 }
 
+/// The [FixedBill.id] of the bill that the servers are on.
+const digitalOcean = 'digitalocean';
+
 /// What the models used and what the rest costs, for the graphs.
 class Usage {
-  const Usage({required this.models, this.bills = const []});
+  const Usage({
+    required this.models,
+    this.bills = const [],
+    this.billedThrough,
+    this.servers = const [],
+  });
 
   /// The last thirty days.
   final List<ModelUse> models;
 
   /// Empty from a service that does not send them yet.
   final List<FixedBill> bills;
+
+  /// The last day whose DeepInfra numbers are its bill's, as YYYY-MM-DD. Null while all of them are
+  /// Foreman's own count.
+  final String? billedThrough;
+
+  /// What DigitalOcean's bill pays for. Empty from a service that does not send them yet.
+  final List<Server> servers;
+}
+
+/// One of the computers Foreman runs on.
+class Server {
+  const Server({
+    required this.name,
+    required this.detail,
+    required this.cpus,
+    required this.memoryGb,
+    required this.diskGb,
+    required this.region,
+    required this.usdPerMonth,
+    required this.runs,
+  });
+
+  final String name;
+
+  /// What it is for, in one sentence.
+  final String detail;
+
+  /// Processor cores.
+  final int cpus;
+  final int memoryGb;
+  final int diskGb;
+  final String region;
+  final double usdPerMonth;
+  final List<ServerPart> runs;
+}
+
+/// One thing that runs on a server.
+class ServerPart {
+  const ServerPart({required this.name, required this.detail});
+
+  final String name;
+
+  /// What it does, in a few words.
+  final String detail;
 }
 
 /// One week's reviews by Quality.
