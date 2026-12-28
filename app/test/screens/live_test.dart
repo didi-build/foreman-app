@@ -352,8 +352,14 @@ void main() {
     expect(find.text(r'$0.42'), findsOneWidget, reason: 'the models');
     await tester.drag(find.byType(ListView).last, const Offset(0, -900));
     await tester.pumpAndSettle();
-    expect(control(RegExp(r'^Team costs\n\$0\.67')), findsOneWidget);
-    expect(find.text('2 moved forward'), findsOneWidget);
+    expect(control(RegExp(r'^Costs by project\n\$0\.67')), findsOneWidget);
+    expect(find.text('Too early to say'), findsOneWidget);
+    await tap(tester, RegExp('^Daily report\n1 waits for you'));
+    await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+    await tester.pumpAndSettle();
+    // The older report did not count the wait yet.
+    expect(find.text('Longest wait'), findsOneWidget);
+    expect(find.text('2 days'), findsOneWidget);
 
     await open(tester, at: '/settings/log');
     expect(find.text('Developer run stopped: over its budget'), findsOneWidget);
@@ -363,12 +369,15 @@ void main() {
   });
 
   testWidgets(
-    'shows Insights without graphs from a service that sends no use',
+    'shows Insights without graphs or Team Insights from a service that sends neither',
     (tester) async {
-      service.workspace = {...service.workspace}..remove('usage');
+      service.workspace = {...service.workspace}
+        ..remove('usage')
+        ..remove('team');
       await open(tester, at: '/insights');
       expect(find.text('All costs'), findsNothing);
-      expect(control(RegExp('^Team costs')), findsOneWidget);
+      expect(find.text('Team Insights'), findsNothing);
+      expect(control(RegExp('^Costs by project')), findsOneWidget);
     },
   );
 

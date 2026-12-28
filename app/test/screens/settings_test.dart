@@ -34,24 +34,35 @@ Brightness lookOf(WidgetTester tester) =>
     Theme.of(tester.element(find.byType(Scaffold).last)).brightness;
 
 void main() {
-  testWidgets('shows what a week cost, by day, persona and project', (
-    tester,
-  ) async {
+  testWidgets('shows what each project cost this week', (tester) async {
     await openApp(tester);
     await tap(tester, RegExp('^Menu'));
     await tap(tester, 'Insights');
-    await scrollTo(tester, control(RegExp('^Daily report')));
-    await tap(tester, RegExp(r'^Team costs\n\$5\.62'));
-    expect(control(RegExp(r'^Today\n\$')), findsOneWidget);
-    await tap(tester, 'By persona');
-    expect(control(RegExp(r'^Developer\n\$')), findsOneWidget);
-    expect(find.text('Foreman'), findsNothing, reason: 'spent nothing');
-    await tap(tester, 'By project');
-    expect(control(RegExp(r'^launchpad\n\$')), findsOneWidget);
+    await scrollTo(tester, find.text('Costs by project'));
+    expect(control(RegExp(r'^Costs by project\n\$5\.62')), findsOneWidget);
+    expect(control(RegExp(r'^form-trial\n\$1\.52')), findsOneWidget);
+  });
 
-    await tester.ensureVisible(find.text('All projects'));
-    await tap(tester, 'form-trial');
-    expect(control(RegExp(r'^Team costs\n\$1\.52')), findsOneWidget);
+  testWidgets('says whether the team is set up well, and opens the reasons', (
+    tester,
+  ) async {
+    await openApp(tester, at: '/insights');
+    await scrollTo(tester, find.text('Team Insights'));
+    await tap(tester, RegExp('^Team Insights\nNot yet'));
+    expect(
+      find.text(
+        'Quality sent back 23 of 69 reviews, and 25 of 90 Developer runs '
+        'ended without a result.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('33%'), findsOneWidget);
+    await scrollTo(tester, find.text('Runs that finish, by model'));
+    expect(control('Qwen3-Coder-480B\n31 of 52'), findsOneWidget);
+    await scrollTo(tester, find.text('Cost per persona'));
+    expect(find.text(r'$0.18 a run'), findsOneWidget);
+    await tap(tester, 'Back');
+    expect(find.text('Team Insights'), findsOneWidget);
   });
 
   testWidgets('shows what everything costs, and opens the models behind it', (
@@ -84,9 +95,11 @@ void main() {
   testWidgets('shows the daily reports, newest first', (tester) async {
     await openApp(tester, at: '/insights');
     await scrollTo(tester, control(RegExp('^Daily report')));
-    await tap(tester, RegExp('^Daily report\n2 moved forward'));
+    await tap(tester, RegExp('^Daily report\n1 waits for you'));
     expect(find.text('Today, 6:00 AM'), findsOneWidget);
     expect(find.text('1 finding, already on the list'), findsOneWidget);
+    expect(find.text('1 of them holds work up'), findsNWidgets(2));
+    expect(find.text('2 days'), findsOneWidget);
   });
 
   testWidgets("pauses everything, which also holds each project's own switch", (
@@ -216,6 +229,7 @@ void main() {
     for (final page in [
       '/insights',
       '/insights/models',
+      '/insights/team',
       '/settings',
       '/settings/project/form-trial',
       '/settings/log',
@@ -234,6 +248,14 @@ void main() {
 
       await open('/insights');
       await expectScreen(tester, 'insights-$look');
+      await scrollTo(tester, control(RegExp('^Daily report')));
+      await tap(tester, RegExp('^Daily report'));
+      await scrollTo(tester, find.text('Longest wait').first);
+      await expectScreen(tester, 'insights-more-$look');
+      await open('/insights/team');
+      await expectScreen(tester, 'team-$look');
+      await scrollTo(tester, find.text('Cost per persona'));
+      await expectScreen(tester, 'team-more-$look');
       await open('/insights/models');
       await expectScreen(tester, 'models-$look');
       await scrollTo(tester, find.text('Tokens'));
