@@ -13,9 +13,9 @@ class ChartLine {
   double get highest => values.nonNulls.fold(0, math.max);
 }
 
-/// Several measures over the same days, one day chosen. Each line has its own scale, up to its
-/// highest day, because the measures have different units. So it has no amounts beside it: what
-/// is under the chart gives the chosen day's.
+/// Several measures over the same days or hours, one of them chosen. Measures with different units
+/// each have their own scale, up to their highest day. Those with the same unit share [top]. It has
+/// no amounts beside it: what is under the chart gives the chosen day's.
 class LineChart extends StatelessWidget {
   const LineChart({
     required this.name,
@@ -23,6 +23,7 @@ class LineChart extends StatelessWidget {
     required this.lines,
     required this.chosen,
     required this.onChoose,
+    this.top,
     super.key,
   });
 
@@ -36,6 +37,9 @@ class LineChart extends StatelessWidget {
   final List<ChartLine> lines;
   final int chosen;
   final ValueChanged<int> onChoose;
+
+  /// The amount at the top of the chart, for every line, with its words.
+  final ({double value, String label})? top;
 
   @override
   Widget build(BuildContext context) {
@@ -67,13 +71,12 @@ class LineChart extends StatelessWidget {
       onDecrease: chosen > 0 ? () => onChoose(chosen - 1) : null,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final slot = constraints.maxWidth / days.length;
+          final scale = _DayScale(constraints.maxWidth, days.length);
           return GestureDetector(
             excludeFromSemantics: true,
             behavior: HitTestBehavior.opaque,
-            onTapDown: (details) => onChoose(
-              (details.localPosition.dx / slot).floor().clamp(0, last),
-            ),
+            onTapDown: (details) =>
+                onChoose(scale.indexAt(details.localPosition.dx)),
             child: CustomPaint(
               size: Size(
                 constraints.maxWidth,
@@ -81,7 +84,16 @@ class LineChart extends StatelessWidget {
               ),
               painter: _LinesPainter(
                 lines: lines,
+                top: top?.value,
+                topLabel: switch (top) {
+                  null => null,
+                  (value: _, label: final words) => label(
+                    words,
+                    isChosen: false,
+                  ),
+                },
                 dates: dates,
+                scale: scale,
                 chosen: chosen,
                 plotHeight: _plotHeight,
                 bandColor: colors.soft,
@@ -96,33 +108,59 @@ class LineChart extends StatelessWidget {
   }
 }
 
+/// Where each day is from left to right. When the days are close together, the first and the last
+/// keep room for a whole dot beside them.
+class _DayScale {
+  _DayScale(double width, this.count)
+    : inset = math.max(0, _LinesPainter.dotRadius - width / count / 2),
+      _width = width;
+
+  final double _width;
+  final int count;
+  final double inset;
+
+  double get slot => (_width - 2 * inset) / count;
+
+  double middleOf(int index) => inset + slot * (index + 0.5);
+
+  int indexAt(double x) => ((x - inset) / slot).floor().clamp(0, count - 1);
+}
+
 class _LinesPainter extends CustomPainter {
   _LinesPainter({
     required this.lines,
     required this.dates,
+    required this.scale,
     required this.chosen,
     required this.plotHeight,
     required this.bandColor,
     required this.gridColor,
     required this.surface,
+    this.top,
+    this.topLabel,
   });
 
   /// The room above the highest point and under the lowest, for a dot.
   static const _margin = 8.0;
 
+  /// The chosen day's dot with the ring around it.
+  static const dotRadius = 6.0;
+
   final List<ChartLine> lines;
   final List<TextPainter> dates;
+  final _DayScale scale;
   final int chosen;
   final double plotHeight;
   final Color bandColor;
   final Color gridColor;
   final Color surface;
+  final double? top;
+  final TextPainter? topLabel;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final slot = size.width / dates.length;
-    double middleOf(int index) => slot * (index + 0.5);
-    final band = math.min(slot, 44.0);
+    final middleOf = scale.middleOf;
+    final band = math.min(scale.slot, 44.0);
     canvas
       ..drawRRect(
         RRect.fromRectAndRadius(
@@ -136,6 +174,14 @@ class _LinesPainter extends CustomPainter {
         Offset(size.width, plotHeight),
         Paint()..color = gridColor,
       );
+    if (topLabel case final words?) {
+      canvas.drawLine(
+        Offset(words.width + Space.s2, _margin),
+        Offset(size.width, _margin),
+        Paint()..color = gridColor,
+      );
+      words.paint(canvas, Offset(0, _margin - words.height / 2));
+    }
     for (final line in lines) {
       _paintLine(canvas, line, middleOf);
     }
@@ -147,7 +193,7 @@ class _LinesPainter extends CustomPainter {
     ChartLine line,
     double Function(int index) middleOf,
   ) {
-    final highest = line.highest;
+    final highest = top ?? line.highest;
     Offset? pointAt(int index) => switch (line.values[index]) {
       null => null,
       final value => Offset(
@@ -184,7 +230,7 @@ class _LinesPainter extends CustomPainter {
     );
     if (pointAt(chosen) case final point?) {
       canvas
-        ..drawCircle(point, 6, Paint()..color = surface)
+        ..drawCircle(point, dotRadius, Paint()..color = surface)
         ..drawCircle(point, 4.5, Paint()..color = line.color);
     }
   }

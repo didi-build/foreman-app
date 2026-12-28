@@ -302,9 +302,30 @@ Usage? _usage(_Json? usage) => usage == null
         billedThrough: usage['billedThrough'] as String?,
         servers: _each(usage['servers'] ?? const [], _server),
         byProject: _each(usage['byProject'] ?? const [], _projectUse),
+        hostingBill: switch (usage['hostingBill']) {
+          final _Json bill => HostingBill(
+            month: bill['month'] as String,
+            usd: (bill['usd'] as num).toDouble(),
+            taxUsd: (bill['taxUsd'] as num).toDouble(),
+            billedThrough: DateTime.parse(bill['billedThrough'] as String),
+          ),
+          _ => null,
+        },
+        serverUse: {
+          for (final use in _each(usage['serverUse'] ?? const [], (use) => use))
+            use['server'] as String: _each(
+              use['steps'],
+              (step) => ServerStep(
+                at: DateTime.parse(step['at'] as String),
+                memoryGb: (step['memoryGb'] as num).toDouble(),
+                idle: (step['idle'] as num).toDouble(),
+              ),
+            ),
+        },
       );
 
 Server _server(_Json server) => Server(
+  id: server['id'] as String,
   name: server['name'] as String,
   detail: server['detail'] as String,
   cpus: server['cpus'] as int,

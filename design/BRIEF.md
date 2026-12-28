@@ -148,7 +148,10 @@ faster while they work. Reduced motion is always respected and stops all of it.
   - "Models" opens graphs of spending, requests and tokens. The projects are filters above them, and
     none switched on means everything. A touch on a column shows its amount. A model keeps its
     colour when a filter changes.
-  - "DigitalOcean" opens its servers: the price, the size and what runs on each.
+  - "DigitalOcean" opens a carousel with its own bill for the month, the memory in use and the
+    idle time of each server over 7 days (a tap picks other hours). Below it is a carousel of the
+    servers: the price, the size and what runs on each. Its cost in the overview is the real bill
+    with tax (foreman D-649).
   - Team Insights answers one question, "Is the team set up well?", and says what its numbers cannot
     tell. The reason for the answer shows before the card opens. Didi approved it on 2026-12-28.
   - The daily report is a line for each measure over the days, each on its own scale because their

@@ -61,10 +61,10 @@ void main() {
     await openApp(tester);
     await tap(tester, RegExp('^Menu'));
     await tap(tester, 'Insights');
-    // The sample's models cost $42.60, DigitalOcean $48 and Cloudflare $5.
-    expect(find.text(r'$95.60'), findsOneWidget);
-    expect(find.text(r'Most on Nov 26: $4.67'), findsOneWidget);
-    expect(find.text(r'$48.00'), findsOneWidget);
+    // The sample's models cost $42.60, DigitalOcean $54.24 and Cloudflare $5.
+    expect(find.text(r'$101.84'), findsOneWidget);
+    expect(find.text(r'Most on Nov 26: $4.87'), findsOneWidget);
+    expect(find.text(r'$54.24'), findsOneWidget);
     expect(find.text('Spending'), findsNothing);
     await tap(tester, RegExp(r'^Models\n'));
     expect(find.text('Spending'), findsOneWidget);
@@ -107,12 +107,41 @@ void main() {
   ) async {
     await openApp(tester, at: '/insights');
     await tap(tester, RegExp(r'^DigitalOcean\n'));
-    expect(find.text('Platform server'), findsOneWidget);
-    expect(find.text('chat-proxy'), findsOneWidget);
+    await scrollTo(tester, find.text('chat-proxy'));
+    expect(
+      find.text('Always on. It runs Foreman\'s own services.'),
+      findsOneWidget,
+    );
     await scrollTo(tester, control('Next: Agents server'));
     await tap(tester, 'Next: Agents server');
     expect(control('Previous: Platform server'), findsOneWidget);
   });
+
+  testWidgets(
+    "shows DigitalOcean's bill, and the memory at the hours Didi picks",
+    (tester) async {
+      await openApp(tester, at: '/insights');
+      await tap(tester, RegExp(r'^DigitalOcean\n'));
+      expect(find.text('Bill for December'), findsOneWidget);
+      expect(find.text(r'$38.42'), findsOneWidget);
+      expect(find.text(r'$4.42'), findsOneWidget);
+      await scrollTo(tester, control('Next: Memory'));
+      await tap(tester, 'Next: Memory');
+      expect(find.text('1.6 of 4 GB'), findsOneWidget);
+      final chart = find.byType(LineChart);
+      await tester.ensureVisible(chart);
+      await tester.pumpAndSettle();
+      // The agents worked at the fifth of the 56 points of the second day.
+      final area = tester.getRect(chart);
+      await tester.tapAt(area.centerLeft + Offset(area.width * 12.5 / 56, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('2.9 of 4 GB'), findsOneWidget);
+      await scrollTo(tester, control('Next: Idle time'));
+      await tap(tester, 'Next: Idle time');
+      await scrollBackTo(tester, find.text('Idle time'));
+      expect(find.text('91%').hitTestable(), findsWidgets);
+    },
+  );
 
   testWidgets('says whether the team is set up well, and opens the reasons', (
     tester,
@@ -359,7 +388,7 @@ void main() {
       await scrollTo(tester, control(RegExp('^$part\n')));
       await tap(tester, RegExp('^$part\n'));
       await expectTappable(tester);
-      await scrollTo(tester, control(RegExp('^Next: ')));
+      await scrollTo(tester, control(RegExp('^Next: ')).first);
       await expectTappable(tester);
       await scrollBackTo(tester, control(RegExp('^$part\n')));
       await tap(tester, RegExp('^$part\n'));
@@ -383,6 +412,10 @@ void main() {
       await tap(tester, RegExp(r'^DigitalOcean\n'));
       await showAtTop(tester, control(RegExp(r'^DigitalOcean\n')));
       await expectScreen(tester, 'insights-servers-$look');
+      await tap(tester, 'Next: Memory');
+      await expectScreen(tester, 'insights-memory-$look');
+      await tap(tester, 'Next: Idle time');
+      await expectScreen(tester, 'insights-idle-$look');
       await open('/insights');
       await scrollTo(tester, control(RegExp('^Team Insights\n')));
       await tap(tester, RegExp('^Team Insights\n'));
