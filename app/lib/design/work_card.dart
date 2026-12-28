@@ -246,17 +246,21 @@ class _Head extends StatelessWidget {
           ],
         ),
         if (progress != null) ShareBar(progress, color: colors.ink(persona)),
-        Row(
-          spacing: Space.s2,
-          children: [
-            PersonaAvatar(
-              persona,
-              size: PersonaAvatarSize.small,
-              busy: status.active,
-            ),
-            Expanded(child: Text(status.text, style: context.text.labelMedium)),
-          ],
-        ),
+        // A request says who waits and why itself.
+        if (work.need is! OpenRequests)
+          Row(
+            spacing: Space.s2,
+            children: [
+              PersonaAvatar(
+                persona,
+                size: PersonaAvatarSize.small,
+                busy: status.active,
+              ),
+              Expanded(
+                child: Text(status.text, style: context.text.labelMedium),
+              ),
+            ],
+          ),
       ],
     );
   }
@@ -361,8 +365,8 @@ class _LinkRow extends StatelessWidget {
   }
 }
 
-/// What Foreman asks Didi, each with its answer. The ones the app cannot take come last, over the
-/// button to the page that can.
+/// What Foreman asks Didi, each with its answers, over the button to the page that takes the ones
+/// the app cannot.
 class _Requests extends StatelessWidget {
   const _Requests(this.need, {required this.actions});
 
@@ -372,19 +376,15 @@ class _Requests extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final OpenRequests(:requests, :answerPage) = need;
-    final elsewhere = requests.where((request) => request.form == null);
     return _Section('Needs you', [
       for (final request in requests)
-        if (request.form case final form?)
-          RequestCard(
-            request,
-            form: form,
-            key: ValueKey(request.id),
-            onSend: (answer) => actions.answerRequest(request.id, answer),
-            onOpenPage: actions.openPage,
-          ),
-      for (final Request(:persona, :text) in elsewhere) Said(persona, text),
-      if (elsewhere.isNotEmpty)
+        RequestCard(
+          request,
+          key: ValueKey(request.id),
+          onSend: (answer) => actions.answerRequest(request.id, answer),
+          onOpenPage: actions.openPage,
+        ),
+      if (requests.any((request) => request.options.isEmpty))
         FilledButton(
           onPressed: () => actions.openPage(Uri.parse(answerPage)),
           child: const Text('Answer in Windmill'),

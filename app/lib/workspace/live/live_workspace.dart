@@ -126,20 +126,28 @@ Need? _stoppedBlocker(List<Blocker> waitsOn) {
 bool _isAnswered(_Json need) =>
     (need['request'] as _Json?)?['answered'] == true;
 
-/// A service that is older than the app sends no `request`. Didi then answers in Windmill.
+/// A service that is older than the app sends no `card`. Didi then answers in Windmill.
 Request _request(_Json need) {
   final request = need['request'] as _Json? ?? const {};
+  final card = request['card'] as _Json? ?? const {};
   return Request(
     id: need['id'] as String,
-    persona: _persona(need['persona']),
-    text: need['text'] as String,
-    form: switch (request['answer']) {
-      final _Json form => AnswerForm(
-        options: (form['options'] as List).cast(),
-        approveNeedsWords: form['approveNeedsWords'] as bool,
+    persona: _persona(card['from'] ?? need['persona']),
+    question: card['question'] as String? ?? need['text'] as String,
+    why: card['why'] as String? ?? '',
+    suggestion: card['suggestion'] as String?,
+    options: _each(
+      card['choices'],
+      (option) => AnswerOption(
+        label: option['label'] as String,
+        effect: option['effect'] as String,
+        choice: option['choice'] as String,
+        options: (option['options'] as List).cast(),
+        hint: option['hint'] as String,
+        defaultWords: option['defaultWords'] as String?,
       ),
-      _ => null,
-    },
+    ),
+    readTitle: card['readTitle'] as String? ?? 'Read more',
     about: _each(
       request['about'],
       (part) => (title: part['title'] as String, text: part['text'] as String),

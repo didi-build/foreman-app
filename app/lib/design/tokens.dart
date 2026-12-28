@@ -50,6 +50,7 @@ class ForemanColors extends ThemeExtension<ForemanColors> {
       Persona.designer: Color(0xFFB3195D),
       Persona.developer: Color(0xFF1D4FD8),
       Persona.quality: Color(0xFF13733A),
+      Persona.team: Color(0xFF5F5480),
     },
   );
 
@@ -76,6 +77,7 @@ class ForemanColors extends ThemeExtension<ForemanColors> {
       Persona.designer: Color(0xFFFF8DBD),
       Persona.developer: Color(0xFF93B4FF),
       Persona.quality: Color(0xFF74D699),
+      Persona.team: Color(0xFFC3B8E6),
     },
   );
 
@@ -85,6 +87,7 @@ class ForemanColors extends ThemeExtension<ForemanColors> {
     Persona.designer: Color(0xFFF58BD0),
     Persona.developer: Color(0xFF6AA2FF),
     Persona.quality: Color(0xFF4FCF86),
+    Persona.team: Color(0xFFB3A6DC),
   };
 
   /// The focus ring, the same in both.

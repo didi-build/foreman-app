@@ -331,18 +331,12 @@ class LiveClient implements ForemanClient, Account {
 
   // Answering
 
-  static const _choices = {
-    AnswerChoice.approve: 'approve',
-    AnswerChoice.requestChanges: 'changes_requested',
-    AnswerChoice.reject: 'reject',
-  };
-
   @override
   Future<void> answerRequest(String requestId, Answer answer) => _post(
     'requests/answer',
     {
       'requestId': requestId,
-      'choice': _choices[answer.choice]!,
+      'choice': answer.choice,
       'options': answer.options,
       'words': answer.words,
     },

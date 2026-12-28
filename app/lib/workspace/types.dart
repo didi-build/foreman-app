@@ -66,26 +66,38 @@ enum WorkStage {
   done,
 }
 
-enum AnswerChoice { approve, requestChanges, reject }
+/// One way to answer a request, as Foreman offers it.
+class AnswerOption {
+  const AnswerOption({
+    required this.label,
+    required this.effect,
+    required this.choice,
+    required this.hint,
+    this.options = const [],
+    this.defaultWords,
+  });
 
-/// How a request is answered in the app.
-class AnswerForm {
-  const AnswerForm({this.options = const [], this.approveNeedsWords = false});
+  final String label;
 
-  /// What there is to pick from. Approve picks exactly one when there is any.
+  /// What happens after it.
+  final String effect;
+
+  /// What Foreman calls this answer, sent back as it came.
+  final String choice;
   final List<String> options;
-  final bool approveNeedsWords;
 
-  /// Whether [choice] says nothing without Didi's words.
-  bool needsWords(AnswerChoice choice) =>
-      choice != AnswerChoice.approve || approveNeedsWords;
+  /// What the field for Didi's words asks.
+  final String hint;
 
-  /// Whether Foreman would take [answer]. It checks this again itself.
-  bool takes(Answer answer) {
-    final picksOne = options.isEmpty || answer.options.length == 1;
-    final saysWhy = answer.words.trim().isNotEmpty;
-    return (answer.choice != AnswerChoice.approve || picksOne) &&
-        (!needsWords(answer.choice) || saysWhy);
+  /// What is sent when Didi writes nothing. Null when Didi has to write something.
+  final String? defaultWords;
+
+  /// The answer with [typed], or null while words are missing.
+  Answer? answerWith(String typed) {
+    final words = typed.trim().isEmpty ? defaultWords : typed;
+    return words == null
+        ? null
+        : Answer(choice, options: options, words: words);
   }
 }
 
@@ -93,7 +105,7 @@ class AnswerForm {
 class Answer {
   const Answer(this.choice, {this.options = const [], this.words = ''});
 
-  final AnswerChoice choice;
+  final String choice;
   final List<String> options;
   final String words;
 }
@@ -102,20 +114,30 @@ class Request {
   const Request({
     required this.id,
     required this.persona,
-    required this.text,
-    this.form,
+    required this.question,
+    this.why = '',
+    this.suggestion,
+    this.options = const [],
+    this.readTitle = '',
     this.about = const [],
     this.link,
   });
 
   final String id;
   final Persona persona;
-  final String text;
+  final String question;
 
-  /// Null when Didi answers it outside the app.
-  final AnswerForm? form;
+  /// Why it waits for Didi, in a line. Empty when Foreman does not say.
+  final String why;
 
-  /// What to read before answering.
+  /// What the team would do.
+  final String? suggestion;
+
+  /// Empty when Didi answers it outside the app.
+  final List<AnswerOption> options;
+
+  /// The title over [about], which stays folded.
+  final String readTitle;
   final List<({String title, String text})> about;
 
   /// Where to look at the work itself.

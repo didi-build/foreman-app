@@ -81,6 +81,6 @@ Work _work(
       ? null
       : OpenRequests([
           for (final persona in waiting)
-            Request(id: '$id-${persona.name}', persona: persona, text: '?'),
+            Request(id: '$id-${persona.name}', persona: persona, question: '?'),
         ], answerPage: 'https://example.com'),
 );

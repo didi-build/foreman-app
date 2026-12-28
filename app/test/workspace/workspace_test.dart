@@ -56,7 +56,7 @@ void main() {
     log: const [],
   );
   const openRequests = OpenRequests([
-    Request(id: 'r1', persona: Persona.quality, text: 'May I merge it?'),
+    Request(id: 'r1', persona: Persona.quality, question: 'May I merge it?'),
   ], answerPage: 'https://example.com/answer');
 
   group('a plan that waits for other work', () {
