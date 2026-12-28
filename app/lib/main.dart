@@ -15,7 +15,7 @@ const _sampleNotice =
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // In a browser, addresses such as /dashboard instead of /#/dashboard.
+  // In a browser, addresses such as /plans instead of /#/plans.
   usePathUrlStrategy();
   // On the web Flutter builds the tree screen readers use only when asked to.
   if (kIsWeb) SemanticsBinding.instance.ensureSemantics();

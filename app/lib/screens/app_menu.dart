@@ -12,10 +12,6 @@ class AppMenu extends StatelessWidget {
 
   final Workspace workspace;
 
-  List<Persona> _personasOn(Work work) => work.need == null
-      ? [statusOf(work, paused: isPaused(workspace, work)).persona]
-      : personasWaiting(work);
-
   @override
   Widget build(BuildContext context) {
     final close = Scaffold.of(context).closeDrawer;
@@ -23,34 +19,64 @@ class AppMenu extends StatelessWidget {
       close();
       context.go(path);
     };
-    MenuItem dashboard(String label, [String? projectId]) {
-      final works = needingDidi(workspace, projectId);
-      return MenuItem(
-        label,
-        count: works.length,
-        waiting: {for (final work in works) ...personasWaiting(work)}.toList(),
-        onOpen: open(Paths.dashboard(projectId)),
+
+    MenuThread thread(Work work) {
+      final status = statusOf(work, paused: isPaused(workspace, work));
+      return MenuThread(
+        work.title,
+        detail: _detailOf(work, status),
+        personas: work.need == null ? [status.persona] : personasWaiting(work),
+        progress: status.progress,
+        onOpen: open(Paths.thread(work.id)),
       );
+    }
+
+    MenuThreads? threads(String title, Turn turn) {
+      final works = [
+        for (final work in openThreads(workspace))
+          if (turnOf(work, paused: isPaused(workspace, work)) == turn) work,
+      ];
+      return works.isEmpty
+          ? null
+          : MenuThreads(title, turn: turn, threads: works.map(thread).toList());
     }
 
     return SideMenu(
       onChat: close,
       threads: [
-        for (final work in openThreads(workspace))
-          MenuThread(
-            work.title,
-            personas: _personasOn(work),
-            needsDidi: work.need != null,
-            onOpen: open(Paths.thread(work.id)),
-          ),
+        ?threads('Waiting for you', Turn.didi),
+        ?threads('The team is on it', Turn.team),
+        ?threads('Not moving now', Turn.nobody),
       ],
-      dashboard: dashboard('Dashboard'),
+      needsMe: MenuItem(
+        'Needs me',
+        count: needingDidi(workspace).length,
+        onOpen: open(Paths.needsMe()),
+      ),
+      plans: MenuItem('Plans', onOpen: open(Paths.plans())),
       insights: MenuItem('Insights', onOpen: open(Paths.insights)),
       settings: MenuItem('Settings', onOpen: open(Paths.settings)),
       projects: [
         for (final Project(:id, :name) in workspace.projects)
-          dashboard(name, id),
+          MenuItem(
+            name,
+            count: needingDidi(workspace, id).length,
+            waiting: _waitingIn(id),
+            onOpen: open(Paths.plans(id)),
+          ),
       ],
     );
   }
+
+  List<Persona> _waitingIn(String projectId) => {
+    for (final work in needingDidi(workspace, projectId))
+      ...personasWaiting(work),
+  }.toList();
+
+  String _detailOf(Work work, WorkStatus status) => switch (work.need) {
+    OpenRequests(requests: [_]) => '1 answer needed',
+    OpenRequests(:final requests) => '${requests.length} answers needed',
+    null when status.active && status.progress != null => status.phase,
+    _ => status.text,
+  };
 }

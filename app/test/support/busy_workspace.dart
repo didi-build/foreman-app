@@ -5,7 +5,7 @@ import 'package:foreman_app/workspace/types.dart';
 const longTitle = 'Let the app answer every request that still opens Windmill';
 
 /// A workspace where three projects need Didi, three are quiet, and a thread has more than one
-/// persona waiting.
+/// persona waiting. One thread moves without Didi and one stands still.
 Workspace busyWorkspace() {
   const projects = ['Foreman', 'Foreman App', 'Form trial'];
   const quiet = ['Ankr', 'R2 test', 'rehearsal'];
@@ -23,6 +23,7 @@ Workspace busyWorkspace() {
     ]),
     _work('thanks', projects[2], 'Thank you page', [Persona.designer]),
     _work('graphs', projects[0], 'Insights graphs', const []),
+    _work('summary', projects[2], 'Weekly summary', const [], working: false),
   ];
   return createSampleWorkspace(DateTime.utc(2026, 12, 22, 15)).copyWith(
     projects: [
@@ -43,20 +44,33 @@ Workspace busyWorkspace() {
   );
 }
 
-Work _work(String id, String projectId, String title, List<Persona> waiting) =>
-    Work(
-      id: id,
-      projectId: projectId,
-      title: title,
-      stage: WorkStage.building,
-      planVersion: 1,
-      team: const [Persona.product, Persona.developer],
-      settled: const [],
-      steps: const [],
-      need: waiting.isEmpty
-          ? null
-          : OpenRequests([
-              for (final persona in waiting)
-                Request(id: '$id-${persona.name}', persona: persona, text: '?'),
-            ], answerPage: 'https://example.com'),
-    );
+Work _work(
+  String id,
+  String projectId,
+  String title,
+  List<Persona> waiting, {
+  bool working = true,
+}) => Work(
+  id: id,
+  projectId: projectId,
+  title: title,
+  stage: WorkStage.building,
+  planVersion: 1,
+  team: const [Persona.product, Persona.developer],
+  settled: const [],
+  working: working,
+  steps: [
+    for (final part in ['first', 'second'])
+      Step(
+        title: 'Build the $part part',
+        persona: Persona.developer,
+        tasks: const [Task('Build it', TaskState.todo)],
+      ),
+  ],
+  need: waiting.isEmpty
+      ? null
+      : OpenRequests([
+          for (final persona in waiting)
+            Request(id: '$id-${persona.name}', persona: persona, text: '?'),
+        ], answerPage: 'https://example.com'),
+);

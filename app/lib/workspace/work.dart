@@ -149,6 +149,15 @@ List<Work> needingDidi(Workspace workspace, [String? projectId]) => [
       work,
 ];
 
+/// Who moves an open piece of work next.
+enum Turn { didi, team, nobody }
+
+Turn turnOf(Work work, {required bool paused}) {
+  if (work.need != null) return Turn.didi;
+  if (paused && work.stage == WorkStage.building) return Turn.nobody;
+  return work.working == false && !work.hasNewAnswer ? Turn.nobody : Turn.team;
+}
+
 /// The threads that are not done: what needs Didi first, each group in the workspace's own order.
 List<Work> openThreads(Workspace workspace) {
   final open = workspace.works.where((work) => work.stage != WorkStage.done);

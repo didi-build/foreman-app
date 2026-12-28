@@ -176,8 +176,7 @@ void main() {
     service.workspace = asking((need) => withRequest(need, {'answered': true}));
     await wait(tester);
     expect(find.textContaining('1 waiting for you'), findsOneWidget);
-    await open(tester, at: '/dashboard');
-    await tap(tester, 'List');
+    await open(tester, at: '/plans');
     expect(find.text('Foreman has your answer'), findsWidgets);
   });
 
@@ -418,7 +417,7 @@ void main() {
   testWidgets('keeps one question open, and shows a change at once', (
     tester,
   ) async {
-    await open(tester, at: '/dashboard');
+    await open(tester, at: '/needs-me');
     await wait(tester, 5);
     expect(service.questions, hasLength(2));
     expect(service.questions.last.url.queryParameters, {'wait': '1'});
@@ -467,7 +466,7 @@ void main() {
 
   testWidgets('says when Foreman does not answer, keeps what it had, and '
       'recovers', (tester) async {
-    await open(tester, at: '/dashboard');
+    await open(tester, at: '/needs-me');
     service.answer = (_) async => throw http.ClientException('offline');
     await wait(tester);
     expect(find.textContaining('does not answer'), findsOneWidget);
@@ -505,8 +504,7 @@ void main() {
         },
       ],
     });
-    await open(tester, at: '/dashboard');
-    await tap(tester, 'List');
+    await open(tester, at: '/plans');
     expect(find.text('Export a note'), findsOneWidget);
   });
 
@@ -541,7 +539,7 @@ void main() {
       asked.add(jsonDecode(request.body));
       return http.Response('', isNewest ? 204 : 409);
     };
-    await open(tester, at: '/dashboard');
+    await open(tester, at: '/needs-me');
     await tap(tester, 'Build it');
     expect(find.textContaining('The plan has changed'), findsOneWidget);
 
@@ -620,7 +618,7 @@ void main() {
           },
         ),
       );
-      await open(tester, brightness: brightness, at: '/dashboard');
+      await open(tester, brightness: brightness, at: '/needs-me');
       await tap(tester, 'Read first');
       await tester.ensureVisible(control('Request changes'));
       await tester.pumpAndSettle();
