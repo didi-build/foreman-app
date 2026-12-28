@@ -38,8 +38,8 @@ class WorkCardActions {
   final ValueChanged<Uri> openPage;
 }
 
-/// One piece of work, the same card in the main chat, in its thread and on the dashboard. A tap
-/// opens it in place, with what was settled, the steps and the notes the personas left.
+/// One piece of work, the same card in the main chat, in its thread and on the Needs me and Plans
+/// pages. A tap opens it in place, with what was settled, the steps and the notes the personas left.
 class WorkCard extends StatefulWidget {
   const WorkCard({
     required this.work,

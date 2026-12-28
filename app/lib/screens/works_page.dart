@@ -1,20 +1,19 @@
 import 'package:foreman_app/design/empty_card.dart';
 import 'package:foreman_app/design/line_icon.dart';
 import 'package:foreman_app/design/page_header.dart';
+import 'package:foreman_app/design/tappable.dart';
 import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/design/view_choice.dart';
 import 'package:foreman_app/screens/page_frame.dart';
 import 'package:foreman_app/screens/project_filter.dart';
 import 'package:foreman_app/screens/work_actions.dart';
 import 'package:foreman_app/workspace/types.dart';
-import 'package:foreman_app/workspace/work.dart';
 import 'package:material_ui/material_ui.dart';
 
-enum _View { needsMe, list, board }
-
-/// Every piece of work: what needs Didi, a list, or a board.
-class DashboardPage extends StatefulWidget {
-  const DashboardPage({
+/// Pieces of work as cards, in every project or in one.
+class WorksPage extends StatelessWidget {
+  /// Only what waits for Didi.
+  const WorksPage.needsMe({
     required this.workspace,
     required this.projectId,
     required this.actions,
@@ -22,7 +21,20 @@ class DashboardPage extends StatefulWidget {
     required this.onOpenSettings,
     this.error,
     super.key,
-  });
+  }) : _title = 'Needs me',
+       _body = _NeedsMe.new;
+
+  /// Everything, by how far it is.
+  const WorksPage.plans({
+    required this.workspace,
+    required this.projectId,
+    required this.actions,
+    required this.onFilter,
+    required this.onOpenSettings,
+    this.error,
+    super.key,
+  }) : _title = 'Plans',
+       _body = _Plans.new;
 
   final Workspace workspace;
 
@@ -32,65 +44,35 @@ class DashboardPage extends StatefulWidget {
   final ValueChanged<String?> onFilter;
   final VoidCallback onOpenSettings;
   final String? error;
-
-  @override
-  State<DashboardPage> createState() => _DashboardPageState();
-}
-
-class _DashboardPageState extends State<DashboardPage> {
-  /// It opens on what needs Didi, or on the list for one project.
-  late _View _view = widget.projectId == null ? _View.needsMe : _View.list;
+  final String _title;
+  final Widget Function(List<Work> works, _CardOf card) _body;
 
   @override
   Widget build(BuildContext context) {
-    final DashboardPage(:workspace, :projectId, :error) = widget;
-    final works = workspace.works
-        .where((work) => projectId == null || work.projectId == projectId)
-        .toList();
     return PageFrame(
-      title: 'Dashboard',
+      title: _title,
       error: error,
       end: HeaderAction(
         icon: LineIcons.settings,
         label: projectId == null ? 'Settings' : 'Project settings',
-        onTap: widget.onOpenSettings,
+        onTap: onOpenSettings,
       ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Space.s4,
-              14,
-              Space.s4,
-              Space.s3,
+            padding: const EdgeInsets.only(top: Space.s3),
+            child: ProjectFilter(
+              workspace,
+              projectId: projectId,
+              showsNeeds: true,
+              onFilter: onFilter,
             ),
-            child: TabSwitch(
-              label: 'View',
-              options: [
-                ViewOption(
-                  _View.needsMe,
-                  'Needs me',
-                  count: needingDidi(workspace, projectId).length,
-                ),
-                const ViewOption(_View.list, 'List'),
-                const ViewOption(_View.board, 'Board'),
-              ],
-              value: _view,
-              onChanged: (view) => setState(() => _view = view),
-            ),
-          ),
-          ProjectFilter(
-            workspace,
-            projectId: projectId,
-            showsNeeds: true,
-            onFilter: widget.onFilter,
           ),
           Expanded(
-            child: switch (_view) {
-              _View.needsMe => _NeedsMe(works, _card),
-              _View.list => _List(works, _card),
-              _View.board => _Board(works, _card),
-            },
+            child: _body([
+              for (final work in workspace.works)
+                if (projectId == null || work.projectId == projectId) work,
+            ], _card),
           ),
         ],
       ),
@@ -100,8 +82,8 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget _card(Work work) => WorkCardFor(
     work.id,
     key: ValueKey(work.id),
-    workspace: widget.workspace,
-    actions: widget.actions,
+    workspace: workspace,
+    actions: actions,
   );
 }
 
@@ -114,29 +96,80 @@ const _belowFilter = EdgeInsets.fromLTRB(
   Space.s6,
 );
 
-/// Works by what they are in, without the groups that are empty.
-List<({String title, List<Work> works})> _groups(List<Work> works) {
-  List<Work> idle(bool Function(WorkStage) isIn) => [
-    for (final work in works)
-      if (work.need == null && isIn(work.stage)) work,
-  ];
+typedef _Group = ({String title, List<Work> works});
+
+/// Works by how far they are, what needs Didi first, without the groups that are empty.
+List<_Group> _groups(List<Work> works) {
+  List<Work> among(Set<WorkStage> stages) {
+    final inStage = works.where((work) => stages.contains(work.stage));
+    return [
+      ...inStage.where((work) => work.need != null),
+      ...inStage.where((work) => work.need == null),
+    ];
+  }
+
   return [
-    (
-      title: 'Needs me',
-      works: [
-        for (final work in works)
-          if (work.need != null) work,
-      ],
-    ),
-    (
-      title: 'Planning',
-      works: idle(
-        (stage) => stage == WorkStage.planning || stage == WorkStage.ready,
-      ),
-    ),
-    (title: 'Building', works: idle((stage) => stage == WorkStage.building)),
-    (title: 'Done', works: idle((stage) => stage == WorkStage.done)),
+    (title: 'Proposed', works: among({WorkStage.planning, WorkStage.ready})),
+    (title: 'Active', works: among({WorkStage.building})),
+    (title: _done, works: among({WorkStage.done})),
   ].where((group) => group.works.isNotEmpty).toList();
+}
+
+const _done = 'Done';
+
+enum _View { list, board }
+
+class _Plans extends StatefulWidget {
+  const _Plans(this.works, this.card);
+
+  final List<Work> works;
+  final _CardOf card;
+
+  @override
+  State<_Plans> createState() => _PlansState();
+}
+
+class _PlansState extends State<_Plans> {
+  _View _view = _View.list;
+
+  @override
+  Widget build(BuildContext context) {
+    final _Plans(:works, :card) = widget;
+    if (works.isEmpty) {
+      return ListView(
+        padding: _belowFilter,
+        children: const [
+          EmptyCard(
+            title: 'No plans yet',
+            text: 'Tell Foreman an idea in the chat, and its plan shows here.',
+          ),
+        ],
+      );
+    }
+    final groups = _groups(works);
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Space.s4, Space.s3, Space.s4, 0),
+          child: TabSwitch(
+            label: 'View',
+            options: const [
+              ViewOption(_View.list, 'List'),
+              ViewOption(_View.board, 'Board'),
+            ],
+            value: _view,
+            onChanged: (view) => setState(() => _view = view),
+          ),
+        ),
+        Expanded(
+          child: switch (_view) {
+            _View.list => _List(groups, card),
+            _View.board => _Board(groups, card),
+          },
+        ),
+      ],
+    );
+  }
 }
 
 class _NeedsMe extends StatelessWidget {
@@ -168,18 +201,45 @@ class _NeedsMe extends StatelessWidget {
   }
 }
 
-class _List extends StatelessWidget {
-  const _List(this.works, this.card);
+/// One group under the other. What is done stays folded until Didi opens it.
+class _List extends StatefulWidget {
+  const _List(this.groups, this.card);
 
-  final List<Work> works;
+  final List<_Group> groups;
   final _CardOf card;
+
+  @override
+  State<_List> createState() => _ListState();
+}
+
+class _ListState extends State<_List> {
+  bool _showsDone = false;
 
   @override
   Widget build(BuildContext context) {
     final rows = [
-      for (final (:title, :works) in _groups(works)) ...[
-        _GroupTitle(title),
-        for (final work in works) card(work),
+      for (final (:title, :works) in widget.groups) ...[
+        if (title == _done)
+          Tappable(
+            onTap: () => setState(() => _showsDone = !_showsDone),
+            expanded: _showsDone,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: touchTarget),
+              child: Row(
+                children: [
+                  Expanded(child: _GroupTitle('$title ${works.length}')),
+                  LineIcon(
+                    LineIcons.chevron,
+                    flipped: _showsDone,
+                    color: context.colors.textMuted,
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
+          _GroupTitle('$title ${works.length}'),
+        if (title != _done || _showsDone) ...works.map(widget.card),
       ],
     ];
     return ListView.separated(
@@ -193,9 +253,9 @@ class _List extends StatelessWidget {
 
 /// One column per group, the next one peeking in. Each column scrolls by itself.
 class _Board extends StatefulWidget {
-  const _Board(this.works, this.card);
+  const _Board(this.groups, this.card);
 
-  final List<Work> works;
+  final List<_Group> groups;
   final _CardOf card;
 
   @override
@@ -213,13 +273,12 @@ class _BoardState extends State<_Board> {
 
   @override
   Widget build(BuildContext context) {
-    final groups = _groups(widget.works);
     return PageView(
       controller: _columns,
       padEnds: false,
       allowImplicitScrolling: true,
       children: [
-        for (final (:title, :works) in groups)
+        for (final (:title, :works) in widget.groups)
           Padding(
             key: ValueKey(title),
             padding: const EdgeInsets.fromLTRB(Space.s4, Space.s3, 0, Space.s4),
