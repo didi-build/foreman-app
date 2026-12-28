@@ -138,6 +138,15 @@ List<Work> needingDidi(Workspace workspace, [String? projectId]) => [
       work,
 ];
 
+/// The threads that are not done: what needs Didi first, each group in the workspace's own order.
+List<Work> openThreads(Workspace workspace) {
+  final open = workspace.works.where((work) => work.stage != WorkStage.done);
+  return [
+    ...open.where((work) => work.need != null),
+    ...open.where((work) => work.need == null),
+  ];
+}
+
 List<Work> beingBuilt(Workspace workspace) => [
   for (final work in _buildsNotWaitingForDidi(workspace))
     if (work.working != false) work,

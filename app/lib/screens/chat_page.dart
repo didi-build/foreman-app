@@ -80,7 +80,7 @@ class _ChatPageState extends State<ChatPage> {
   Widget build(BuildContext context) {
     final ChatPage(:workspace, :conversationId, :actions, :error) = widget;
     final inMainChat = conversationId == mainChat;
-    final threads = inMainChat ? _openThreads(workspace) : const <Work>[];
+    final threads = inMainChat ? openThreads(workspace) : const <Work>[];
     return Scaffold(
       drawer: widget.menu,
       drawerScrimColor: ForemanColors.scrim,
@@ -164,15 +164,6 @@ class _ChatPageState extends State<ChatPage> {
       ),
     );
   }
-}
-
-/// What needs Didi first, each group in the workspace's own order.
-List<Work> _openThreads(Workspace workspace) {
-  final open = workspace.works.where((work) => work.stage != WorkStage.done);
-  return [
-    ...open.where((work) => work.need != null),
-    ...open.where((work) => work.need == null),
-  ];
 }
 
 class _ChatHeader extends StatelessWidget {

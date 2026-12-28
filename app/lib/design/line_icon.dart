@@ -8,7 +8,11 @@ enum LineIcons {
   chevron('M6 9l6 6 6-6'),
   close('M7 7l10 10M17 7L7 17'),
   download('M12 4v11M7 10.5l5 5 5-5M5 20h14'),
+  dashboard(
+    'M4 6l1.5 1.5L8 5M4 12.5l1.5 1.5L8 11.5M4 19l1.5 1.5L8 18M12 6.5h8M12 13h8M12 19.5h8',
+  ),
   forward('M9 6l6 6-6 6'),
+  insights('M4 20h16M7 16v-4M12 16V5M17 16V9'),
   menu('M4 7h16M4 12h16M4 17h10'),
   send('M12 19V5M5 12l7-7 7 7'),
   settings(

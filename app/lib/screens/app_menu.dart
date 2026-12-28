@@ -1,15 +1,19 @@
 import 'package:foreman_app/design/side_menu.dart';
 import 'package:foreman_app/screens/paths.dart';
+import 'package:foreman_app/workspace/personas.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:foreman_app/workspace/work.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Every section of the app and every project, from the main chat.
+/// Every section of the app, every project and every open thread, from the main chat.
 class AppMenu extends StatelessWidget {
   const AppMenu(this.workspace, {super.key});
 
   final Workspace workspace;
+
+  Persona _personaOn(Work work) =>
+      statusOf(work, paused: isPaused(workspace, work)).persona;
 
   @override
   Widget build(BuildContext context) {
@@ -18,24 +22,33 @@ class AppMenu extends StatelessWidget {
       close();
       context.go(path);
     };
+    MenuItem dashboard(String label, [String? projectId]) {
+      final works = needingDidi(workspace, projectId);
+      return MenuItem(
+        label,
+        count: works.length,
+        waiting: {for (final work in works) _personaOn(work)}.toList(),
+        onOpen: open(Paths.dashboard(projectId)),
+      );
+    }
+
     return SideMenu(
-      sections: [
-        MenuItem('Chat', isCurrent: true, onOpen: close),
-        MenuItem(
-          'Dashboard',
-          count: needingDidi(workspace).length,
-          onOpen: open(Paths.dashboard()),
-        ),
-        MenuItem('Insights', onOpen: open(Paths.insights)),
-        MenuItem('Settings', onOpen: open(Paths.settings)),
+      onChat: close,
+      threads: [
+        for (final work in openThreads(workspace))
+          MenuThread(
+            work.title,
+            persona: _personaOn(work),
+            needsDidi: work.need != null,
+            onOpen: open(Paths.thread(work.id)),
+          ),
       ],
+      dashboard: dashboard('Dashboard'),
+      insights: MenuItem('Insights', onOpen: open(Paths.insights)),
+      settings: MenuItem('Settings', onOpen: open(Paths.settings)),
       projects: [
         for (final Project(:id, :name) in workspace.projects)
-          MenuItem(
-            name,
-            count: needingDidi(workspace, id).length,
-            onOpen: open(Paths.dashboard(id)),
-          ),
+          dashboard(name, id),
       ],
     );
   }
