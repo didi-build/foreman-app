@@ -489,11 +489,77 @@ class Usage {
   final List<FixedBill> bills;
 }
 
+/// One week's reviews by Quality.
+class WeekReviews {
+  const WeekReviews({
+    required this.week,
+    required this.passed,
+    required this.sentBack,
+  });
+
+  /// Its Sunday, as YYYY-MM-DD.
+  final String week;
+  final int passed;
+  final int sentBack;
+}
+
+/// The ended runs of one persona on one model.
+class PersonaRuns {
+  const PersonaRuns({
+    required this.persona,
+    required this.model,
+    required this.finished,
+    required this.ended,
+    required this.usd,
+  });
+
+  final Persona persona;
+  final String model;
+
+  /// Of [ended], those that ended with a result.
+  final int finished;
+  final int ended;
+  final double usd;
+}
+
+/// How one model did in the latest weekly test.
+class ModelTest {
+  const ModelTest({
+    required this.model,
+    required this.correct,
+    required this.total,
+    required this.usd,
+  });
+
+  final String model;
+  final int correct;
+  final int total;
+  final double usd;
+}
+
+/// How well the team works, over the last twelve weeks.
+class Team {
+  const Team({
+    required this.reviews,
+    required this.runs,
+    required this.modelTest,
+  });
+
+  /// Oldest first.
+  final List<WeekReviews> reviews;
+  final List<PersonaRuns> runs;
+
+  /// The best first.
+  final List<ModelTest> modelTest;
+}
+
 class DailyReport {
   const DailyReport({
     required this.day,
     required this.movedForward,
     required this.waitingForDidi,
+    this.blockingForDidi,
+    this.longestWait,
     required this.spentUsd,
     required this.scan,
   });
@@ -501,6 +567,10 @@ class DailyReport {
   final String day;
   final int movedForward;
   final int waitingForDidi;
+
+  /// How many of those hold work up. Null in older reports, as is [longestWait].
+  final int? blockingForDidi;
+  final Duration? longestWait;
   final double spentUsd;
   final String scan;
 }
@@ -544,6 +614,7 @@ class Workspace {
     required this.reports,
     required this.log,
     this.usage,
+    this.team,
   });
 
   /// Today, as YYYY-MM-DD, by the server's clock.
@@ -570,6 +641,9 @@ class Workspace {
   /// Null from a service that does not send it yet.
   final Usage? usage;
 
+  /// Null from a service that does not send it yet.
+  final Team? team;
+
   Workspace copyWith({
     List<Project>? projects,
     List<Work>? works,
@@ -589,5 +663,6 @@ class Workspace {
     reports: reports,
     log: log ?? this.log,
     usage: usage,
+    team: team,
   );
 }

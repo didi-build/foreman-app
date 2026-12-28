@@ -21,6 +21,7 @@ class ColumnChart extends StatefulWidget {
     required this.columns,
     required this.format,
     required this.formatAxis,
+    this.most = 'Most on',
     super.key,
   });
 
@@ -33,6 +34,9 @@ class ColumnChart extends StatefulWidget {
 
   /// A round amount beside a grid line, such as "$5".
   final String Function(double value) formatAxis;
+
+  /// The words before the highest column's label.
+  final String most;
 
   @override
   State<ColumnChart> createState() => _ColumnChartState();
@@ -70,7 +74,7 @@ class _ColumnChartState extends State<ColumnChart> {
     final caption = shown == null
         ? 'Nothing yet'
         : shown == highest
-        ? 'Most on ${amount(shown)}'
+        ? '${widget.most} ${amount(shown)}'
         : amount(shown);
 
     // Large text keeps the chart readable by growing its labels only a little.

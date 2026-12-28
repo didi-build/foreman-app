@@ -66,18 +66,23 @@ class Bar {
   final VoidCallback? onOpen;
 }
 
-/// Amounts side by side, each bar measured against the largest.
+/// Amounts side by side, each bar measured against the largest, or against [full].
 class BarList extends StatelessWidget {
-  const BarList(this.bars, {super.key});
+  const BarList(this.bars, {this.full, super.key});
 
   final List<Bar> bars;
 
+  /// The value that fills a bar, for shares of a whole.
+  final double? full;
+
   @override
   Widget build(BuildContext context) {
-    final largest = bars.fold<double>(
-      0,
-      (most, bar) => bar.value > most ? bar.value : most,
-    );
+    final largest =
+        full ??
+        bars.fold<double>(
+          0,
+          (most, bar) => bar.value > most ? bar.value : most,
+        );
     // Amounts line up when only some of them open a page.
     final someOpen = bars.any((bar) => bar.onOpen != null);
     return Column(
