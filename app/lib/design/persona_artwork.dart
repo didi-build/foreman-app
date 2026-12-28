@@ -17,13 +17,18 @@ class ArtworkShape {
 }
 
 /// One character: a body, a face and an accessory, painted in order, with the eyes on top so they
-/// can blink.
+/// can blink. The team is all of them in one picture.
 @immutable
 class PersonaArtwork {
-  const PersonaArtwork({required this.shapes, required this.eyes});
+  const PersonaArtwork({
+    required this.shapes,
+    required this.eyes,
+    this.eyeSize = 5.2,
+  });
 
   final List<ArtworkShape> shapes;
   final List<Offset> eyes;
+  final double eyeSize;
 }
 
 ArtworkShape _fill(String data, int color) =>
@@ -62,7 +67,53 @@ ArtworkShape _lensRim(Offset center) => _line(
   const Color(0xFF0F5A33),
 );
 
+/// How much of the square each of the team's four faces takes. They overlap a little.
+const double _teamFace = 0.54;
+
+/// The four personas, two over two.
+PersonaArtwork _together(List<PersonaArtwork> four) {
+  const step = artworkSize * (1 - _teamFace);
+  final places = [
+    for (final (index, artwork) in four.indexed)
+      (artwork: artwork, corner: Offset(index % 2 * step, index ~/ 2 * step)),
+  ];
+  return PersonaArtwork(
+    shapes: [
+      for (final (:artwork, :corner) in places)
+        for (final ArtworkShape(:path, :paint) in artwork.shapes)
+          ArtworkShape(
+            path.transform(
+              (Matrix4.translationValues(
+                corner.dx,
+                corner.dy,
+                0,
+              )..scaleByDouble(_teamFace, _teamFace, 1, 1)).storage,
+            ),
+            Paint.from(paint)..strokeWidth = paint.strokeWidth * _teamFace,
+          ),
+    ],
+    eyes: [
+      for (final (:artwork, :corner) in places)
+        for (final eye in artwork.eyes) corner + eye * _teamFace,
+    ],
+    eyeSize: four.first.eyeSize * _teamFace,
+  );
+}
+
 final Map<Persona, PersonaArtwork> personaArtwork = {
+  ..._characters,
+  Persona.team: _together([
+    for (final persona in const [
+      Persona.product,
+      Persona.designer,
+      Persona.developer,
+      Persona.quality,
+    ])
+      _characters[persona]!,
+  ]),
+};
+
+final Map<Persona, PersonaArtwork> _characters = {
   Persona.foreman: PersonaArtwork(
     shapes: [
       _fill(

@@ -1,25 +1,25 @@
 import 'package:foreman_app/design/field_look.dart';
 import 'package:foreman_app/design/line_icon.dart';
-import 'package:foreman_app/design/said.dart';
+import 'package:foreman_app/design/persona_avatar.dart';
 import 'package:foreman_app/design/show_whole.dart';
 import 'package:foreman_app/design/tappable.dart';
 import 'package:foreman_app/design/tokens.dart';
+import 'package:foreman_app/workspace/personas.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// One request, with what it is about and Didi's answer. Picking an answer opens the rest of it in
-/// place, and only the button there sends it, so a stray tap decides nothing.
+/// One request: the question, why it waits for Didi, what the team suggests, and what each answer
+/// does. Tapping an answer opens the rest of it in place, and only the button there sends it, so a
+/// stray tap decides nothing. The team's long text stays folded.
 class RequestCard extends StatefulWidget {
   const RequestCard(
     this.request, {
-    required this.form,
     required this.onSend,
     required this.onOpenPage,
     super.key,
   });
 
   final Request request;
-  final AnswerForm form;
 
   /// Whether the answer was taken. When not, it stays as Didi wrote it.
   final Future<bool> Function(Answer answer) onSend;
@@ -32,17 +32,15 @@ class RequestCard extends StatefulWidget {
 class _RequestCardState extends State<RequestCard>
     with AutomaticKeepAliveClientMixin {
   final _words = TextEditingController();
-  final _picked = <String>{};
 
-  /// What opens once an answer is picked.
-  final _rest = GlobalKey();
-  AnswerChoice? _choice;
+  /// The label of the answer that is open.
+  String? _open;
   bool _sending = false;
   bool _sent = false;
 
   /// An answer Didi has begun outlives the card's scrolling out of sight.
   @override
-  bool get wantKeepAlive => _choice != null;
+  bool get wantKeepAlive => _open != null;
 
   @override
   void dispose() {
@@ -50,23 +48,9 @@ class _RequestCardState extends State<RequestCard>
     super.dispose();
   }
 
-  void _choose(AnswerChoice choice) {
-    setState(() {
-      _choice = choice;
-      // Approve picks one option, the others any number.
-      if (choice == AnswerChoice.approve && _picked.length > 1) _picked.clear();
-    });
+  void _toggle(AnswerOption option) {
+    setState(() => _open = _open == option.label ? null : option.label);
     updateKeepAlive();
-  }
-
-  void _pick(String option) => setState(() {
-    if (_picked.remove(option)) return;
-    if (_choice == AnswerChoice.approve) _picked.clear();
-    _picked.add(option);
-  });
-
-  void _showRest() {
-    if (_rest.currentContext case final rest?) showWhole(rest);
   }
 
   Future<void> _send(Answer answer) async {
@@ -82,178 +66,233 @@ class _RequestCardState extends State<RequestCard>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final RequestCard(:request, :form, :onOpenPage) = widget;
-    final Request(:persona, :text, :about, :link) = request;
+    final RequestCard(:request, :onOpenPage) = widget;
+    final Request(:suggestion, :options, :about, :link) = request;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 10,
+      spacing: Space.s3,
       children: [
-        Said(persona, text),
-        if (about.isNotEmpty) _About(about),
-        if (link != null)
-          OutlinedButton(
-            onPressed: () => onOpenPage(link.page),
-            child: Text(link.title),
-          ),
+        _Asked(request),
+        if (suggestion != null) _Suggestion(suggestion),
         if (_sent)
           Semantics(
             liveRegion: true,
             child: Text('Answer sent', style: context.text.labelLarge),
           )
-        else ...[
-          _Pills(
-            options: [for (final choice in AnswerChoice.values) choice.label],
-            selected: {?_choice?.label},
-            onTap: (label) => _choose(
-              AnswerChoice.values.firstWhere((choice) => choice.label == label),
+        else
+          for (final option in options)
+            _Option(
+              option,
+              open: _open == option.label,
+              words: _words,
+              sending: _sending,
+              onTap: () => _toggle(option),
+              onSend: _send,
+            ),
+        if (link != null)
+          OutlinedButton(
+            onPressed: () => onOpenPage(link.page),
+            child: Text(link.title),
+          ),
+        if (about.isNotEmpty) _About(request.readTitle, about),
+      ],
+    );
+  }
+}
+
+/// Who asks, what, and why it waits for Didi.
+class _Asked extends StatelessWidget {
+  const _Asked(this.request);
+
+  final Request request;
+
+  @override
+  Widget build(BuildContext context) {
+    final Request(:persona, :question, :why) = request;
+    return MergeSemantics(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: Space.s3,
+        children: [
+          PersonaAvatar(persona, size: PersonaAvatarSize.asking),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: Space.s1,
+              children: [
+                Text(
+                  question,
+                  semanticsLabel: '${persona.displayName} asks: $question',
+                  style: context.text.titleMedium!.copyWith(height: 1.25),
+                ),
+                if (why.isNotEmpty) Text(why),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Suggestion extends StatelessWidget {
+  const _Suggestion(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.soft,
+        borderRadius: Corners.small,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(Space.s3),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: Space.s1,
+          children: [
+            Text(
+              '${Persona.team.displayName} suggests',
+              style: context.text.labelMedium!.copyWith(
+                color: colors.textMuted,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Text(text),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One answer with what it does. Open, it has a field for Didi's words and the button that sends.
+class _Option extends StatelessWidget {
+  const _Option(
+    this.option, {
+    required this.open,
+    required this.words,
+    required this.sending,
+    required this.onTap,
+    required this.onSend,
+  });
+
+  final AnswerOption option;
+  final bool open;
+  final TextEditingController words;
+  final bool sending;
+  final VoidCallback onTap;
+  final ValueChanged<Answer> onSend;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: Corners.small,
+        border: Border.all(
+          color: open ? colors.text : colors.control,
+          width: open ? 2 : 1.5,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Tappable(
+            onTap: onTap,
+            expanded: open,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Text(
+                    option.label,
+                    style: context.text.bodyLarge!.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    option.effect,
+                    style: context.text.bodySmall!.copyWith(
+                      color: colors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           AnimatedSize(
             duration: Motion.quick,
             curve: Motion.ease,
             alignment: Alignment.topCenter,
-            onEnd: _showRest,
-            child: switch (_choice) {
-              null => const SizedBox(width: double.infinity),
-              final choice => _buildRest(form, choice),
+            onEnd: () {
+              if (open && context.mounted) showWhole(context);
             },
+            child: open
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                    child: _buildRest(context),
+                  )
+                : const SizedBox(width: double.infinity),
           ),
         ],
-      ],
+      ),
     );
   }
 
-  Widget _buildRest(AnswerForm form, AnswerChoice choice) {
-    final muted = context.text.bodySmall!.copyWith(
-      color: context.colors.textMuted,
-    );
-    return Column(
-      key: _rest,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 10,
-      children: [
-        if (form.options.isNotEmpty) ...[
-          Text(
-            choice == AnswerChoice.approve
-                ? 'Which one?'
-                : 'Which ones do you mean? You can leave this empty.',
-            style: muted,
-          ),
-          _Pills(options: form.options, selected: _picked, onTap: _pick),
-        ],
-        Semantics(
-          label: 'Your words',
-          child: TextField(
-            controller: _words,
-            minLines: 2,
-            maxLines: 6,
-            // The most that Foreman takes.
-            maxLength: 8000,
-            buildCounter: (
-              _, {
-              required currentLength,
-              required isFocused,
-              required maxLength,
-            }) => null,
-            textCapitalization: TextCapitalization.sentences,
-            style: context.text.bodyLarge,
-            cursorColor: context.colors.text,
-            decoration: fieldLook(
-              context,
-              hint: _hint(form, choice),
-              hintLines: 2,
-              corner: 14,
-            ),
+  Widget _buildRest(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: Space.s3,
+    children: [
+      Semantics(
+        label: 'Your words',
+        child: TextField(
+          controller: words,
+          minLines: 2,
+          maxLines: 6,
+          // The most that Foreman takes.
+          maxLength: 8000,
+          buildCounter: (
+            _, {
+            required currentLength,
+            required isFocused,
+            maxLength,
+          }) => null,
+          textCapitalization: TextCapitalization.sentences,
+          style: context.text.bodyLarge,
+          cursorColor: context.colors.text,
+          decoration: fieldLook(
+            context,
+            hint: option.hint,
+            hintLines: 3,
+            corner: 14,
           ),
         ),
-        ListenableBuilder(
-          listenable: _words,
-          builder: (context, _) {
-            final answer = Answer(
-              choice,
-              options: [
-                for (final option in form.options)
-                  if (_picked.contains(option)) option,
-              ],
-              words: _words.text,
-            );
-            final ready = !_sending && form.takes(answer);
-            return FilledButton(
-              onPressed: ready ? () => _send(answer) : null,
-              child: Text(_sending ? 'Sending' : 'Send answer'),
-            );
-          },
-        ),
-      ],
-    );
-  }
-
-  static String _hint(AnswerForm form, AnswerChoice choice) => switch (choice) {
-    AnswerChoice.approve when form.needsWords(choice) => 'Say what you decided',
-    AnswerChoice.approve => 'Add a note, if you like',
-    AnswerChoice.requestChanges => 'Say what to change',
-    AnswerChoice.reject => 'Say why',
-  };
+      ),
+      ListenableBuilder(
+        listenable: words,
+        builder: (context, _) {
+          final answer = option.answerWith(words.text);
+          return FilledButton(
+            onPressed: sending || answer == null ? null : () => onSend(answer),
+            child: Text(sending ? 'Sending' : option.label),
+          );
+        },
+      ),
+    ],
+  );
 }
 
-extension on AnswerChoice {
-  String get label => switch (this) {
-    AnswerChoice.approve => 'Approve',
-    AnswerChoice.requestChanges => 'Request changes',
-    AnswerChoice.reject => 'Reject',
-  };
-}
-
-/// Pills that stay picked.
-class _Pills extends StatelessWidget {
-  const _Pills({
-    required this.options,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final List<String> options;
-  final Set<String> selected;
-  final ValueChanged<String> onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Wrap(
-      spacing: 7,
-      runSpacing: 7,
-      children: [
-        for (final option in options)
-          Tappable(
-            onTap: () => onTap(option),
-            selected: selected.contains(option),
-            corners: Corners.pill,
-            color: selected.contains(option) ? colors.action : colors.page,
-            border: BorderSide(
-              color: selected.contains(option) ? colors.action : colors.control,
-              width: 1.5,
-            ),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: touchTarget),
-              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
-              child: Text(
-                option,
-                style: context.text.labelMedium!.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: selected.contains(option) ? colors.onAction : null,
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// What to read before answering, closed until Didi opens it.
+/// The team's long text, closed until Didi opens it.
 class _About extends StatefulWidget {
-  const _About(this.parts);
+  const _About(this.title, this.parts);
 
+  final String title;
   final List<({String title, String text})> parts;
 
   @override
@@ -265,7 +304,7 @@ class _AboutState extends State<_About> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
+    final muted = context.colors.textMuted;
     final small = context.text.labelMedium!.copyWith(
       fontWeight: FontWeight.w700,
     );
@@ -275,20 +314,17 @@ class _AboutState extends State<_About> {
         Tappable(
           onTap: () => setState(() => _open = !_open),
           expanded: _open,
-          color: colors.soft,
-          child: Container(
+          child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: touchTarget),
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
             child: Row(
               children: [
                 Expanded(
-                  child: Text(_open ? 'Hide' : 'Read first', style: small),
+                  child: Text(
+                    widget.title,
+                    style: small.copyWith(color: muted),
+                  ),
                 ),
-                LineIcon(
-                  LineIcons.chevron,
-                  flipped: _open,
-                  color: colors.textMuted,
-                ),
+                LineIcon(LineIcons.chevron, flipped: _open, color: muted),
               ],
             ),
           ),
@@ -298,19 +334,16 @@ class _AboutState extends State<_About> {
           curve: Motion.ease,
           alignment: Alignment.topCenter,
           child: _open
-              ? Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: Space.s1,
-                    children: [
-                      for (final (:title, :text) in widget.parts) ...[
-                        Text(title, style: small),
-                        Text(text),
-                        const SizedBox(height: Space.s1),
-                      ],
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: Space.s1,
+                  children: [
+                    for (final (:title, :text) in widget.parts) ...[
+                      Text(title, style: small),
+                      Text(text),
+                      const SizedBox(height: Space.s1),
                     ],
-                  ),
+                  ],
                 )
               : const SizedBox(width: double.infinity),
         ),

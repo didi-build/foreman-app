@@ -51,7 +51,7 @@ class HandClient implements ForemanClient {
 
   @override
   Future<void> answerRequest(String requestId, Answer answer) => _take(
-    'answer $requestId: ${answer.choice.name} ${answer.options} ${answer.words}',
+    'answer $requestId: ${answer.choice} ${answer.options} ${answer.words}',
   );
 
   @override

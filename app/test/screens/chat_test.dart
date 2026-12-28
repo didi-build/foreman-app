@@ -216,7 +216,7 @@ void main() {
             Request(
               id: 'r1',
               persona: Persona.designer,
-              text: 'Pick a layout for the card',
+              question: 'Pick a layout for the card',
             ),
           ], answerPage: page),
         ),
