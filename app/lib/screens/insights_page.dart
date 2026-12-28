@@ -1,92 +1,60 @@
+import 'package:foreman_app/design/amount_card.dart';
 import 'package:foreman_app/design/bar.dart';
 import 'package:foreman_app/design/expand_card.dart';
+import 'package:foreman_app/design/line_icon.dart';
 import 'package:foreman_app/design/quiet_note.dart';
 import 'package:foreman_app/design/settings_group.dart';
+import 'package:foreman_app/design/surface_card.dart';
+import 'package:foreman_app/design/tappable.dart';
 import 'package:foreman_app/design/tokens.dart';
-import 'package:foreman_app/design/view_choice.dart';
 import 'package:foreman_app/screens/cost_overview.dart';
 import 'package:foreman_app/screens/page_frame.dart';
-import 'package:foreman_app/screens/project_filter.dart';
+import 'package:foreman_app/screens/paths.dart';
 import 'package:foreman_app/workspace/costs.dart';
-import 'package:foreman_app/workspace/personas.dart';
+import 'package:foreman_app/workspace/team.dart';
 import 'package:foreman_app/workspace/types.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// What everything costs, then the team's costs and the daily report. Scans and model tests
-/// follow (Foreman's ADR 0125).
-class InsightsPage extends StatefulWidget {
+/// What everything costs, the way into Team Insights, and the daily report (Foreman's ADR 0132).
+class InsightsPage extends StatelessWidget {
   const InsightsPage(this.workspace, {super.key});
 
   final Workspace workspace;
 
   @override
-  State<InsightsPage> createState() => _InsightsPageState();
-}
-
-class _InsightsPageState extends State<InsightsPage> {
-  String? _projectId;
-
-  @override
   Widget build(BuildContext context) {
-    final Workspace(:reports, :today, :projects, :usage) = widget.workspace;
-    final costs = [
-      for (final entry in widget.workspace.costs)
-        if (_projectId == null || entry.projectId == _projectId) entry,
-    ];
-    final latest = reports.firstOrNull;
+    final Workspace(:costs, :projects, :reports, :today, :usage, :team) =
+        workspace;
     return PageFrame.section(
       title: 'Insights',
-      workspace: widget.workspace,
+      workspace: workspace,
       body: ListView(
-        padding: const EdgeInsets.only(top: 14, bottom: Space.s6),
+        padding: pagePadding,
         children: [
-          if (usage != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.s4,
-                0,
-                Space.s4,
-                Space.s4,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Space.s3,
+            children: [
+              if (usage != null) CostOverview(usage, today: today),
+              AmountCard(
+                title: 'Costs by project',
+                headline: formatUsd(totalCost(costs)),
+                detail: 'this week',
+                children: [
+                  BarList([
+                    for (final (:label, :usd) in costByProject(costs, projects))
+                      Bar(label: label, value: usd, text: formatUsd(usd)),
+                  ]),
+                  const QuietNote(
+                    'The agents and the chat. Hosting is shared by all.',
+                  ),
+                ],
               ),
-              child: CostOverview(usage, today: today),
-            ),
-          ProjectFilter(
-            widget.workspace,
-            projectId: _projectId,
-            onFilter: (projectId) => setState(() => _projectId = projectId),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Space.s4, Space.s3, Space.s4, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: Space.s3,
-              children: [
-                ExpandCard(
-                  title: 'Team costs',
-                  headline: formatUsd(totalCost(costs)),
-                  detail: 'this week',
-                  children: [
-                    _CostDetails(costs, projects: projects, today: today),
-                    const QuietNote(
-                      'Counts the work of the team. Hosting is in All costs.',
-                    ),
-                  ],
-                ),
-                ExpandCard(
-                  title: 'Daily report',
-                  headline: latest == null
-                      ? 'None yet'
-                      : '${latest.movedForward} moved forward',
-                  detail: latest == null
-                      ? ''
-                      : '${dayLabel(latest.day, today)}, all projects',
-                  children: [
-                    for (final report in reports) _Report(report, today: today),
-                  ],
-                ),
-                const QuietNote('Scans and model tests come next.'),
-              ],
-            ),
+              if (team != null) _TeamCard(team),
+              _ReportsCard(reports, today: today),
+              const QuietNote('Scans come next.'),
+            ],
           ),
         ],
       ),
@@ -94,68 +62,70 @@ class _InsightsPageState extends State<InsightsPage> {
   }
 }
 
-enum _CostView { day, persona, project }
+/// The short answer of Team Insights, which opens it.
+class _TeamCard extends StatelessWidget {
+  const _TeamCard(this.team);
 
-class _CostDetails extends StatefulWidget {
-  const _CostDetails(this.costs, {required this.projects, required this.today});
-
-  final List<CostEntry> costs;
-  final List<Project> projects;
-  final String today;
-
-  @override
-  State<_CostDetails> createState() => _CostDetailsState();
-}
-
-class _CostDetailsState extends State<_CostDetails> {
-  _CostView _view = _CostView.day;
-
-  static Bar _bar(String label, double usd, [Persona? persona]) =>
-      Bar(label: label, value: usd, text: formatUsd(usd), persona: persona);
-
-  List<Bar> get _bars {
-    final _CostDetails(:costs, :projects, :today) = widget;
-    return switch (_view) {
-      _CostView.day => [
-        for (final (:key, :usd) in costBy(
-          costs,
-          (entry) => entry.day,
-          weekEnding(today),
-        ))
-          _bar(dayLabel(key, today), usd),
-      ],
-      _CostView.persona => [
-        for (final (:key, :usd) in costBy(
-          costs,
-          (entry) => entry.persona,
-          Persona.values,
-        )..sort((a, b) => b.usd.compareTo(a.usd)))
-          if (usd > 0) _bar(key.displayName, usd, key),
-      ],
-      _CostView.project => [
-        for (final (:label, :usd) in costByProject(costs, projects))
-          _bar(label, usd),
-      ],
-    };
-  }
+  final Team team;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      spacing: 14,
+    final muted = context.colors.textMuted;
+    return SurfaceCard(
       children: [
-        TabSwitch(
-          label: 'Show costs',
-          options: const [
-            ViewOption(_CostView.day, 'By day'),
-            ViewOption(_CostView.persona, 'By persona'),
-            ViewOption(_CostView.project, 'By project'),
-          ],
-          value: _view,
-          onChanged: (view) => setState(() => _view = view),
+        Tappable(
+          onTap: () => context.push(Paths.teamInsights),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: Space.s1,
+                  children: [
+                    Text('Team Insights', style: context.text.titleMedium),
+                    Text(
+                      teamVerdict(team).answer,
+                      style: context.text.headlineSmall,
+                    ),
+                    Text(
+                      'Is the team set up well?',
+                      style: context.text.bodySmall!.copyWith(color: muted),
+                    ),
+                  ],
+                ),
+              ),
+              LineIcon(LineIcons.forward, color: muted),
+            ],
+          ),
         ),
-        BarList(_bars),
       ],
+    );
+  }
+}
+
+class _ReportsCard extends StatelessWidget {
+  const _ReportsCard(this.reports, {required this.today});
+
+  final List<DailyReport> reports;
+  final String today;
+
+  static String _headline(DailyReport report) =>
+      switch (report.waitingForDidi) {
+        0 => '${report.movedForward} moved forward',
+        1 => '1 waits for you',
+        final waiting => '$waiting wait for you',
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final latest = reports.firstOrNull;
+    return ExpandCard(
+      title: 'Daily report',
+      headline: latest == null ? 'None yet' : _headline(latest),
+      detail: latest == null
+          ? ''
+          : '${dayLabel(latest.day, today)}, all projects',
+      children: [for (final report in reports) _Report(report, today: today)],
     );
   }
 }
@@ -168,11 +138,22 @@ class _Report extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final DailyReport(:waitingForDidi, :blockingForDidi, :longestWait) = report;
     return SettingsGroup(
       title: '${dayLabel(report.day, today)}, 6:00 AM',
       rows: [
         ValueRow('Moved forward', '${report.movedForward}'),
-        ValueRow('Waiting for you', '${report.waitingForDidi}'),
+        ValueRow(
+          'Waiting for you',
+          '$waitingForDidi',
+          hint: switch (blockingForDidi) {
+            null || 0 => null,
+            1 => '1 of them holds work up',
+            final blocking => '$blocking of them hold work up',
+          },
+        ),
+        if (longestWait != null && waitingForDidi > 0)
+          ValueRow('Longest wait', waitLabel(longestWait)),
         ValueRow('Spent', formatUsd(report.spentUsd)),
         ValueRow('Scan', report.scan),
       ],

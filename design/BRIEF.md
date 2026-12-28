@@ -133,6 +133,8 @@ faster while they work. Reduced motion is always respected and stops all of it.
   - "Models" opens graphs of spending, requests and tokens. Didi picked these on the same day over
     cards that answer a question first, which can come back later. A touch on a column shows its
     amount.
+  - Team Insights answers one question, "Is the team set up well?", and says what its numbers cannot
+    tell. The daily report shows how long work waits for Didi. Didi approved both on 2026-12-28.
   - A setting whose alert is not built says so.
 - Network states are part of the design: offline, a message waiting to send, and the chat catching
   up. They come with the real service.

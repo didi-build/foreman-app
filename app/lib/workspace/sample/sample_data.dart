@@ -97,6 +97,79 @@ Usage _usage(String today) {
   );
 }
 
+/// What Quality passed and sent back in each of twelve weeks.
+const _reviews = [
+  (2, 1),
+  (3, 1),
+  (1, 2),
+  (4, 0),
+  (2, 3),
+  (5, 2),
+  (3, 4),
+  (6, 3),
+  (4, 2),
+  (7, 1),
+  (5, 3),
+  (4, 1),
+];
+
+Team _team(String today) => Team(
+  reviews: [
+    for (final (index, (passed, sentBack)) in _reviews.indexed)
+      WeekReviews(
+        week: weeksEnding(today, _reviews.length)[index],
+        passed: passed,
+        sentBack: sentBack,
+      ),
+  ],
+  runs: const [
+    PersonaRuns(
+      persona: Persona.developer,
+      model: 'deepseek-ai/DeepSeek-V4-Pro',
+      finished: 34,
+      ended: 38,
+      usd: 9.4,
+    ),
+    PersonaRuns(
+      persona: Persona.developer,
+      model: 'Qwen/Qwen3-Coder-480B',
+      finished: 31,
+      ended: 52,
+      usd: 7.1,
+    ),
+    PersonaRuns(
+      persona: Persona.designer,
+      model: 'MiniMaxAI/MiniMax-M3',
+      finished: 18,
+      ended: 21,
+      usd: 3.9,
+    ),
+    PersonaRuns(
+      persona: Persona.product,
+      model: 'moonshotai/Kimi-K2.6',
+      finished: 36,
+      ended: 40,
+      usd: 2.2,
+    ),
+    PersonaRuns(
+      persona: Persona.quality,
+      model: 'deepseek-ai/DeepSeek-V4-Pro',
+      finished: 69,
+      ended: 71,
+      usd: 8.6,
+    ),
+  ],
+  modelTest: const [
+    ModelTest(model: 'moonshotai/Kimi-K2.6', correct: 11, total: 12, usd: 0.34),
+    ModelTest(
+      model: 'deepseek-ai/DeepSeek-V4-Pro',
+      correct: 9,
+      total: 12,
+      usd: 0.81,
+    ),
+  ],
+);
+
 /// One sample work, with the first two messages of its thread.
 class _Sample {
   const _Sample({
@@ -297,6 +370,8 @@ Workspace createSampleWorkspace(DateTime now) {
         day: today,
         movedForward: 2,
         waitingForDidi: 1,
+        blockingForDidi: 1,
+        longestWait: const Duration(days: 2, hours: 3),
         spentUsd: 1.29,
         scan: '1 finding, already on the list',
       ),
@@ -304,6 +379,8 @@ Workspace createSampleWorkspace(DateTime now) {
         day: yesterday,
         movedForward: 4,
         waitingForDidi: 2,
+        blockingForDidi: 1,
+        longestWait: const Duration(days: 1, hours: 3),
         spentUsd: 0.35,
         scan: 'Nothing new',
       ),
@@ -317,5 +394,6 @@ Workspace createSampleWorkspace(DateTime now) {
     ],
     log: _log(now),
     usage: _usage(today),
+    team: _team(today),
   );
 }
