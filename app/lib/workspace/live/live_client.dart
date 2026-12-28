@@ -321,6 +321,10 @@ class LiveClient implements ForemanClient, Account {
     });
   }
 
+  @override
+  Future<void> startAnyway(String workId) =>
+      _post('works/start-anyway', {'workId': workId});
+
   static const _planChanged = Problem(
     'The plan has changed. Look at the new one first.',
   );

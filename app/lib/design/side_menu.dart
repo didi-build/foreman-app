@@ -397,7 +397,8 @@ class _ThreadRow extends StatelessWidget {
   }
 }
 
-/// A dot when it waits for Didi, a ring while the team is on it, and a pause when nobody is.
+/// A dot when it waits for Didi, a ring while the team is on it, a barred circle when other work
+/// comes first, and a pause when nobody is on it.
 /// Decorative: the row says the same in words.
 class _TurnMark extends StatelessWidget {
   const _TurnMark(this.turn, {required this.progress});
@@ -422,6 +423,11 @@ class _TurnMark extends StatelessWidget {
           color: colors.textMuted,
           backgroundColor: colors.line,
         ),
+      ),
+      Turn.otherWork => LineIcon(
+        LineIcons.blocked,
+        size: 17,
+        color: colors.textMuted,
       ),
       Turn.nobody => LineIcon(
         LineIcons.pause,

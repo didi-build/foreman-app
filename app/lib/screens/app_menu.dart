@@ -35,7 +35,10 @@ class AppMenu extends StatelessWidget {
       final status = statusOf(work, paused: isPaused(workspace, work));
       return MenuThread(
         work.title,
-        detail: _detailOf(work, status),
+        detail: _withHeldUp(
+          _detailOf(work, status),
+          heldUpBy(workspace, work).length,
+        ),
         personas: work.need == null ? [status.persona] : personasWaiting(work),
         progress: status.progress,
         onOpen: open(Paths.thread(work.id)),
@@ -57,6 +60,7 @@ class AppMenu extends StatelessWidget {
       threads: [
         ?threads('Waiting for you', Turn.didi),
         ?threads('The team is on it', Turn.team),
+        ?threads('Blocked', Turn.otherWork),
         ?threads('Not moving now', Turn.nobody),
       ],
       needsMe: MenuItem(
@@ -83,6 +87,13 @@ class AppMenu extends StatelessWidget {
     for (final work in needingDidi(workspace, projectId))
       ...personasWaiting(work),
   }.toList();
+
+  /// What other plans wait for is worth knowing before the thread is opened.
+  String _withHeldUp(String detail, int plans) => switch (plans) {
+    0 => detail,
+    1 => 'Holds up 1 plan. $detail',
+    _ => 'Holds up $plans plans. $detail',
+  };
 
   String _detailOf(Work work, WorkStatus status) => switch (work.need) {
     OpenRequests(requests: [_]) => '1 answer needed',

@@ -50,6 +50,9 @@ class HandClient implements ForemanClient {
       _take('build $workId $planVersion');
 
   @override
+  Future<void> startAnyway(String workId) => _take('start anyway $workId');
+
+  @override
   Future<void> answerRequest(String requestId, Answer answer) => _take(
     'answer $requestId: ${answer.choice} ${answer.options} ${answer.words}',
   );

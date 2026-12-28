@@ -244,6 +244,7 @@ class _Sample {
     required this.reply,
     this.doneTasks,
     this.designs,
+    this.waitsOn = const [],
   });
 
   final String id;
@@ -254,22 +255,31 @@ class _Sample {
   final String idea;
   final String reply;
 
-  /// Null when the build is finished.
+  /// Null when the build is finished, or has not started.
   final int? doneTasks;
   final List<String>? designs;
 
+  /// Didi approved it, and it starts once these are done.
+  final List<Blocker> waitsOn;
+
   Work get work {
     final choices = [Settled(Persona.product, settled)];
+    final isWaiting = waitsOn.isNotEmpty;
     final steps = stepsFor(team: team, settled: choices);
     return Work(
       id: id,
       projectId: projectId,
       title: title,
-      stage: doneTasks == null ? WorkStage.done : WorkStage.building,
+      stage: doneTasks == null && !isWaiting
+          ? WorkStage.done
+          : WorkStage.building,
       planVersion: 1,
       team: team,
       settled: choices,
-      steps: atTask(steps, doneTasks ?? taskCount(steps)),
+      steps: isWaiting
+          ? const []
+          : atTask(steps, doneTasks ?? taskCount(steps)),
+      waitsOn: waitsOn,
       need: designs == null ? null : DesignPick(designs!),
       canClose: doneTasks != null,
     );
@@ -303,6 +313,16 @@ const _samples = [
     idea: 'New projects should have a dark theme',
     reply: 'It will follow the phone setting.',
     doneTasks: 9,
+  ),
+  _Sample(
+    id: 'theme-switch',
+    projectId: 'launchpad',
+    title: 'Theme switch in the header',
+    team: [Persona.product, Persona.designer, Persona.developer],
+    settled: 'Light, dark or as the phone says',
+    idea: 'Let people switch the theme themselves',
+    reply: 'It needs the dark theme first, so it starts when that is done.',
+    waitsOn: [Blocker(workId: 'dark-theme', title: 'Dark theme')],
   ),
   _Sample(
     id: 'weekly-cost',

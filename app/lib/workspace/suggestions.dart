@@ -47,7 +47,7 @@ const _mostNextSteps = 2;
 /// What moves work soonest comes first.
 int _urgency(Need need) => switch (need) {
   DesignPick() => 0,
-  OpenRequests() => 1,
+  OpenRequests() || StoppedBlocker() => 1,
   PlanApproval() => 2,
   Question() => 3,
 };
@@ -56,6 +56,7 @@ String _openLabel(Need need) => switch (need) {
   DesignPick() => 'Pick a design',
   OpenRequests() => 'Answer a request',
   PlanApproval() => 'Review the plan',
+  StoppedBlocker() => 'Unblock a plan',
   Question(:final persona) => 'Answer ${persona.displayName}',
 };
 
@@ -82,6 +83,7 @@ List<Suggestion> _forThread(Work work) => switch (work.need) {
   PlanApproval() => [BuildSuggestion('Build it', work.id, work.planVersion)],
   DesignPick() ||
   OpenRequests() => const [SaySuggestion('Which one do you recommend?')],
+  StoppedBlocker() => const [],
   null when work.stage == WorkStage.building => const [
     SaySuggestion('How far along is this?'),
   ],

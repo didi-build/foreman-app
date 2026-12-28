@@ -90,15 +90,18 @@ Work _work(_Json work, {required String answerPage}) {
   final team = [for (final name in work['team'] as List) _persona(name)];
   final plan = work['plan'] as _Json?;
   final needs = (work['needs'] as List).cast<_Json>();
+  final stage = _named(
+    WorkStage.values,
+    work['stage'],
+    otherwise: WorkStage.planning,
+  );
+  final waitsOn = _each(work['waitsOn'], _blocker);
   return Work(
     id: work['id'] as String,
     projectId: work['projectId'] as String,
     title: work['title'] as String,
-    stage: _named(
-      WorkStage.values,
-      work['stage'],
-      otherwise: WorkStage.planning,
-    ),
+    stage: stage,
+    waitsOn: waitsOn,
     working: work['working'] as bool,
     planVersion: plan?['version'] as int? ?? 0,
     plan: plan == null
@@ -116,7 +119,9 @@ Work _work(_Json work, {required String answerPage}) {
           Settled(_persona(settled['persona']), settled['text'] as String),
     ),
     steps: _each(work['steps'], _step),
-    need: _need(needs, answerPage),
+    need:
+        _need(needs, answerPage) ??
+        (stage == WorkStage.building ? _stoppedBlocker(waitsOn) : null),
     hasNewAnswer: needs.any(_isAnswered),
     closed: switch (work['closed']) {
       {
@@ -133,6 +138,21 @@ Work _work(_Json work, {required String answerPage}) {
     },
     canClose: work['canClose'] == true,
   );
+}
+
+Blocker _blocker(_Json wait) => Blocker(
+  workId: wait['workId'] as String,
+  title: wait['title'] as String,
+  ended: wait['ended'] as bool,
+);
+
+/// Before "Build it" there is nothing to start yet, so nothing to ask Didi.
+Need? _stoppedBlocker(List<Blocker> waitsOn) {
+  final ended = [
+    for (final Blocker(:title, :ended) in waitsOn)
+      if (ended) title,
+  ];
+  return ended.isEmpty ? null : StoppedBlocker(ended);
 }
 
 /// Didi's answer is stored, and Foreman's runner has not taken it yet.

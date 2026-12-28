@@ -21,6 +21,7 @@ void main() {
     bool? working,
     Need? need,
     List<Step> steps = const [],
+    List<Blocker> waitsOn = const [],
     String id = 'real',
     int planVersion = 1,
   }) => Work(
@@ -34,6 +35,7 @@ void main() {
     steps: steps,
     need: need,
     working: working,
+    waitsOn: waitsOn,
   );
   Work planning(Need? need, {String id = 'planning', int planVersion = 1}) =>
       real(
@@ -56,6 +58,70 @@ void main() {
   const openRequests = OpenRequests([
     Request(id: 'r1', persona: Persona.quality, question: 'May I merge it?'),
   ], answerPage: 'https://example.com/answer');
+
+  group('a plan that waits for other work', () {
+    Blocker blocker(String title, {bool ended = false}) =>
+        Blocker(workId: title.toLowerCase(), title: title, ended: ended);
+    Work waiting(List<String> titles, {WorkStage stage = WorkStage.building}) =>
+        real(
+          id: 'waiting',
+          stage: stage,
+          working: false,
+          waitsOn: titles.map(blocker).toList(),
+        );
+
+    test('says what it waits for, and is not the next step of anyone', () {
+      final work = waiting(['Tags']);
+      final status = statusOf(work, paused: true);
+      expect(status.text, 'Waits for Tags');
+      expect(status.phase, 'Blocked');
+      expect(status.progress, isNull);
+      expect(turnOf(work, paused: true), Turn.otherWork);
+      expect(
+        statusOf(waiting(['A', 'B', 'C']), paused: false).text,
+        'Waits for A and 2 more',
+      );
+    });
+
+    test('is held up only once Didi has approved it', () {
+      final tags = real(id: 'tags');
+      final other = real(id: 'other');
+      final blocked = waiting(['Tags']);
+      final works = withWorks([tags, other, blocked]);
+      expect(heldUpBy(works, tags), [blocked]);
+      expect(heldUpBy(works, other), isEmpty);
+      final planned = waiting(['Tags'], stage: WorkStage.ready);
+      expect(isBlocked(planned), isFalse);
+      expect(heldUpBy(withWorks([tags, planned]), tags), isEmpty);
+    });
+
+    test('needs Didi when that work was stopped', () {
+      final work = real(
+        need: const StoppedBlocker(['Tags']),
+        waitsOn: [blocker('Tags', ended: true)],
+      );
+      expect(
+        statusOf(work, paused: false).text,
+        'Not started. Tags was stopped',
+      );
+      expect(turnOf(work, paused: false), Turn.didi);
+      expect(personasWaiting(work), [Persona.foreman]);
+    });
+
+    test('is counted apart from what is being built', () {
+      final reply = standingReply(
+        withWorks([
+          waiting(['Tags']),
+        ]),
+        'What is running?',
+      )!;
+      expect(
+        reply.text,
+        'Nothing is building right now. One plan waits for other work.',
+      );
+      expect(reply.cards, hasLength(1));
+    });
+  });
 
   group('what a piece of work says about itself', () {
     test('names the step, the task and who is on it', () {

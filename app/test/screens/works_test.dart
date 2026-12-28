@@ -47,7 +47,8 @@ Future<void> backToTop(WidgetTester tester) async {
 
 /// Opens the card of [title] and its form to close it.
 Future<void> openCloseForm(WidgetTester tester, String title) async {
-  await tester.tap(find.text(title));
+  // The card's own title comes before the cards that name it as what they wait for.
+  await tester.tap(find.text(title).first);
   await tester.pumpAndSettle();
   await scrollTo(tester, 'Close this plan');
   await tap(tester, 'Close this plan');
@@ -103,13 +104,15 @@ void main() {
   testWidgets('sorts the open threads by whose turn it is', (tester) async {
     await openApp(tester, client: HandClient(workspace: busyWorkspace()));
     await tap(tester, RegExp('^Menu'));
-    expect(find.text('4 wait for you, 6 open'), findsOneWidget);
+    expect(find.text('4 wait for you, 7 open'), findsOneWidget);
     await tap(tester, 'Open threads');
     for (final label in [
       'Waiting for you\n4',
       'Open thread: $longTitle, needs you. 2 answers needed',
       'The team is on it\n1',
-      'Open thread: Insights graphs. Step 1 of 2',
+      'Open thread: Insights graphs. Holds up 1 plan. Step 1 of 2',
+      'Blocked\n1',
+      'Open thread: Export the graphs. Waits for Insights graphs',
       'Not moving now\n1',
       'Open thread: Weekly summary. Waiting. Next: Build it',
     ]) {
@@ -206,9 +209,9 @@ void main() {
 
   testWidgets('filters by project and keeps the view', (tester) async {
     await openApp(tester, at: '/plans');
-    expect(find.text('Dark theme'), findsOneWidget);
+    expect(find.text('Add a How it works section'), findsOneWidget);
     await tap(tester, 'foreman-app');
-    expect(find.text('Dark theme'), findsNothing);
+    expect(find.text('Add a How it works section'), findsNothing);
     expect(find.text('Weekly cost summary'), findsOneWidget);
   });
 
@@ -232,7 +235,7 @@ void main() {
     tester,
   ) async {
     await openApp(tester, at: '/plans');
-    await tester.tap(find.text('Dark theme'));
+    await tester.tap(find.text('Dark theme').first);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Open the thread'));
     await tester.pumpAndSettle();
@@ -251,11 +254,38 @@ void main() {
   ) async {
     await openApp(tester, at: '/plans');
     await tap(tester, 'Board');
-    expect(find.text('Active 3'), findsOneWidget);
+    expect(find.text('Active 4'), findsOneWidget);
     await tester.drag(find.byType(PageView), const Offset(-300, 0));
     await tester.pumpAndSettle();
     expect(find.text('Done 2').hitTestable(), findsOneWidget);
     expect(find.text('Proposed 0'), findsNothing);
+  });
+
+  testWidgets('a blocked plan and the one that holds it up name each other', (
+    tester,
+  ) async {
+    await openApp(tester, at: '/plans?project=launchpad');
+    expect(find.text('Holds up'), findsOneWidget);
+    expect(find.text('Waits for Dark theme'), findsOneWidget);
+    await tap(tester, 'Open thread: Theme switch in the header');
+    expect(control('Thread'), findsOneWidget);
+    expect(find.text('Blocked'), findsOneWidget);
+    await tap(tester, 'Start it anyway');
+    expect(find.text('Blocked'), findsNothing);
+  });
+
+  testWidgets("asks what to do when a plan waits for one that won't be done", (
+    tester,
+  ) async {
+    final client = stillSample();
+    await openApp(tester, client: client, at: '/plans?project=launchpad');
+    await openCloseForm(tester, 'Dark theme');
+    await tap(tester, 'Close it');
+    await openApp(tester, client: client, at: '/needs-me');
+    expect(find.text('Not started. Dark theme was stopped'), findsOneWidget);
+    await scrollTo(tester, 'Start it anyway');
+    await tap(tester, 'Start it anyway');
+    expect(find.text('Not started. Dark theme was stopped'), findsNothing);
   });
 
   testWidgets(
@@ -268,7 +298,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'Built it by hand');
       await tap(tester, 'Close it');
       await backToTop(tester);
-      expect(find.text('Active 2'), findsOneWidget);
+      expect(find.text('Active 3'), findsOneWidget);
       expect(find.text('Dark theme'), findsNothing);
       await openGroup(tester, 'Closed 1');
       expect(find.text('Already done, today'), findsOneWidget);
@@ -277,7 +307,7 @@ void main() {
       await tester.pumpAndSettle();
       await tap(tester, 'Reopen');
       await backToTop(tester);
-      expect(find.text('Active 3'), findsOneWidget);
+      expect(find.text('Active 4'), findsOneWidget);
       expect(find.textContaining('Closed'), findsNothing);
     },
   );

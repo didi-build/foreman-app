@@ -13,6 +13,7 @@ enum LineIcons {
   ),
   forward('M9 6l6 6-6 6'),
   insights('M4 20h16M7 16v-4M12 16V5M17 16V9'),
+  blocked('M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17M6 6l12 12'),
   menu('M4 7h16M4 12h16M4 17h10'),
   pause('M8 5v14M16 5v14'),
   plans('M5 4h14v16H5zM9 9h6M9 13h6M9 17h3'),

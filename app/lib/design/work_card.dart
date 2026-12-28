@@ -20,6 +20,7 @@ import 'package:material_ui/material_ui.dart';
 class WorkCardActions {
   const WorkCardActions({
     required this.build,
+    required this.startAnyway,
     required this.change,
     required this.pickDesign,
     required this.openThread,
@@ -30,6 +31,9 @@ class WorkCardActions {
   });
 
   final VoidCallback build;
+
+  /// Starts an approved plan without waiting for other work.
+  final VoidCallback startAnyway;
   final VoidCallback change;
   final ValueChanged<String> pickDesign;
   final VoidCallback openThread;
@@ -45,6 +49,19 @@ class WorkCardActions {
   final VoidCallback reopen;
 }
 
+/// Another piece of work that a card names.
+class WorkLink {
+  const WorkLink(this.title, {this.stopped = false, this.onOpen});
+
+  final String title;
+
+  /// It is over and was not finished.
+  final bool stopped;
+
+  /// Opens its thread, or null when there is none.
+  final VoidCallback? onOpen;
+}
+
 /// One piece of work, the same card in the main chat, in its thread and on the Needs me and Plans
 /// pages. A tap opens it in place, with what was settled, the steps and the notes the personas left.
 class WorkCard extends StatefulWidget {
@@ -55,6 +72,8 @@ class WorkCard extends StatefulWidget {
     required this.today,
     required this.actions,
     this.inOwnThread = false,
+    this.waitsOn = const [],
+    this.holdsUp = const [],
     super.key,
   });
 
@@ -68,6 +87,12 @@ class WorkCard extends StatefulWidget {
 
   /// In the work's own thread the card starts open and has no button to open that thread.
   final bool inOwnThread;
+
+  /// What has to be done before this starts.
+  final List<WorkLink> waitsOn;
+
+  /// The approved plans that start after this.
+  final List<WorkLink> holdsUp;
 
   @override
   State<WorkCard> createState() => _WorkCardState();
@@ -111,7 +136,8 @@ class _WorkCardState extends State<WorkCard>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final WorkCard(:work, :paused, :actions, :inOwnThread) = widget;
+    final WorkCard(:work, :paused, :actions, :inOwnThread, :waitsOn, :holdsUp) =
+        widget;
     if (work.closed case final closed?) {
       return ClosedPlanCard(
         title: work.title,
@@ -163,6 +189,8 @@ class _WorkCardState extends State<WorkCard>
             ),
           ],
         ),
+        if (waitsOn.isNotEmpty) _Links('Waits for', waitsOn),
+        if (holdsUp.isNotEmpty) _Links('Holds up', holdsUp),
         if (!_isClosing) ...[
           ...switch (work.need) {
             DesignPick(:final options) => [
@@ -190,6 +218,22 @@ class _WorkCardState extends State<WorkCard>
               FilledButton(
                 onPressed: actions.openThread,
                 child: const Text('Answer in the thread'),
+              ),
+            ],
+            StoppedBlocker() => [
+              Text(
+                'It would wait forever. Start it anyway, or leave it as it is.',
+                style: context.text.bodyMedium,
+              ),
+              FilledButton(
+                onPressed: actions.startAnyway,
+                child: const Text('Start it anyway'),
+              ),
+            ],
+            null when _open && isBlocked(work) => [
+              OutlinedButton(
+                onPressed: actions.startAnyway,
+                child: const Text('Start it anyway'),
               ),
             ],
             Question() || null => const [],
@@ -317,6 +361,65 @@ class _Details extends StatelessWidget {
           ),
       ],
     );
+  }
+}
+
+/// The pieces of work on one side of a wait.
+class _Links extends StatelessWidget {
+  const _Links(this.title, this.links);
+
+  final String title;
+  final List<WorkLink> links;
+
+  @override
+  Widget build(BuildContext context) =>
+      _Section(title, [for (final link in links) _LinkRow(link)]);
+}
+
+/// A tap opens the work's thread. Without one, the row only names the work.
+class _LinkRow extends StatelessWidget {
+  const _LinkRow(this.link);
+
+  final WorkLink link;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final WorkLink(:title, :stopped, :onOpen) = link;
+    final row = Container(
+      constraints: const BoxConstraints(minHeight: touchTarget),
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.s3,
+        vertical: Space.s2,
+      ),
+      child: Row(
+        spacing: Space.s2,
+        children: [
+          Expanded(
+            child: Text(
+              stopped ? '$title (stopped)' : title,
+              style: context.text.labelMedium,
+            ),
+          ),
+          if (onOpen != null)
+            LineIcon(LineIcons.forward, size: 18, color: colors.textMuted),
+        ],
+      ),
+    );
+    return onOpen == null
+        ? DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.soft,
+              borderRadius: Corners.small,
+            ),
+            child: row,
+          )
+        : Tappable(
+            onTap: onOpen,
+            label: 'Open thread: $title',
+            color: colors.soft,
+            child: row,
+          );
   }
 }
 

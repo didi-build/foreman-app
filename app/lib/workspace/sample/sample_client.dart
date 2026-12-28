@@ -110,15 +110,7 @@ class SampleClient implements ForemanClient {
     if (work.planVersion != planVersion) {
       throw const Problem('The plan has changed');
     }
-    final planned = stepsFor(team: work.team, settled: work.settled);
-    _updateWork(
-      workId,
-      (work) => work.copyWith(
-        stage: WorkStage.building,
-        need: () => null,
-        steps: atTask(planned, planned.first.tasks.length),
-      ),
-    );
+    _startBuild(work);
     _enqueue(
       workId,
       () => _speak(
@@ -127,6 +119,13 @@ class SampleClient implements ForemanClient {
         'On it. The card stays up to date, so you can leave this and come back.',
       ),
     );
+  }
+
+  @override
+  Future<void> startAnyway(String workId) async {
+    final work = _workOf(workId);
+    if (work.waitsOn.isEmpty) throw const Problem('It waits for nothing');
+    _startBuild(work);
   }
 
   /// The sample's works ask for design picks and plans only.
@@ -151,12 +150,20 @@ class SampleClient implements ForemanClient {
         closed: Closed(mark, on: _workspace.today, reason: reason),
       ),
     );
+    switch (mark) {
+      case CloseMark.alreadyDone:
+        _startFreed(work);
+      case CloseMark.wontDo:
+        _markBlocker(work, ended: true);
+    }
   }
 
   @override
   Future<void> reopenPlan(String workId) async {
     final before = _closed.remove(workId);
-    if (before != null) _updateWork(workId, (_) => before);
+    if (before == null) return;
+    _updateWork(workId, (_) => before);
+    _markBlocker(before, ended: false);
   }
 
   @override
@@ -588,6 +595,59 @@ class SampleClient implements ForemanClient {
 
   // Builds
 
+  void _startBuild(Work work) {
+    final planned = stepsFor(team: work.team, settled: work.settled);
+    _updateWork(
+      work.id,
+      (work) => work.copyWith(
+        stage: WorkStage.building,
+        need: () => null,
+        steps: atTask(planned, planned.first.tasks.length),
+        waitsOn: const [],
+      ),
+    );
+  }
+
+  /// Starts the plans that waited for [done] alone.
+  void _startFreed(Work done) {
+    for (final work in heldUpBy(_workspace, done)) {
+      final left = [
+        for (final blocker in work.waitsOn)
+          if (blocker.workId != done.id) blocker,
+      ];
+      if (left.isEmpty) {
+        _startBuild(work);
+      } else {
+        _updateWork(work.id, (work) => work.copyWith(waitsOn: left));
+      }
+    }
+  }
+
+  /// Tells the plans that wait for [blocker] whether it can still be done.
+  void _markBlocker(Work blocker, {required bool ended}) {
+    for (final work in heldUpBy(_workspace, blocker)) {
+      final waitsOn = [
+        for (final Blocker(:workId, :title, ended: before) in work.waitsOn)
+          Blocker(
+            workId: workId,
+            title: title,
+            ended: workId == blocker.id ? ended : before,
+          ),
+      ];
+      final stopped = [
+        for (final Blocker(:title, :ended) in waitsOn)
+          if (ended) title,
+      ];
+      _updateWork(
+        work.id,
+        (work) => work.copyWith(
+          waitsOn: waitsOn,
+          need: () => stopped.isEmpty ? null : StoppedBlocker(stopped),
+        ),
+      );
+    }
+  }
+
   void _tick() {
     for (final work in beingBuilt(_workspace)) {
       if (!isPaused(_workspace, work)) _advance(work);
@@ -631,6 +691,7 @@ class SampleClient implements ForemanClient {
         (work) =>
             work.copyWith(steps: steps, stage: WorkStage.done, canClose: false),
       );
+      _startFreed(work);
       _enqueue(
         mainChat,
         () => _speak(

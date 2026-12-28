@@ -55,9 +55,28 @@ String? _waitingText(Need? need) => switch (need) {
   _ => 'Waiting for you',
 };
 
+String _several(List<String> titles) => titles.length < 3
+    ? titles.join(' and ')
+    : '${titles.first} and ${titles.length - 1} more';
+
 const _takingAnswer = 'Foreman has your answer';
 
 WorkStatus _buildStatus(Work work, bool paused) {
+  if (work.need case StoppedBlocker(:final titles)) {
+    return WorkStatus(
+      text: 'Not started. ${_several(titles)} was stopped',
+      persona: Persona.foreman,
+      phase: 'Blocked',
+    );
+  }
+  if (isBlocked(work)) {
+    return WorkStatus(
+      text:
+          'Waits for ${_several([for (final blocker in work.waitsOn) blocker.title])}',
+      persona: Persona.foreman,
+      phase: 'Blocked',
+    );
+  }
   final idle = work.working == false;
   final waiting = _waitingText(work.need);
   final active = waiting == null && !paused && !idle;
@@ -131,6 +150,22 @@ WorkStatus statusOf(Work work, {required bool paused}) => switch (work.stage) {
   ),
 };
 
+/// Didi has approved it, and it starts by itself once other work is done.
+bool isBlocked(Work work) =>
+    work.isOpen &&
+    work.stage == WorkStage.building &&
+    work.waitsOn.isNotEmpty &&
+    work.need == null;
+
+/// The approved plans that cannot start before [work] is done.
+List<Work> heldUpBy(Workspace workspace, Work work) => [
+  for (final other in workspace.works)
+    if (other.isOpen &&
+        other.stage == WorkStage.building &&
+        other.waitsOn.any((blocker) => blocker.workId == work.id))
+      other,
+];
+
 /// Everyone who waits for Didi's answer on [work], each once.
 List<Persona> personasWaiting(Work work) => switch (work.need) {
   null => const [],
@@ -139,7 +174,7 @@ List<Persona> personasWaiting(Work work) => switch (work.need) {
   }.toList(),
   Question(:final persona) => [persona],
   DesignPick() => const [Persona.designer],
-  PlanApproval() => const [Persona.foreman],
+  PlanApproval() || StoppedBlocker() => const [Persona.foreman],
 };
 
 /// The works that wait for Didi, in one project or in all.
@@ -150,10 +185,11 @@ List<Work> needingDidi(Workspace workspace, [String? projectId]) => [
 ];
 
 /// Who moves an open piece of work next.
-enum Turn { didi, team, nobody }
+enum Turn { didi, team, otherWork, nobody }
 
 Turn turnOf(Work work, {required bool paused}) {
   if (work.need != null) return Turn.didi;
+  if (isBlocked(work)) return Turn.otherWork;
   if (paused && work.stage == WorkStage.building) return Turn.nobody;
   return work.working == false && !work.hasNewAnswer ? Turn.nobody : Turn.team;
 }
@@ -181,8 +217,15 @@ List<Work> waitingForNextStep(Workspace workspace) => [
 Iterable<Work> _buildsNotWaitingForDidi(Workspace workspace) =>
     workspace.works.where(
       (work) =>
-          work.isOpen && work.stage == WorkStage.building && work.need == null,
+          work.isOpen &&
+          work.stage == WorkStage.building &&
+          work.need == null &&
+          !isBlocked(work),
     );
+
+/// Approved plans that wait for other work.
+List<Work> blockedBuilds(Workspace workspace) =>
+    workspace.works.where(isBlocked).toList();
 
 String projectName(Workspace workspace, String projectId) =>
     workspace.projects

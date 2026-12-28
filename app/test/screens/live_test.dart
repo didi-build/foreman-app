@@ -666,6 +666,47 @@ void main() {
     ]);
   });
 
+  testWidgets('starts a plan anyway when the work it waited for was stopped', (
+    tester,
+  ) async {
+    Map<String, dynamic> offline({required bool ended}) => {
+      ...serviceExample,
+      'works': [
+        for (final work
+            in (serviceExample['works'] as List).cast<Map<String, dynamic>>())
+          if ((work['waitsOn'] as List).isNotEmpty)
+            {
+              ...work,
+              'stage': 'building',
+              'needs': const <Object>[],
+              'waitsOn': [
+                {
+                  'workId': 'search',
+                  'title': 'Search in the notes',
+                  'ended': ended,
+                },
+              ],
+            },
+      ],
+    };
+    service.workspace = offline(ended: false);
+    await open(tester, at: '/plans');
+    expect(find.text('Waits for Search in the notes'), findsOneWidget);
+    expect(find.text('Start it anyway'), findsNothing);
+
+    service.workspace = offline(ended: true);
+    await open(tester, at: '/needs-me');
+    expect(find.text('Search in the notes (stopped)'), findsOneWidget);
+    await tap(tester, 'Start it anyway');
+    final sent = service.requests.singleWhere(
+      (request) => request.url.path == '/api/app/works/start-anyway',
+    );
+    final waiting = (serviceExample['works'] as List)
+        .cast<Map<String, dynamic>>()
+        .singleWhere((work) => (work['waitsOn'] as List).isNotEmpty);
+    expect(jsonDecode(sent.body), {'workId': waiting['id']});
+  });
+
   testWidgets('changes the real settings, and shows what Foreman then says', (
     tester,
   ) async {
