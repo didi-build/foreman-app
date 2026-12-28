@@ -239,9 +239,29 @@ Usage? _usage(_Json? usage) => usage == null
     : Usage(
         models: _each(usage['models'], _modelUse),
         bills: _each(usage['bills'] ?? const [], _fixedBill),
+        billedThrough: usage['billedThrough'] as String?,
+        servers: _each(usage['servers'] ?? const [], _server),
       );
 
+Server _server(_Json server) => Server(
+  name: server['name'] as String,
+  detail: server['detail'] as String,
+  cpus: server['cpus'] as int,
+  memoryGb: server['memoryGb'] as int,
+  diskGb: server['diskGb'] as int,
+  region: server['region'] as String,
+  usdPerMonth: (server['usdPerMonth'] as num).toDouble(),
+  runs: _each(
+    server['runs'],
+    (part) => ServerPart(
+      name: part['name'] as String,
+      detail: part['detail'] as String,
+    ),
+  ),
+);
+
 FixedBill _fixedBill(_Json bill) => FixedBill(
+  id: bill['id'] as String,
   name: bill['name'] as String,
   detail: bill['detail'] as String,
   usdPerMonth: (bill['usdPerMonth'] as num).toDouble(),

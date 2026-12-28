@@ -16,6 +16,7 @@ import 'package:foreman_app/screens/missing_page.dart';
 import 'package:foreman_app/screens/opening_page.dart';
 import 'package:foreman_app/screens/passkeys_screen.dart';
 import 'package:foreman_app/screens/paths.dart';
+import 'package:foreman_app/screens/servers_page.dart';
 import 'package:foreman_app/screens/settings_screen.dart';
 import 'package:foreman_app/screens/sign_in_page.dart';
 import 'package:foreman_app/screens/update_notice.dart';
@@ -112,6 +113,15 @@ class _ForemanAppState extends State<ForemanApp> {
                   (workspace) => switch (workspace.usage) {
                     null => const MissingPage(),
                     final usage => ModelsPage(usage, today: workspace.today),
+                  },
+                ),
+              ),
+              GoRoute(
+                path: 'servers',
+                builder: (_, _) => _withWorkspace(
+                  (workspace) => switch (workspace.usage?.servers) {
+                    null || [] => const MissingPage(),
+                    final servers => ServersPage(servers),
                   },
                 ),
               ),

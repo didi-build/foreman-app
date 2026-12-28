@@ -347,8 +347,8 @@ void main() {
     tester,
   ) async {
     await open(tester, at: '/insights');
-    expect(find.text(r'$78.42'), findsOneWidget, reason: 'with the bills');
-    expect(find.text(r'$0.42'), findsOneWidget, reason: 'the models');
+    expect(find.text(r'$54.47'), findsOneWidget, reason: 'with the bills');
+    expect(find.text(r'$1.47'), findsOneWidget, reason: 'the models');
     await tester.drag(find.byType(ListView).last, const Offset(0, -900));
     await tester.pumpAndSettle();
     expect(control(RegExp(r'^Costs by project\n\$0\.67')), findsOneWidget);
@@ -359,6 +359,13 @@ void main() {
     // The older report did not count the wait yet.
     expect(find.text('Longest wait'), findsOneWidget);
     expect(find.text('2 days'), findsOneWidget);
+
+    await open(tester, at: '/insights/models');
+    expect(find.textContaining('own bill up to Dec 21.'), findsOneWidget);
+
+    await open(tester, at: '/insights/servers');
+    expect(find.text('Platform server'), findsOneWidget);
+    expect(find.text('github-receiver'), findsOneWidget);
 
     await open(tester, at: '/settings/log');
     expect(find.text('Developer run stopped: over its budget'), findsOneWidget);
@@ -380,6 +387,18 @@ void main() {
     },
   );
 
+  testWidgets('opens nothing behind DigitalOcean when no servers are sent', (
+    tester,
+  ) async {
+    final usage = {...service.workspace['usage']! as Map<String, dynamic>}
+      ..remove('servers');
+    service.workspace = {...service.workspace, 'usage': usage};
+    await open(tester, at: '/insights');
+    await tester.tap(find.text('DigitalOcean'));
+    await tester.pumpAndSettle();
+    expect(find.text('All costs'), findsOneWidget);
+  });
+
   testWidgets('counts only the models when a service sends no bills', (
     tester,
   ) async {
@@ -387,7 +406,7 @@ void main() {
       ..remove('bills');
     service.workspace = {...service.workspace, 'usage': usage};
     await open(tester, at: '/insights');
-    expect(find.text(r'$0.42'), findsNWidgets(2), reason: 'total and models');
+    expect(find.text(r'$1.47'), findsNWidgets(2), reason: 'total and models');
     expect(find.text('Hosting is not counted yet.'), findsOneWidget);
   });
 
