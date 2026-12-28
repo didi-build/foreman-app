@@ -233,14 +233,8 @@ CostEntry _cost(_Json entry) => CostEntry(
   usd: (entry['usd'] as num).toDouble(),
 );
 
-Usage? _usage(_Json? usage) {
-  if (usage == null) return null;
-  final windmill = usage['windmill'] as _Json?;
-  return Usage(
-    models: _each(usage['models'], _modelUse),
-    windmill: windmill == null ? null : _windmillUse(windmill),
-  );
-}
+Usage? _usage(_Json? usage) =>
+    usage == null ? null : Usage(models: _each(usage['models'], _modelUse));
 
 ModelUse _modelUse(_Json use) => ModelUse(
   day: use['day'] as String,
@@ -250,16 +244,6 @@ ModelUse _modelUse(_Json use) => ModelUse(
   inputTokens: (use['inputTokens'] as num).toInt(),
   cachedTokens: (use['cachedTokens'] as num).toInt(),
   outputTokens: (use['outputTokens'] as num).toInt(),
-);
-
-WindmillUse _windmillUse(_Json use) => WindmillUse(
-  month: use['month'] as String,
-  executions: (use['executions'] as num).toInt(),
-  usd: (use['usd'] as num).toDouble(),
-  byDay: {
-    for (final day in _each(use['days'], (day) => day))
-      day['day'] as String: (day['executions'] as num).toInt(),
-  },
 );
 
 DailyReport _report(_Json report) => DailyReport(

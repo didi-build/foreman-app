@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 /// The models named in the list. The rest are one line.
 const _namedModels = 4;
 
-/// The graphs of what the models and Windmill use (Foreman's ADR 0132).
+/// The graphs of what the models use (Foreman's ADR 0132).
 class UsageCards extends StatelessWidget {
   const UsageCards(this.usage, {required this.today, super.key});
 
@@ -20,7 +20,7 @@ class UsageCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Usage(:models, :windmill) = usage;
+    final Usage(:models) = usage;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.s3,
@@ -28,7 +28,6 @@ class UsageCards extends StatelessWidget {
         _SpendingCard(models, today: today),
         _RequestsCard(models, today: today),
         _TokensCard(models),
-        if (windmill != null) _WindmillCard(windmill),
       ],
     );
   }
@@ -254,46 +253,6 @@ class _TokensCard extends StatelessWidget {
                 ),
               ),
           ],
-        ),
-      ],
-    );
-  }
-}
-
-class _WindmillCard extends StatelessWidget {
-  const _WindmillCard(this.use);
-
-  final WindmillUse use;
-
-  @override
-  Widget build(BuildContext context) {
-    final WindmillUse(:month, :executions, :usd, :byDay) = use;
-    return _UsageCard(
-      title: 'Windmill executions',
-      headline: formatCount(executions),
-      detail: 'in ${monthName(month)}, \$${usd.round()} so far',
-      children: [
-        if (byDay.isNotEmpty)
-          ColumnChart(
-            name: 'Windmill executions by day',
-            format: _count,
-            formatAxis: formatCompact,
-            columns: [
-              for (final day in daysOfMonth(month))
-                ChartColumn(
-                  label: shortDate(day),
-                  parts: [
-                    (
-                      value: (byDay[day] ?? 0).toDouble(),
-                      color: context.colors.chartColors.first,
-                    ),
-                  ],
-                ),
-            ],
-          ),
-        const QuietNote(
-          'Windmill counts each started second of a run. Foreman keeps the days '
-          'from the first one it saved, so earlier days have no column.',
         ),
       ],
     );

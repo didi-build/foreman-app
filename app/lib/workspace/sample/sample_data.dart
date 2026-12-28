@@ -71,11 +71,6 @@ const _modelSpend = [
 ];
 
 Usage _usage(String today) {
-  final month = today.substring(0, 7);
-  final byDay = {
-    for (final (index, day) in daysOfMonth(month).indexed)
-      if (day.compareTo(today) <= 0) day: 500 + index * 377 % 900,
-  };
   return Usage(
     models: [
       for (final (index, day) in usageDaysEnding(today).indexed)
@@ -91,12 +86,6 @@ Usage _usage(String today) {
               outputTokens: (usd * 80000).round(),
             ),
     ],
-    windmill: WindmillUse(
-      month: month,
-      executions: byDay.values.fold(0, (sum, count) => sum + count),
-      usd: 30,
-      byDay: byDay,
-    ),
   );
 }
 

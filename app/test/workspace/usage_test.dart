@@ -33,9 +33,7 @@ void main() {
     expect(modelName('claude-sonnet-5-5'), 'claude-sonnet-5-5');
   });
 
-  test('knows the days of a month and of the last thirty days', () {
-    expect(daysOfMonth('2026-12'), hasLength(31));
-    expect(daysOfMonth('2028-02').last, '2028-02-29');
+  test('knows the last thirty days', () {
     expect(usageDaysEnding('2026-12-28').first, '2026-11-29');
     expect(shortDate('2026-12-05'), 'Dec 5');
   });

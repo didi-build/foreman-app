@@ -363,18 +363,7 @@
         "cachedTokens": 800,
         "outputTokens": 40
       }
-    ],
-    "windmill": {
-      "month": "2026-12",
-      "executions": 20500,
-      "usd": 30,
-      "days": [
-        {
-          "day": "2026-12-22",
-          "executions": 500
-        }
-      ]
-    }
+    ]
   },
   "log": [
     {

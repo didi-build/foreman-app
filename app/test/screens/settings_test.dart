@@ -218,7 +218,6 @@ void main() {
 
       await open('/insights');
       await expectScreen(tester, 'insights-$look');
-      await scrollTo(tester, find.text('Windmill executions'));
       await scrollTo(tester, control(RegExp('^Daily report')));
       await expectScreen(tester, 'insights-more-$look');
       await open('/settings');

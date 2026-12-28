@@ -413,35 +413,12 @@ class ModelUse {
   final int outputTokens;
 }
 
-/// Windmill's executions in its current month.
-class WindmillUse {
-  const WindmillUse({
-    required this.month,
-    required this.executions,
-    required this.usd,
-    required this.byDay,
-  });
-
-  /// As YYYY-MM.
-  final String month;
-  final int executions;
-
-  /// What the month costs so far.
-  final double usd;
-
-  /// The days that are known, by day.
-  final Map<String, int> byDay;
-}
-
-/// What the models and Windmill used, for the graphs.
+/// What the models used, for the graphs.
 class Usage {
-  const Usage({required this.models, required this.windmill});
+  const Usage({required this.models});
 
   /// The last thirty days.
   final List<ModelUse> models;
-
-  /// Null until Foreman has read it once.
-  final WindmillUse? windmill;
 }
 
 class DailyReport {

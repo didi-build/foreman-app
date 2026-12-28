@@ -349,14 +349,8 @@ void main() {
   ) async {
     await open(tester, at: '/insights');
     expect(find.text(r'$0.42'), findsNWidgets(2), reason: 'total and model');
-    Future<void> scrollDown() async {
-      await tester.drag(find.byType(ListView).last, const Offset(0, -700));
-      await tester.pumpAndSettle();
-    }
-
-    await scrollDown();
-    expect(find.text('20,500'), findsOneWidget);
-    await scrollDown();
+    await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+    await tester.pumpAndSettle();
     expect(control(RegExp(r'^Team costs\n\$0\.67')), findsOneWidget);
     expect(find.text('2 moved forward'), findsOneWidget);
 

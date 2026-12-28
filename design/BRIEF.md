@@ -110,7 +110,7 @@ faster while they work. Reduced motion is always respected and stops all of it.
   - A number on the menu, the Dashboard, its Needs me tab and each project says how many things
     wait for Didi.
   - Insights is its own section. Each part says what it does not cover.
-  - Insights opens with graphs: spending, requests, tokens and Windmill executions. Didi picked this
+  - Insights opens with graphs: spending, requests and tokens. Didi picked this
     on 2026-12-28 over cards that answer a question first, which can come back later. A touch on a
     column shows its amount.
   - A setting whose alert is not built says so.
