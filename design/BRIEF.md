@@ -114,6 +114,9 @@ faster while they work. Reduced motion is always respected and stops all of it.
   - A number on the menu, its Needs me tile and each project says how many things wait for Didi.
   - A newer version of the app is a slim pill above the page, never over it. One tap downloads and
     installs it, the pill fills as it downloads, and its cross hides it.
+  - Every page has the header of the chat: the menu on the left, no line under it and no settings
+    on the right, as Didi asked on 2026-12-28. A page that another page opens, such as a thread or
+    one project's settings, has the way back in place of the menu.
   - The menu is tiles, as Didi picked on 2026-12-28. The Chat tile opens in place to its open
     threads. A project that needs Didi is a short tile, with who waits, and the quiet projects fold
     under them. A thread shows every persona who waits, and a title that is too long slides to its

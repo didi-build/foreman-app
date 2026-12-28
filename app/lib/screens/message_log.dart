@@ -81,7 +81,8 @@ class _MessageLogState extends State<MessageLog> {
 
   @override
   Widget build(BuildContext context) {
-    final Conversation(:messages, :typing, :hasOlder) = _conversation;
+    final Conversation(:typing, :hasOlder) = _conversation;
+    final messages = _conversation.messages.where(_showsSomething).toList();
     final notice = widget.notice;
     // From the end upwards.
     final rows = [
@@ -145,6 +146,18 @@ class _MessageLogState extends State<MessageLog> {
       ),
     );
   }
+
+  /// A message that is only the card of a piece of work goes away with that work. Its bubble would
+  /// be empty, with the persona's face beside nothing.
+  bool _showsSomething(Message message) => switch (message) {
+    PersonaMessage(
+      text: null,
+      choices: null,
+      card: WorkCardRef(:final workId),
+    ) =>
+      widget.workspace.works.any((work) => work.id == workId),
+    _ => true,
+  };
 
   Widget _bubble(List<Message> messages, int index, Persona? typing) {
     final message = messages[index];

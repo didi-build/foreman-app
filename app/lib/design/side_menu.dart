@@ -59,7 +59,7 @@ class MenuThread {
   final VoidCallback onOpen;
 }
 
-/// The menu that slides over the main chat. Back, Escape or a tap beside it closes it.
+/// The menu that slides over the page. Back, Escape or a tap beside it closes it.
 ///
 /// The projects that need Didi are tiles, and the others fold away. Settings stays at the bottom.
 class SideMenu extends StatelessWidget {

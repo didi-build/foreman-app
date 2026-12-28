@@ -77,8 +77,9 @@ class _SettingsScreenState extends State<SettingsScreen> with RunsCommands {
     ValueChanged<T> changing<T>(SettingsChange Function(T) change) =>
         (value) => run(widget.client.changeSettings(change(value)));
 
-    return PageFrame(
+    return PageFrame.section(
       title: 'Settings',
+      workspace: widget.workspace,
       error: commandError,
       body: _Groups([
         SettingsGroup(
@@ -237,7 +238,7 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen>
     final ProjectSettingsScreen(:workspace, :project, :client) = widget;
     final settings = workspace.settings;
     final registries = project.packageRegistries.join(', ');
-    return PageFrame(
+    return PageFrame.within(
       title: project.name,
       subtitle: 'Project settings',
       error: commandError,

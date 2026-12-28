@@ -34,8 +34,9 @@ class _InsightsPageState extends State<InsightsPage> {
         if (_projectId == null || entry.projectId == _projectId) entry,
     ];
     final latest = reports.firstOrNull;
-    return PageFrame(
+    return PageFrame.section(
       title: 'Insights',
+      workspace: widget.workspace,
       body: ListView(
         padding: const EdgeInsets.only(top: 14, bottom: Space.s6),
         children: [

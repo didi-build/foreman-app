@@ -51,6 +51,23 @@ void main() {
     expect(find.text('Dark theme'), findsWidgets);
   });
 
+  testWidgets(
+    'opens the same menu from every section, which back leaves for the chat',
+    (tester) async {
+      for (final page in ['/needs-me', '/plans', '/insights', '/settings']) {
+        await openApp(tester, at: page);
+        expect(control(RegExp('^Back')), findsNothing, reason: page);
+        await tap(tester, 'Menu, 1 waiting for you');
+        expect(control('Plans').hitTestable(), findsWidgets, reason: page);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(control('Main chat'), findsOneWidget, reason: page);
+      }
+    },
+  );
+
   testWidgets('sorts the open threads by whose turn it is', (tester) async {
     await openApp(tester, client: HandClient(workspace: busyWorkspace()));
     await tap(tester, RegExp('^Menu'));
@@ -119,7 +136,6 @@ void main() {
   testWidgets('folds every project once none needs Didi', (tester) async {
     await openApp(tester, at: '/needs-me');
     await tap(tester, 'Three in a row');
-    await tap(tester, 'Back');
     await tap(tester, 'Menu');
     expect(find.text('launchpad').hitTestable(), findsNothing);
     await tap(tester, '3 projects');
@@ -193,7 +209,8 @@ void main() {
     expect(control('Thread'), findsOneWidget);
     await tap(tester, RegExp('^Back'));
     expect(find.text('Weekly cost summary'), findsOneWidget);
-    await tap(tester, 'Back');
+    await tap(tester, RegExp('^Menu'));
+    await tap(tester, RegExp('^Chat'));
     expect(control('Main chat'), findsOneWidget);
   });
 

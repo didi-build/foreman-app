@@ -2,7 +2,10 @@
 // pages and the client together, used the way Didi uses them.
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:foreman_app/design/message_bubble.dart';
+import 'package:foreman_app/design/persona_avatar.dart';
 import 'package:foreman_app/platform/phone/phone_storage.dart';
+import 'package:foreman_app/screens/message_log.dart';
 import 'package:foreman_app/workspace/client.dart';
 import 'package:foreman_app/workspace/personas.dart';
 import 'package:foreman_app/workspace/sample/sample_data.dart';
@@ -131,6 +134,30 @@ void main() {
     expect(find.textContaining('waiting for you'), findsNothing);
     expect(control('One step at a time'), findsNothing);
   });
+
+  testWidgets(
+    'leaves out the card of work that is gone, and no face in its place',
+    (tester) async {
+      await openApp(
+        tester,
+        client: HandClient(
+          workspace: _mainChatWith(const [
+            PersonaMessage('1', Persona.product, text: 'Two things.'),
+            PersonaMessage('2', Persona.product, card: WorkCardRef('gone')),
+            PersonaMessage('3', Persona.product, card: WorkCardRef('gone-too')),
+          ]),
+        ),
+      );
+      final face = find.descendant(
+        of: find.byType(MessageLog),
+        matching: find.byType(PersonaAvatar),
+      );
+      expect(
+        tester.getBottomLeft(face).dy,
+        closeTo(tester.getBottomLeft(find.byType(PersonaBubble)).dy, 1),
+      );
+    },
+  );
 
   testWidgets('answers what it cost with a card', (tester) async {
     await openApp(tester);

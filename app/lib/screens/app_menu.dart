@@ -1,3 +1,5 @@
+import 'package:foreman_app/design/line_icon.dart';
+import 'package:foreman_app/design/page_header.dart';
 import 'package:foreman_app/design/side_menu.dart';
 import 'package:foreman_app/screens/paths.dart';
 import 'package:foreman_app/workspace/personas.dart';
@@ -6,7 +8,16 @@ import 'package:foreman_app/workspace/work.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Every section of the app, every project and every open thread, from the main chat.
+/// The button that opens the menu, on every page that the menu itself opens.
+HeaderAction openMenu(BuildContext context, Workspace workspace) =>
+    HeaderAction(
+      icon: LineIcons.menu,
+      label: 'Menu',
+      count: needingDidi(workspace).length,
+      onTap: Scaffold.of(context).openDrawer,
+    );
+
+/// Every section of the app, every project and every open thread.
 class AppMenu extends StatelessWidget {
   const AppMenu(this.workspace, {super.key});
 
@@ -42,7 +53,7 @@ class AppMenu extends StatelessWidget {
     }
 
     return SideMenu(
-      onChat: close,
+      onChat: open(Paths.chat),
       threads: [
         ?threads('Waiting for you', Turn.didi),
         ?threads('The team is on it', Turn.team),

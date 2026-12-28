@@ -57,10 +57,6 @@ class _WorksScreenState extends State<WorksScreen> with RunsCommands {
         openThread: (workId) => context.push(Paths.thread(workId)),
       ),
       onFilter: (projectId) => context.go(widget.section.path(projectId)),
-      onOpenSettings: () => context.push(switch (widget.projectId) {
-        null => Paths.settings,
-        final projectId => Paths.projectSettings(projectId),
-      }),
     );
   }
 }
