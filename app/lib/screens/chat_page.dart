@@ -4,6 +4,7 @@ import 'package:foreman_app/design/page_header.dart';
 import 'package:foreman_app/design/persona_avatar.dart';
 import 'package:foreman_app/design/pills.dart';
 import 'package:foreman_app/design/tokens.dart';
+import 'package:foreman_app/screens/app_menu.dart';
 import 'package:foreman_app/screens/error_line.dart';
 import 'package:foreman_app/screens/message_log.dart';
 import 'package:foreman_app/screens/work_actions.dart';
@@ -192,13 +193,7 @@ class _ChatHeader extends StatelessWidget {
     if (work == null) {
       return PageHeader(
         title: 'Foreman',
-        hasEdge: false,
-        start: HeaderAction(
-          icon: LineIcons.menu,
-          label: 'Menu',
-          count: needingDidi(workspace).length,
-          onTap: Scaffold.of(context).openDrawer,
-        ),
+        start: openMenu(context, workspace),
         subtitle: _mainSubtitle,
         face: const PersonaAvatar(Persona.foreman),
       );
@@ -207,7 +202,6 @@ class _ChatHeader extends StatelessWidget {
     final team = work.team.isEmpty ? '' : ', with ${listNames(work.team)}';
     return PageHeader(
       title: work.title,
-      hasEdge: false,
       subtitle: '$project$team',
       start: HeaderAction(
         icon: LineIcons.back,

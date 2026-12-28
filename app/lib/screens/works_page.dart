@@ -1,6 +1,5 @@
 import 'package:foreman_app/design/empty_card.dart';
 import 'package:foreman_app/design/line_icon.dart';
-import 'package:foreman_app/design/page_header.dart';
 import 'package:foreman_app/design/tappable.dart';
 import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/design/view_choice.dart';
@@ -18,7 +17,6 @@ class WorksPage extends StatelessWidget {
     required this.projectId,
     required this.actions,
     required this.onFilter,
-    required this.onOpenSettings,
     this.error,
     super.key,
   }) : _title = 'Needs me',
@@ -30,7 +28,6 @@ class WorksPage extends StatelessWidget {
     required this.projectId,
     required this.actions,
     required this.onFilter,
-    required this.onOpenSettings,
     this.error,
     super.key,
   }) : _title = 'Plans',
@@ -42,21 +39,16 @@ class WorksPage extends StatelessWidget {
   final String? projectId;
   final WorkActions actions;
   final ValueChanged<String?> onFilter;
-  final VoidCallback onOpenSettings;
   final String? error;
   final String _title;
   final Widget Function(List<Work> works, _CardOf card) _body;
 
   @override
   Widget build(BuildContext context) {
-    return PageFrame(
+    return PageFrame.section(
       title: _title,
+      workspace: workspace,
       error: error,
-      end: HeaderAction(
-        icon: LineIcons.settings,
-        label: projectId == null ? 'Settings' : 'Project settings',
-        onTap: onOpenSettings,
-      ),
       body: Column(
         children: [
           Padding(

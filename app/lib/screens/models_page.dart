@@ -12,7 +12,7 @@ class ModelsPage extends StatelessWidget {
   final String today;
 
   @override
-  Widget build(BuildContext context) => PageFrame(
+  Widget build(BuildContext context) => PageFrame.within(
     title: 'Models',
     otherwise: Paths.insights,
     body: ListView(

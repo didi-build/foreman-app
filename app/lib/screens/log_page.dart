@@ -60,7 +60,7 @@ class _LogPageState extends State<LogPage> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final shown = widget.events.where(_filter.matches).toList();
-    return PageFrame(
+    return PageFrame.within(
       title: 'Developer log',
       subtitle: 'Newest first',
       otherwise: Paths.settings,

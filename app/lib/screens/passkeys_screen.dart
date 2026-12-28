@@ -65,7 +65,7 @@ class _PasskeysScreenState extends State<PasskeysScreen> with RunsCommands {
   @override
   Widget build(BuildContext context) {
     final known = _known;
-    return PageFrame(
+    return PageFrame.within(
       title: 'Passkeys',
       otherwise: Paths.settings,
       error: commandError,
