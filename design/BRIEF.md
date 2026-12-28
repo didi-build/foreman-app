@@ -122,8 +122,15 @@ faster while they work. Reduced motion is always respected and stops all of it.
   - The threads in the menu are sorted by whose turn it is: "Waiting for you" with a dot, "The team
     is on it" with a progress ring, and "Not moving now" with a pause and the reason.
   - Plans has its own tile, which Didi picked on 2026-12-28 over a tab in a Dashboard. It sorts
-    every plan into Proposed, Active and Done, as a list or a board, and Done starts folded. Needs
-    me shows only what waits for Didi. There is no Dashboard any more.
+    every plan into Proposed, Active, Done and Closed, as a list or a board, and the last two start
+    folded. Needs me shows only what waits for Didi. There is no Dashboard any more.
+  - An open plan can be closed from its card, as "Won't do" or "Already done", which Didi approved
+    on 2026-12-28. The choice opens in place, and only "Close it" does it. A closed plan folds
+    under Done in Plans with "Reopen", and in a chat its card stays where it is.
+  - A project is archived from its own settings, with no second question, since nothing is lost. It
+    waits at the end of Settings with "Restore".
+  - What closes or archives says so for a few seconds in a pill over the end of the page, with
+    "Undo".
   - Insights is its own section. Each part says what it does not cover.
   - Insights opens with one card of all costs, by day and by part. Each part can open a page of
     its own. Didi approved this on 2026-12-28.

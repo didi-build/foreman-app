@@ -21,6 +21,38 @@ Future<void> openWholeMenu(WidgetTester tester) async {
   await tap(tester, '2 quiet projects');
 }
 
+/// Brings what a card holds onto the screen.
+Future<void> scrollTo(WidgetTester tester, String text) async {
+  await tester.ensureVisible(find.text(text));
+  await tester.pumpAndSettle();
+}
+
+/// Scrolls Plans to a folded group and opens it.
+Future<void> openGroup(WidgetTester tester, String title) async {
+  await tester.dragUntilVisible(
+    find.text(title),
+    find.byType(ListView).last,
+    const Offset(0, -200),
+  );
+  // Clear of what floats over the end of the page.
+  await tester.drag(find.byType(ListView).last, const Offset(0, -400));
+  await tester.pumpAndSettle();
+  await tap(tester, title);
+}
+
+Future<void> backToTop(WidgetTester tester) async {
+  await tester.drag(find.byType(ListView).last, const Offset(0, 2000));
+  await tester.pumpAndSettle();
+}
+
+/// Opens the card of [title] and its form to close it.
+Future<void> openCloseForm(WidgetTester tester, String title) async {
+  await tester.tap(find.text(title));
+  await tester.pumpAndSettle();
+  await scrollTo(tester, 'Close this plan');
+  await tap(tester, 'Close this plan');
+}
+
 void main() {
   testWidgets('reaches every section and project from the menu', (
     tester,
@@ -226,6 +258,88 @@ void main() {
     expect(find.text('Proposed 0'), findsNothing);
   });
 
+  testWidgets(
+    'closes a plan as done, and opens it again from the end of Plans',
+    (tester) async {
+      await openApp(tester, at: '/plans');
+      await openCloseForm(tester, 'Dark theme');
+      expect(find.textContaining('open steps stop'), findsOneWidget);
+      await tap(tester, RegExp('^Already done'));
+      await tester.enterText(find.byType(TextField), 'Built it by hand');
+      await tap(tester, 'Close it');
+      await backToTop(tester);
+      expect(find.text('Active 2'), findsOneWidget);
+      expect(find.text('Dark theme'), findsNothing);
+      await openGroup(tester, 'Closed 1');
+      expect(find.text('Already done, today'), findsOneWidget);
+      expect(find.text('Built it by hand'), findsOneWidget);
+      await tester.drag(find.byType(ListView).last, const Offset(0, -400));
+      await tester.pumpAndSettle();
+      await tap(tester, 'Reopen');
+      await backToTop(tester);
+      expect(find.text('Active 3'), findsOneWidget);
+      expect(find.textContaining('Closed'), findsNothing);
+    },
+  );
+
+  testWidgets('takes a closed plan back with Undo, as it was', (tester) async {
+    await openApp(tester, at: '/needs-me');
+    await openCloseForm(tester, 'Add a How it works section');
+    await tap(tester, 'Close it');
+    expect(find.text('Nothing needs you'), findsOneWidget);
+    await tap(tester, 'Undo');
+    expect(control('Three in a row'), findsOneWidget);
+  });
+
+  testWidgets('keeps the plan, and forgets the form, with "Keep it"', (
+    tester,
+  ) async {
+    await openApp(tester, at: '/plans');
+    await openCloseForm(tester, 'Dark theme');
+    await tap(tester, 'Keep it');
+    expect(find.text('Close this plan as'), findsNothing);
+    expect(find.text('Closed 1'), findsNothing);
+    expect(find.text('Open the thread'), findsOneWidget);
+  });
+
+  testWidgets('a closed plan leaves the open threads and says so in its own', (
+    tester,
+  ) async {
+    await openApp(tester, at: '/thread/dark-theme');
+    await scrollTo(tester, 'Close this plan');
+    await tap(tester, 'Close this plan');
+    await tap(tester, 'Close it');
+    expect(find.text("Won't do, today"), findsOneWidget);
+    expect(find.text('Undo'), findsNothing);
+    await tap(tester, RegExp('^Back'));
+    expect(control(RegExp('Dark theme')), findsNothing);
+  });
+
+  testWidgets('offers no way to close what is done', (tester) async {
+    await openApp(tester, at: '/plans?project=form-trial');
+    await tap(tester, 'Done 1');
+    await tester.tap(find.text('Thank you page'));
+    await tester.pumpAndSettle();
+    expect(find.text('Open the thread'), findsOneWidget);
+    expect(find.text('Close this plan'), findsNothing);
+  });
+
+  testWidgets('keeps what Didi wrote when closing does not go through', (
+    tester,
+  ) async {
+    final client = HandClient(
+      workspace: createSampleWorkspace(DateTime.utc(2026, 12, 22, 15)),
+      refuses: true,
+    );
+    await openApp(tester, client: client, at: '/plans');
+    await openCloseForm(tester, 'Dark theme');
+    await tester.enterText(find.byType(TextField), 'Not now');
+    await tap(tester, 'Close it');
+    expect(client.commands, ['close dark-theme: wontDo Not now']);
+    expect(find.textContaining('Try again'), findsOneWidget);
+    expect(find.text('Not now'), findsOneWidget);
+  });
+
   testWidgets('says so in Needs me when a pick does not go through', (
     tester,
   ) async {
@@ -254,6 +368,12 @@ void main() {
       await tap(tester, view);
       await expectTappable(tester);
     }
+    await openApp(tester, at: '/plans');
+    await openCloseForm(tester, 'Dark theme');
+    await expectTappable(tester);
+    await tap(tester, 'Close it');
+    await openGroup(tester, 'Closed 1');
+    await expectTappable(tester);
     semantics.dispose();
   });
 
@@ -281,6 +401,14 @@ void main() {
       await expectScreen(tester, 'plans-list-$look');
       await tap(tester, 'Board');
       await expectScreen(tester, 'plans-board-$look');
+      await openApp(tester, brightness: brightness, at: '/plans');
+      await openCloseForm(tester, 'Dark theme');
+      await expectScreen(tester, 'plans-closing-$look');
+      await tap(tester, 'Close it');
+      await openGroup(tester, 'Closed 1');
+      await tester.drag(find.byType(ListView).last, const Offset(0, -600));
+      await tester.pumpAndSettle();
+      await expectScreen(tester, 'plans-closed-$look');
     });
   }
 
@@ -290,5 +418,8 @@ void main() {
     await expectScreen(tester, 'menu-large-text');
     await openApp(tester, textScale: 2, at: '/needs-me');
     await expectScreen(tester, 'needs-me-large-text');
+    await openApp(tester, textScale: 2, at: '/plans?project=launchpad');
+    await openCloseForm(tester, 'Dark theme');
+    await expectScreen(tester, 'plans-closing-large-text');
   });
 }

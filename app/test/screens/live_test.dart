@@ -207,6 +207,85 @@ void main() {
     expect(find.text('Too busy'), findsOneWidget);
   });
 
+  testWidgets('tells Foreman what Didi closes, reopens and archives', (
+    tester,
+  ) async {
+    final live = service.connect(way);
+    await live.closePlan('w', CloseMark.alreadyDone, reason: 'By hand');
+    await live.reopenPlan('w');
+    await live.archiveProject('p1', archived: true);
+    await live.archiveProject('p1', archived: false);
+    expect(_sentTo(service, 'closures'), [
+      {'workId': 'w', 'mark': 'already_done', 'reason': 'By hand'},
+      {'workId': 'w', 'mark': 'reopened'},
+      {'projectId': 'p1', 'mark': 'archived'},
+      {'projectId': 'p1', 'mark': 'reopened'},
+    ]);
+  });
+
+  testWidgets('shows what Foreman says is closed or archived', (tester) async {
+    service.workspace = {
+      ...serviceExample,
+      'projects': [
+        for (final project
+            in (serviceExample['projects'] as List)
+                .cast<Map<String, dynamic>>())
+          {
+            ...project,
+            if (project['id'] == 'p2') 'archivedAt': '2026-12-20T15:00:00.000Z',
+          },
+      ],
+      'works': [
+        for (final work
+            in (serviceExample['works'] as List).cast<Map<String, dynamic>>())
+          if (work['projectId'] != 'p2')
+            {
+              ...work,
+              if (work['id'] == 'search') ...{
+                'canClose': false,
+                'closed': {
+                  'mark': 'wont_do',
+                  'reason': 'Too big',
+                  'at': '2026-12-21T15:00:00.000Z',
+                },
+              },
+            },
+      ],
+    };
+    await open(tester, at: '/plans');
+    expect(find.text('Clock'), findsNothing);
+    await tester.drag(find.byType(ListView), const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Closed 1');
+    expect(find.text("Won't do, Dec 21"), findsOneWidget);
+    expect(find.text('Too big'), findsOneWidget);
+    await open(tester, at: '/settings/project/p2');
+    expect(find.text('Since Dec 20'), findsOneWidget);
+  });
+
+  testWidgets('offers neither with a service that is older than the app', (
+    tester,
+  ) async {
+    service.workspace = {
+      ...serviceExample,
+      for (final list in ['projects', 'works'])
+        list: [
+          for (final item
+              in (serviceExample[list] as List).cast<Map<String, dynamic>>())
+            {...item}
+              ..remove('archivedAt')
+              ..remove('closed')
+              ..remove('canClose'),
+        ],
+    };
+    await open(tester, at: '/thread/thread-1');
+    expect(find.text('Close this plan'), findsNothing);
+    await open(tester, at: '/settings/project/p1');
+    await tester.drag(find.byType(ListView), const Offset(0, -900));
+    await tester.pumpAndSettle();
+    expect(find.text('Archive this project'), findsNothing);
+  });
+
   testWidgets('shows a thread as the team left it, with its plan', (
     tester,
   ) async {

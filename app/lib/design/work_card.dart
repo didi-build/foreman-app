@@ -1,5 +1,6 @@
 import 'package:foreman_app/design/bar.dart';
 import 'package:foreman_app/design/choice_list.dart';
+import 'package:foreman_app/design/close_plan.dart';
 import 'package:foreman_app/design/line_icon.dart';
 import 'package:foreman_app/design/persona_avatar.dart';
 import 'package:foreman_app/design/request_card.dart';
@@ -24,6 +25,8 @@ class WorkCardActions {
     required this.openThread,
     required this.answerRequest,
     required this.openPage,
+    required this.close,
+    required this.reopen,
   });
 
   final VoidCallback build;
@@ -36,6 +39,10 @@ class WorkCardActions {
 
   /// Opens a page outside the app.
   final ValueChanged<Uri> openPage;
+
+  /// Whether it was closed.
+  final Future<bool> Function(CloseMark mark, String reason) close;
+  final VoidCallback reopen;
 }
 
 /// One piece of work, the same card in the main chat, in its thread and on the Needs me and Plans
@@ -45,6 +52,7 @@ class WorkCard extends StatefulWidget {
     required this.work,
     required this.projectName,
     required this.paused,
+    required this.today,
     required this.actions,
     this.inOwnThread = false,
     super.key,
@@ -53,6 +61,9 @@ class WorkCard extends StatefulWidget {
   final Work work;
   final String projectName;
   final bool paused;
+
+  /// Today, as YYYY-MM-DD.
+  final String today;
   final WorkCardActions actions;
 
   /// In the work's own thread the card starts open and has no button to open that thread.
@@ -66,13 +77,31 @@ class _WorkCardState extends State<WorkCard>
     with AutomaticKeepAliveClientMixin {
   late bool _open = widget.inOwnThread;
 
+  /// Didi is choosing how to close the plan.
+  bool _isClosing = false;
+
   /// A card Didi opened or closed stays so when it scrolls out of sight.
   @override
-  bool get wantKeepAlive => _open != widget.inOwnThread;
+  bool get wantKeepAlive => _isClosing || _open != widget.inOwnThread;
 
   void _toggle() {
-    setState(() => _open = !_open);
+    setState(() {
+      _open = !_open;
+      _isClosing = false;
+    });
     updateKeepAlive();
+  }
+
+  void _setClosing(bool isClosing) {
+    setState(() => _isClosing = isClosing);
+    updateKeepAlive();
+  }
+
+  Future<bool> _close(CloseMark mark, String reason) async {
+    final taken = await widget.actions.close(mark, reason);
+    // The same card may come back open.
+    if (taken && mounted) _setClosing(false);
+    return taken;
   }
 
   void _showWhole() {
@@ -83,6 +112,15 @@ class _WorkCardState extends State<WorkCard>
   Widget build(BuildContext context) {
     super.build(context);
     final WorkCard(:work, :paused, :actions, :inOwnThread) = widget;
+    if (work.closed case final closed?) {
+      return ClosedPlanCard(
+        title: work.title,
+        projectName: widget.projectName,
+        closed: closed,
+        today: widget.today,
+        onReopen: actions.reopen,
+      );
+    }
     final status = statusOf(work, paused: paused);
     return SurfaceCard(
       edge: context.colors.edge(status.persona),
@@ -109,47 +147,67 @@ class _WorkCardState extends State<WorkCard>
               child: _open
                   ? Padding(
                       padding: const EdgeInsets.only(top: Space.s3),
-                      child: _Details(work: work, persona: status.persona),
+                      child: _isClosing
+                          ? ClosePlanForm(
+                              openSteps: work.steps
+                                  .where(
+                                    (step) => stepState(step) != TaskState.done,
+                                  )
+                                  .length,
+                              onClose: _close,
+                              onKeep: () => _setClosing(false),
+                            )
+                          : _Details(work: work, persona: status.persona),
                     )
                   : const SizedBox(width: double.infinity),
             ),
           ],
         ),
-        ...switch (work.need) {
-          DesignPick(:final options) => [
-            DesignOptions(options, onPick: actions.pickDesign),
-          ],
-          final OpenRequests need => [_Requests(need, actions: actions)],
-          PlanApproval() => [
-            Row(
-              spacing: Space.s2,
-              children: [
-                Expanded(
-                  child: FilledButton(
-                    onPressed: actions.build,
-                    child: const Text('Build it'),
+        if (!_isClosing) ...[
+          ...switch (work.need) {
+            DesignPick(:final options) => [
+              DesignOptions(options, onPick: actions.pickDesign),
+            ],
+            final OpenRequests need => [_Requests(need, actions: actions)],
+            PlanApproval() => [
+              Row(
+                spacing: Space.s2,
+                children: [
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: actions.build,
+                      child: const Text('Build it'),
+                    ),
                   ),
-                ),
-                OutlinedButton(
-                  onPressed: actions.change,
-                  child: const Text('Change'),
-                ),
-              ],
-            ),
-          ],
-          Question() when !inOwnThread => [
-            FilledButton(
+                  OutlinedButton(
+                    onPressed: actions.change,
+                    child: const Text('Change'),
+                  ),
+                ],
+              ),
+            ],
+            Question() when !inOwnThread => [
+              FilledButton(
+                onPressed: actions.openThread,
+                child: const Text('Answer in the thread'),
+              ),
+            ],
+            Question() || null => const [],
+          },
+          if (_open && !inOwnThread && work.need is! Question)
+            OutlinedButton(
               onPressed: actions.openThread,
-              child: const Text('Answer in the thread'),
+              child: const Text('Open the thread'),
             ),
-          ],
-          Question() || null => const [],
-        },
-        if (_open && !inOwnThread && work.need is! Question)
-          OutlinedButton(
-            onPressed: actions.openThread,
-            child: const Text('Open the thread'),
-          ),
+          if (_open && work.canClose)
+            TextButton(
+              onPressed: () => _setClosing(true),
+              style: TextButton.styleFrom(
+                foregroundColor: context.colors.textMuted,
+              ),
+              child: const Text('Close this plan'),
+            ),
+        ],
       ],
     );
   }

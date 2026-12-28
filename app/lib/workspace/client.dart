@@ -61,6 +61,14 @@ abstract interface class ForemanClient {
   /// Answers an open request. Fails when it was answered or replaced in the meantime.
   Future<void> answerRequest(String requestId, Answer answer);
 
+  /// Stops a plan until it is opened again. Nothing of it is lost.
+  Future<void> closePlan(String workId, CloseMark mark, {String reason = ''});
+
+  Future<void> reopenPlan(String workId);
+
+  /// Hides a project and stops its work, or brings it back.
+  Future<void> archiveProject(String projectId, {required bool archived});
+
   Future<void> pickDesign(String workId, String option);
 
   Future<void> changeSettings(SettingsChange change);

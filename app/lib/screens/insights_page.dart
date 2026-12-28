@@ -28,7 +28,8 @@ class _InsightsPageState extends State<InsightsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final Workspace(:reports, :today, :projects, :usage) = widget.workspace;
+    final Workspace(:reports, :today, :projectsWithCosts, :usage) =
+        widget.workspace;
     final costs = [
       for (final entry in widget.workspace.costs)
         if (_projectId == null || entry.projectId == _projectId) entry,
@@ -66,7 +67,11 @@ class _InsightsPageState extends State<InsightsPage> {
                   headline: formatUsd(totalCost(costs)),
                   detail: 'this week',
                   children: [
-                    _CostDetails(costs, projects: projects, today: today),
+                    _CostDetails(
+                      costs,
+                      projects: projectsWithCosts,
+                      today: today,
+                    ),
                     const QuietNote(
                       'Counts the work of the team. Hosting is in All costs.',
                     ),

@@ -160,7 +160,7 @@ Turn turnOf(Work work, {required bool paused}) {
 
 /// The threads that are not done: what needs Didi first, each group in the workspace's own order.
 List<Work> openThreads(Workspace workspace) {
-  final open = workspace.works.where((work) => work.stage != WorkStage.done);
+  final open = workspace.works.where((work) => work.isOpen);
   return [
     ...open.where((work) => work.need != null),
     ...open.where((work) => work.need == null),
@@ -178,11 +178,15 @@ List<Work> waitingForNextStep(Workspace workspace) => [
     if (work.working == false) work,
 ];
 
-Iterable<Work> _buildsNotWaitingForDidi(Workspace workspace) => workspace.works
-    .where((work) => work.stage == WorkStage.building && work.need == null);
+Iterable<Work> _buildsNotWaitingForDidi(Workspace workspace) =>
+    workspace.works.where(
+      (work) =>
+          work.isOpen && work.stage == WorkStage.building && work.need == null,
+    );
 
 String projectName(Workspace workspace, String projectId) =>
     workspace.projects
+        .followedBy(workspace.archived)
         .where((project) => project.id == projectId)
         .firstOrNull
         ?.name ??
