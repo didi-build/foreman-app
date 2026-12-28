@@ -30,6 +30,10 @@ List<ModelTotal> modelTotals(List<ModelUse> uses) {
   });
 }
 
+/// A round amount beside a grid line: "$5", or "$0.50" when it is not whole.
+String formatAxisUsd(double usd) =>
+    usd == usd.roundToDouble() ? '\$${usd.round()}' : formatUsd(usd);
+
 /// A model's name without its maker: "DeepSeek-V4-Pro" for "deepseek-ai/DeepSeek-V4-Pro".
 String modelName(String model) => model.substring(model.lastIndexOf('/') + 1);
 

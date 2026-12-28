@@ -10,6 +10,7 @@ import 'package:foreman_app/screens/chat_screen.dart';
 import 'package:foreman_app/screens/dashboard_screen.dart';
 import 'package:foreman_app/screens/drafts.dart';
 import 'package:foreman_app/screens/insights_page.dart';
+import 'package:foreman_app/screens/models_page.dart';
 import 'package:foreman_app/screens/log_page.dart';
 import 'package:foreman_app/screens/missing_page.dart';
 import 'package:foreman_app/screens/opening_page.dart';
@@ -92,6 +93,17 @@ class _ForemanAppState extends State<ForemanApp> {
           GoRoute(
             path: 'insights',
             builder: (_, _) => _withWorkspace(InsightsPage.new),
+            routes: [
+              GoRoute(
+                path: 'models',
+                builder: (_, _) => _withWorkspace(
+                  (workspace) => switch (workspace.usage) {
+                    null => const MissingPage(),
+                    final usage => ModelsPage(usage, today: workspace.today),
+                  },
+                ),
+              ),
+            ],
           ),
           GoRoute(
             path: 'settings',

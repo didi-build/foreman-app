@@ -4,15 +4,15 @@ import 'package:foreman_app/design/quiet_note.dart';
 import 'package:foreman_app/design/settings_group.dart';
 import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/design/view_choice.dart';
+import 'package:foreman_app/screens/cost_overview.dart';
 import 'package:foreman_app/screens/page_frame.dart';
 import 'package:foreman_app/screens/project_filter.dart';
-import 'package:foreman_app/screens/usage_cards.dart';
 import 'package:foreman_app/workspace/costs.dart';
 import 'package:foreman_app/workspace/personas.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The graphs of what is used, then the team's costs and the daily report. Scans and model tests
+/// What everything costs, then the team's costs and the daily report. Scans and model tests
 /// follow (Foreman's ADR 0125).
 class InsightsPage extends StatefulWidget {
   const InsightsPage(this.workspace, {super.key});
@@ -47,7 +47,7 @@ class _InsightsPageState extends State<InsightsPage> {
                 Space.s4,
                 Space.s4,
               ),
-              child: UsageCards(usage, today: today),
+              child: CostOverview(usage, today: today),
             ),
           ProjectFilter(
             widget.workspace,
@@ -67,7 +67,7 @@ class _InsightsPageState extends State<InsightsPage> {
                   children: [
                     _CostDetails(costs, projects: projects, today: today),
                     const QuietNote(
-                      'Counts the work of the team. Hosting is not counted yet.',
+                      'Counts the work of the team. Hosting is in All costs.',
                     ),
                   ],
                 ),

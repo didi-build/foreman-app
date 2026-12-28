@@ -413,12 +413,30 @@ class ModelUse {
   final int outputTokens;
 }
 
-/// What the models used, for the graphs.
+/// A cost that is the same every month.
+class FixedBill {
+  const FixedBill({
+    required this.name,
+    required this.detail,
+    required this.usdPerMonth,
+  });
+
+  final String name;
+
+  /// What it pays for, in a few words.
+  final String detail;
+  final double usdPerMonth;
+}
+
+/// What the models used and what the rest costs, for the graphs.
 class Usage {
-  const Usage({required this.models});
+  const Usage({required this.models, this.bills = const []});
 
   /// The last thirty days.
   final List<ModelUse> models;
+
+  /// Empty from a service that does not send them yet.
+  final List<FixedBill> bills;
 }
 
 class DailyReport {

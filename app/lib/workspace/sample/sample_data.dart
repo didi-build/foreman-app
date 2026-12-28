@@ -72,6 +72,14 @@ const _modelSpend = [
 
 Usage _usage(String today) {
   return Usage(
+    bills: const [
+      FixedBill(
+        name: 'DigitalOcean',
+        detail: 'two servers and backup storage',
+        usdPerMonth: 53,
+      ),
+      FixedBill(name: 'Supabase', detail: 'the database', usdPerMonth: 25),
+    ],
     models: [
       for (final (index, day) in usageDaysEnding(today).indexed)
         for (final (model, spend, requests) in _modelSpend)

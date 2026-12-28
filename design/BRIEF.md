@@ -110,9 +110,11 @@ faster while they work. Reduced motion is always respected and stops all of it.
   - A number on the menu, the Dashboard, its Needs me tab and each project says how many things
     wait for Didi.
   - Insights is its own section. Each part says what it does not cover.
-  - Insights opens with graphs: spending, requests and tokens. Didi picked this
-    on 2026-12-28 over cards that answer a question first, which can come back later. A touch on a
-    column shows its amount.
+  - Insights opens with one card of all costs, by day and by part. Each part can open a page of
+    its own. Didi approved this on 2026-12-28.
+  - "Models" opens graphs of spending, requests and tokens. Didi picked these on the same day over
+    cards that answer a question first, which can come back later. A touch on a column shows its
+    amount.
   - A setting whose alert is not built says so.
 - Network states are part of the design: offline, a message waiting to send, and the chat catching
   up. They come with the real service.

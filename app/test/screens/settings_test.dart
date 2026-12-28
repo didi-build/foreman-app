@@ -54,10 +54,24 @@ void main() {
     expect(control(RegExp(r'^Team costs\n\$1\.52')), findsOneWidget);
   });
 
-  testWidgets('shows what a day cost when Didi touches its column', (
+  testWidgets('shows what everything costs, and opens the models behind it', (
     tester,
   ) async {
     await openApp(tester, at: '/insights');
+    // The sample's models cost $42.60, DigitalOcean $53 and Supabase $25.
+    expect(find.text(r'$120.60'), findsOneWidget);
+    expect(find.text(r'Most on Nov 26: $5.50'), findsOneWidget);
+    expect(find.text(r'$53.00'), findsOneWidget);
+    await tap(tester, RegExp(r'^Models\n.*\n\$42\.60'));
+    expect(find.text('Spending'), findsOneWidget);
+    await tap(tester, 'Back');
+    expect(find.text('All costs'), findsOneWidget);
+  });
+
+  testWidgets('shows what a day cost when Didi touches its column', (
+    tester,
+  ) async {
+    await openApp(tester, at: '/insights/models');
     expect(find.text('Spending'), findsOneWidget);
     expect(find.text(r'Most on Nov 26: $2.90'), findsOneWidget);
     final chart = tester.getRect(find.byType(ColumnChart).first);
@@ -200,6 +214,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     for (final page in [
       '/insights',
+      '/insights/models',
       '/settings',
       '/settings/project/form-trial',
       '/settings/log',
@@ -218,8 +233,10 @@ void main() {
 
       await open('/insights');
       await expectScreen(tester, 'insights-$look');
-      await scrollTo(tester, control(RegExp('^Daily report')));
-      await expectScreen(tester, 'insights-more-$look');
+      await open('/insights/models');
+      await expectScreen(tester, 'models-$look');
+      await scrollTo(tester, find.text('Tokens'));
+      await expectScreen(tester, 'models-more-$look');
       await open('/settings');
       await expectScreen(tester, 'settings-$look');
       await tap(tester, RegExp('^Tell me when'));
