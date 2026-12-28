@@ -5,6 +5,7 @@ import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/design/view_choice.dart';
 import 'package:foreman_app/screens/page_frame.dart';
 import 'package:foreman_app/screens/project_filter.dart';
+import 'package:foreman_app/screens/undo_pill.dart';
 import 'package:foreman_app/screens/work_actions.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:material_ui/material_ui.dart';
@@ -85,7 +86,7 @@ const _belowFilter = EdgeInsets.fromLTRB(
   Space.s4,
   Space.s3,
   Space.s4,
-  Space.s6,
+  undoPillRoom,
 );
 
 typedef _Group = ({String title, List<Work> works});
@@ -93,7 +94,9 @@ typedef _Group = ({String title, List<Work> works});
 /// Works by how far they are, what needs Didi first, without the groups that are empty.
 List<_Group> _groups(List<Work> works) {
   List<Work> among(Set<WorkStage> stages) {
-    final inStage = works.where((work) => stages.contains(work.stage));
+    final inStage = works.where(
+      (work) => work.closed == null && stages.contains(work.stage),
+    );
     return [
       ...inStage.where((work) => work.need != null),
       ...inStage.where((work) => work.need == null),
@@ -104,10 +107,15 @@ List<_Group> _groups(List<Work> works) {
     (title: 'Proposed', works: among({WorkStage.planning, WorkStage.ready})),
     (title: 'Active', works: among({WorkStage.building})),
     (title: _done, works: among({WorkStage.done})),
+    (
+      title: _closed,
+      works: works.where((work) => work.closed != null).toList(),
+    ),
   ].where((group) => group.works.isNotEmpty).toList();
 }
 
 const _done = 'Done';
+const _closed = 'Closed';
 
 enum _View { list, board }
 
@@ -193,7 +201,7 @@ class _NeedsMe extends StatelessWidget {
   }
 }
 
-/// One group under the other. What is done stays folded until Didi opens it.
+/// One group under the other. What is over stays folded until Didi opens it.
 class _List extends StatefulWidget {
   const _List(this.groups, this.card);
 
@@ -205,16 +213,23 @@ class _List extends StatefulWidget {
 }
 
 class _ListState extends State<_List> {
-  bool _showsDone = false;
+  /// The groups that start folded and that Didi opened.
+  final _unfolded = <String>{};
+
+  static bool _folds(String title) => title == _done || title == _closed;
+
+  void _toggle(String title) => setState(() {
+    if (!_unfolded.remove(title)) _unfolded.add(title);
+  });
 
   @override
   Widget build(BuildContext context) {
     final rows = [
       for (final (:title, :works) in widget.groups) ...[
-        if (title == _done)
+        if (_folds(title))
           Tappable(
-            onTap: () => setState(() => _showsDone = !_showsDone),
-            expanded: _showsDone,
+            onTap: () => _toggle(title),
+            expanded: _unfolded.contains(title),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: touchTarget),
               child: Row(
@@ -222,7 +237,7 @@ class _ListState extends State<_List> {
                   Expanded(child: _GroupTitle('$title ${works.length}')),
                   LineIcon(
                     LineIcons.chevron,
-                    flipped: _showsDone,
+                    flipped: _unfolded.contains(title),
                     color: context.colors.textMuted,
                   ),
                 ],
@@ -231,7 +246,8 @@ class _ListState extends State<_List> {
           )
         else
           _GroupTitle('$title ${works.length}'),
-        if (title != _done || _showsDone) ...works.map(widget.card),
+        if (!_folds(title) || _unfolded.contains(title))
+          ...works.map(widget.card),
       ],
     ];
     return ListView.separated(

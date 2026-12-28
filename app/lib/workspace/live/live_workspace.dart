@@ -1,3 +1,4 @@
+import 'package:foreman_app/workspace/costs.dart';
 import 'package:foreman_app/workspace/personas.dart';
 import 'package:foreman_app/workspace/types.dart';
 
@@ -11,10 +12,18 @@ Workspace readServiceAnswer(Map<String, dynamic> sent) {
     sent['works'],
     (work) => _work(work, answerPage: sent['answerPage'] as String),
   );
+  final projects = _each(sent['projects'], _project);
   final stored = sent['conversations'] as _Json? ?? const {};
   return Workspace(
     today: sent['today'] as String,
-    projects: _each(sent['projects'], _project),
+    projects: [
+      for (final project in projects)
+        if (project.archivedOn == null) project,
+    ],
+    archived: [
+      for (final project in projects)
+        if (project.archivedOn != null) project,
+    ],
     works: works,
     conversations: {
       mainChat: const Conversation([]),
@@ -66,7 +75,16 @@ Project _project(_Json project) => Project(
   hosting: project['hosting'] as String,
   hasFileStorage: project['hasFileStorage'] as bool,
   packageRegistries: (project['packageRegistries'] as List).cast(),
+  // A service that is older than the app does not send the name at all.
+  canArchive: project.containsKey('archivedAt'),
+  archivedOn: _dayOf(project['archivedAt']),
 );
+
+/// The day on Didi's own phone.
+String? _dayOf(Object? moment) => switch (moment) {
+  final String moment => localDayOf(DateTime.parse(moment)),
+  _ => null,
+};
 
 Work _work(_Json work, {required String answerPage}) {
   final team = [for (final name in work['team'] as List) _persona(name)];
@@ -100,6 +118,20 @@ Work _work(_Json work, {required String answerPage}) {
     steps: _each(work['steps'], _step),
     need: _need(needs, answerPage),
     hasNewAnswer: needs.any(_isAnswered),
+    closed: switch (work['closed']) {
+      {
+        'mark': final String mark,
+        'at': final String at,
+        'reason': final String reason,
+      } =>
+        Closed(
+          mark == 'already_done' ? CloseMark.alreadyDone : CloseMark.wontDo,
+          on: _dayOf(at)!,
+          reason: reason,
+        ),
+      _ => null,
+    },
+    canClose: work['canClose'] == true,
   );
 }
 

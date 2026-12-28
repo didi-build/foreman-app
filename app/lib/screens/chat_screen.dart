@@ -40,7 +40,11 @@ class _ChatScreenState extends State<ChatScreen> with RunsCommands {
   @override
   Widget build(BuildContext context) {
     final ChatScreen(:workspace, :conversationId, :client, :drafts) = widget;
-    if (!workspace.conversations.containsKey(conversationId)) {
+    final isThere =
+        conversationId == mainChat ||
+        workspace.works.any((work) => work.id == conversationId);
+    // The thread of an archived project has a conversation and no work.
+    if (!isThere || !workspace.conversations.containsKey(conversationId)) {
       return const MissingPage();
     }
     return ChatPage(

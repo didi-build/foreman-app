@@ -347,6 +347,32 @@ class LiveClient implements ForemanClient, Account {
     ),
   );
 
+  // Closing and archiving
+
+  static const _marks = {
+    CloseMark.wontDo: 'wont_do',
+    CloseMark.alreadyDone: 'already_done',
+  };
+
+  @override
+  Future<void> closePlan(String workId, CloseMark mark, {String reason = ''}) =>
+      _post('closures', {
+        'workId': workId,
+        'mark': _marks[mark]!,
+        'reason': reason,
+      });
+
+  @override
+  Future<void> reopenPlan(String workId) =>
+      _post('closures', {'workId': workId, 'mark': 'reopened'});
+
+  @override
+  Future<void> archiveProject(String projectId, {required bool archived}) =>
+      _post('closures', {
+        'projectId': projectId,
+        'mark': archived ? 'archived' : 'reopened',
+      });
+
   // Settings
 
   @override

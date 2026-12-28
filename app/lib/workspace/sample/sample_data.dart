@@ -14,6 +14,7 @@ const _projects = [
     packageRegistries: ['npm'],
     hosting: 'Cloudflare',
     hasFileStorage: false,
+    canArchive: true,
     memory: 'You prefer the smallest first version. Costs are shown in small print.',
   ),
   Project(
@@ -23,6 +24,7 @@ const _projects = [
     packageRegistries: ['npm'],
     hosting: 'Cloudflare',
     hasFileStorage: false,
+    canArchive: true,
     memory: 'You already decided against accounts for visitors.',
   ),
   Project(
@@ -32,6 +34,7 @@ const _projects = [
     packageRegistries: [],
     hosting: 'Cloudflare',
     hasFileStorage: false,
+    canArchive: true,
   ),
 ];
 
@@ -268,6 +271,7 @@ class _Sample {
       settled: choices,
       steps: atTask(steps, doneTasks ?? taskCount(steps)),
       need: designs == null ? null : DesignPick(designs!),
+      canClose: doneTasks != null,
     );
   }
 

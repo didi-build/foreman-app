@@ -205,6 +205,7 @@ class _ForemanAppState extends State<ForemanApp> {
 
   Widget _projectSettings(String projectId) => _withWorkspace((workspace) {
     final project = workspace.projects
+        .followedBy(workspace.archived)
         .where((project) => project.id == projectId)
         .firstOrNull;
     return project == null

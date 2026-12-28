@@ -36,6 +36,12 @@ List<({String label, double usd})> costByProject(
 String dayOf(DateTime moment) =>
     moment.toUtc().toIso8601String().substring(0, 10);
 
+/// The day [moment] falls on where the phone is.
+String localDayOf(DateTime moment) {
+  final here = moment.toLocal();
+  return dayOf(DateTime.utc(here.year, here.month, here.day));
+}
+
 /// The [count] days that end [today], oldest first.
 List<String> daysEnding(String today, int count) {
   final end = DateTime.parse('${today}T00:00:00Z');
@@ -64,3 +70,15 @@ const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 String dayLabel(String day, String today) => day == today
     ? 'Today'
     : _weekdays[DateTime.parse('${day}T00:00:00Z').weekday - 1];
+
+const _months = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+/// "today", or the date such as "Dec 21", for the end of a line.
+String dateLabel(String day, String today) {
+  if (day == today) return 'today';
+  final date = DateTime.parse(day);
+  return '${_months[date.month - 1]} ${date.day}';
+}
