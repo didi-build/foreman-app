@@ -2,6 +2,7 @@ import 'package:foreman_app/workspace/costs.dart';
 import 'package:foreman_app/workspace/personas.dart';
 import 'package:foreman_app/workspace/sample/script.dart';
 import 'package:foreman_app/workspace/types.dart';
+import 'package:foreman_app/workspace/usage.dart';
 
 // The sample workspace: made-up work, costs, reports and log lines around a given moment.
 
@@ -59,6 +60,45 @@ List<CostEntry> _costs(String today) => [
           usd: spend[index] * share,
         ),
 ];
+
+/// Dollars a day for each model, repeated over the thirty days, with the requests for a dollar.
+const _modelSpend = [
+  ('deepseek-ai/DeepSeek-V4-Pro', [0.4, 0.9, 0.0, 1.5, 0.7, 0.0, 0.8], 320),
+  ('Qwen/Qwen3-Coder-480B', [1.0, 0.2, 0.0, 0.6, 1.9, 0.0, 0.0], 450),
+  ('MiniMaxAI/MiniMax-M3', [0.0, 0.3, 0.0, 0.5, 0.0, 0.0, 0.1], 700),
+  ('moonshotai/Kimi-K2.6', [0.2, 0.0, 0.0, 0.1, 0.3, 0.0, 0.2], 260),
+  ('zai-org/GLM-5.3', [0.0, 0.0, 0.0, 0.2, 0.0, 0.0, 0.0], 400),
+];
+
+Usage _usage(String today) {
+  final month = today.substring(0, 7);
+  final byDay = {
+    for (final (index, day) in daysOfMonth(month).indexed)
+      if (day.compareTo(today) <= 0) day: 500 + index * 377 % 900,
+  };
+  return Usage(
+    models: [
+      for (final (index, day) in usageDaysEnding(today).indexed)
+        for (final (model, spend, requests) in _modelSpend)
+          if (spend[index % spend.length] case final usd when usd > 0)
+            ModelUse(
+              day: day,
+              model: model,
+              usd: usd,
+              requests: (usd * requests).round(),
+              inputTokens: (usd * 8000000).round(),
+              cachedTokens: (usd * 7400000).round(),
+              outputTokens: (usd * 80000).round(),
+            ),
+    ],
+    windmill: WindmillUse(
+      month: month,
+      executions: byDay.values.fold(0, (sum, count) => sum + count),
+      usd: 30,
+      byDay: byDay,
+    ),
+  );
+}
 
 /// One sample work, with the first two messages of its thread.
 class _Sample {
@@ -279,5 +319,6 @@ Workspace createSampleWorkspace(DateTime now) {
       ),
     ],
     log: _log(now),
+    usage: _usage(today),
   );
 }

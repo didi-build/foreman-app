@@ -1,3 +1,4 @@
+import 'package:foreman_app/design/column_chart.dart';
 import 'package:foreman_app/design/persona_avatar.dart';
 import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/workspace/personas.dart';
@@ -41,6 +42,7 @@ class Bar {
     required this.value,
     required this.text,
     this.persona,
+    this.color,
   });
 
   final String label;
@@ -49,6 +51,9 @@ class Bar {
   /// The value as Didi reads it, such as "$1.52".
   final String text;
   final Persona? persona;
+
+  /// Its colour in the chart above, if there is one.
+  final Color? color;
 }
 
 /// Amounts side by side, each bar measured against the largest.
@@ -66,7 +71,7 @@ class BarList extends StatelessWidget {
     return Column(
       spacing: Space.s3,
       children: [
-        for (final Bar(:label, :value, :text, :persona) in bars)
+        for (final Bar(:label, :value, :text, :persona, :color) in bars)
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 5,
@@ -77,6 +82,7 @@ class BarList extends StatelessWidget {
                   children: [
                     if (persona != null)
                       PersonaAvatar(persona, size: PersonaAvatarSize.small),
+                    if (color != null) ColourMark(color),
                     Expanded(child: Text(label)),
                     Text(text, style: context.text.labelLarge),
                   ],
@@ -84,7 +90,7 @@ class BarList extends StatelessWidget {
               ),
               ShareBar(
                 largest == 0 ? 0 : value / largest,
-                color: context.colors.action,
+                color: color ?? context.colors.action,
               ),
             ],
           ),

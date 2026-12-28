@@ -2,6 +2,7 @@
 // client together.
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:foreman_app/design/column_chart.dart';
 import 'package:foreman_app/platform/phone/phone_storage.dart';
 import 'package:foreman_app/workspace/sample/sample_data.dart';
 import 'package:foreman_app/workspace/types.dart';
@@ -39,7 +40,8 @@ void main() {
     await openApp(tester);
     await tap(tester, RegExp('^Menu'));
     await tap(tester, 'Insights');
-    await tap(tester, RegExp(r'^Costs\n\$5\.62'));
+    await scrollTo(tester, control(RegExp('^Daily report')));
+    await tap(tester, RegExp(r'^Team costs\n\$5\.62'));
     expect(control(RegExp(r'^Today\n\$')), findsOneWidget);
     await tap(tester, 'By persona');
     expect(control(RegExp(r'^Developer\n\$')), findsOneWidget);
@@ -47,12 +49,26 @@ void main() {
     await tap(tester, 'By project');
     expect(control(RegExp(r'^launchpad\n\$')), findsOneWidget);
 
+    await tester.ensureVisible(find.text('All projects'));
     await tap(tester, 'form-trial');
-    expect(control(RegExp(r'^Costs\n\$1\.52')), findsOneWidget);
+    expect(control(RegExp(r'^Team costs\n\$1\.52')), findsOneWidget);
+  });
+
+  testWidgets('shows what a day cost when Didi touches its column', (
+    tester,
+  ) async {
+    await openApp(tester, at: '/insights');
+    expect(find.text('Spending'), findsOneWidget);
+    expect(find.text(r'Most on Nov 26: $2.90'), findsOneWidget);
+    final chart = tester.getRect(find.byType(ColumnChart).first);
+    await tester.tapAt(chart.bottomRight - const Offset(2, 40));
+    await tester.pumpAndSettle();
+    expect(find.text(r'Dec 22: $1.40'), findsOneWidget);
   });
 
   testWidgets('shows the daily reports, newest first', (tester) async {
     await openApp(tester, at: '/insights');
+    await scrollTo(tester, control(RegExp('^Daily report')));
     await tap(tester, RegExp('^Daily report\n2 moved forward'));
     expect(find.text('Today, 6:00 AM'), findsOneWidget);
     expect(find.text('1 finding, already on the list'), findsOneWidget);
@@ -201,8 +217,10 @@ void main() {
           openApp(tester, brightness: brightness, at: at);
 
       await open('/insights');
-      await tap(tester, RegExp('^Costs'));
       await expectScreen(tester, 'insights-$look');
+      await scrollTo(tester, find.text('Windmill executions'));
+      await scrollTo(tester, control(RegExp('^Daily report')));
+      await expectScreen(tester, 'insights-more-$look');
       await open('/settings');
       await expectScreen(tester, 'settings-$look');
       await tap(tester, RegExp('^Tell me when'));
@@ -218,5 +236,7 @@ void main() {
   testWidgets('fits a phone with very large text', (tester) async {
     await openApp(tester, textScale: 2, at: '/settings');
     await expectScreen(tester, 'settings-large-text');
+    await openApp(tester, textScale: 2, at: '/insights');
+    await expectScreen(tester, 'insights-large-text');
   });
 }

@@ -22,6 +22,7 @@ class ForemanColors extends ThemeExtension<ForemanColors> {
     required this.switchOn,
     required this.warning,
     required this.problem,
+    required this.chartColors,
     required this._bubbleTint,
     required this._inks,
   });
@@ -41,6 +42,7 @@ class ForemanColors extends ThemeExtension<ForemanColors> {
     switchOn: Color(0xFF13733A),
     warning: Color(0xFF8A4B00),
     problem: Color(0xFFB3261E),
+    chartColors: [Color(0xFF257DE0), Color(0xFF00907A)],
     bubbleTint: 0.3,
     inks: {
       Persona.foreman: Color(0xFF7A5200),
@@ -66,6 +68,7 @@ class ForemanColors extends ThemeExtension<ForemanColors> {
     switchOn: Color(0xFF2F9E5B),
     warning: Color(0xFFFFC163),
     problem: Color(0xFFFF9B93),
+    chartColors: [Color(0xFF338CED), Color(0xFF00A888)],
     bubbleTint: 0.2,
     inks: {
       Persona.foreman: Color(0xFFFFC848),
@@ -104,8 +107,14 @@ class ForemanColors extends ThemeExtension<ForemanColors> {
   final Color switchOn;
   final Color warning;
   final Color problem;
+
+  /// The named parts of a chart, in this order. They are not a persona's colours.
+  final List<Color> chartColors;
   final double _bubbleTint;
   final Map<Persona, Color> _inks;
+
+  /// Everything in a chart that has no colour of its own.
+  Color get chartRest => control;
 
   Color ink(Persona persona) => _inks[persona]!;
 

@@ -334,6 +334,61 @@ class CostEntry {
   final double usd;
 }
 
+/// What one model used on one day.
+class ModelUse {
+  const ModelUse({
+    required this.day,
+    required this.model,
+    required this.usd,
+    required this.requests,
+    required this.inputTokens,
+    required this.cachedTokens,
+    required this.outputTokens,
+  });
+
+  /// As YYYY-MM-DD.
+  final String day;
+  final String model;
+  final double usd;
+  final int requests;
+
+  /// Everything read, [cachedTokens] included.
+  final int inputTokens;
+  final int cachedTokens;
+  final int outputTokens;
+}
+
+/// Windmill's executions in its current month.
+class WindmillUse {
+  const WindmillUse({
+    required this.month,
+    required this.executions,
+    required this.usd,
+    required this.byDay,
+  });
+
+  /// As YYYY-MM.
+  final String month;
+  final int executions;
+
+  /// What the month costs so far.
+  final double usd;
+
+  /// The days that are known, by day.
+  final Map<String, int> byDay;
+}
+
+/// What the models and Windmill used, for the graphs.
+class Usage {
+  const Usage({required this.models, required this.windmill});
+
+  /// The last thirty days.
+  final List<ModelUse> models;
+
+  /// Null until Foreman has read it once.
+  final WindmillUse? windmill;
+}
+
 class DailyReport {
   const DailyReport({
     required this.day,
@@ -388,6 +443,7 @@ class Workspace {
     required this.costs,
     required this.reports,
     required this.log,
+    this.usage,
   });
 
   /// Today, as YYYY-MM-DD, by the server's clock.
@@ -411,6 +467,9 @@ class Workspace {
   /// Newest first.
   final List<LogEvent> log;
 
+  /// Null from a service that does not send it yet.
+  final Usage? usage;
+
   Workspace copyWith({
     List<Project>? projects,
     List<Work>? works,
@@ -429,5 +488,6 @@ class Workspace {
     costs: costs ?? this.costs,
     reports: reports,
     log: log ?? this.log,
+    usage: usage,
   );
 }

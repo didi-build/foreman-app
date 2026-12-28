@@ -36,13 +36,17 @@ List<({String label, double usd})> costByProject(
 String dayOf(DateTime moment) =>
     moment.toUtc().toIso8601String().substring(0, 10);
 
-/// The seven days that end [today], oldest first.
-List<String> weekEnding(String today) {
+/// The [count] days that end [today], oldest first.
+List<String> daysEnding(String today, int count) {
   final end = DateTime.parse('${today}T00:00:00Z');
   return [
-    for (var ago = 6; ago >= 0; ago--) dayOf(end.subtract(Duration(days: ago))),
+    for (var ago = count - 1; ago >= 0; ago--)
+      dayOf(end.subtract(Duration(days: ago))),
   ];
 }
+
+/// The seven days that end [today], oldest first.
+List<String> weekEnding(String today) => daysEnding(today, 7);
 
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
