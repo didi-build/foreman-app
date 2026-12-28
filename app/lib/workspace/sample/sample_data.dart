@@ -14,6 +14,7 @@ const _projects = [
     packageRegistries: ['npm'],
     hosting: 'Cloudflare',
     hasFileStorage: false,
+    canArchive: true,
     memory: 'You prefer the smallest first version. Costs are shown in small print.',
   ),
   Project(
@@ -23,6 +24,7 @@ const _projects = [
     packageRegistries: ['npm'],
     hosting: 'Cloudflare',
     hasFileStorage: false,
+    canArchive: true,
     memory: 'You already decided against accounts for visitors.',
   ),
   Project(
@@ -32,6 +34,7 @@ const _projects = [
     packageRegistries: [],
     hosting: 'Cloudflare',
     hasFileStorage: false,
+    canArchive: true,
   ),
 ];
 
@@ -70,16 +73,75 @@ const _modelSpend = [
   ('zai-org/GLM-5.3', [0.0, 0.0, 0.0, 0.2, 0.0, 0.0, 0.0], 400),
 ];
 
+const _servers = [
+  Server(
+    name: 'Platform server',
+    detail: "Always on. It runs Foreman's own services.",
+    cpus: 2,
+    memoryGb: 4,
+    diskGb: 80,
+    region: 'Toronto',
+    usdPerMonth: 24,
+    runs: [
+      ServerPart(name: 'app-server', detail: "this app's data and the chat"),
+      ServerPart(name: 'chat-proxy', detail: "the chat's way to its model"),
+      ServerPart(name: 'google-proxy', detail: "the sign-in's way to Google"),
+      ServerPart(
+        name: 'state-api',
+        detail: 'what the agents may read and record',
+      ),
+      ServerPart(name: 'github-receiver', detail: 'news from GitHub'),
+      ServerPart(
+        name: 'windmill-proxy',
+        detail: "the services' way to Windmill",
+      ),
+      ServerPart(name: 'run-watcher', detail: 'notices when an agent run ends'),
+      ServerPart(name: 'cloudflared', detail: 'the way in from the internet'),
+    ],
+  ),
+  Server(
+    name: 'Agents server',
+    detail: 'Works only while a run is going, and is paid for all month.',
+    cpus: 2,
+    memoryGb: 4,
+    diskGb: 80,
+    region: 'Toronto',
+    usdPerMonth: 24,
+    runs: [
+      ServerPart(
+        name: 'Agent runs',
+        detail: 'Developer, Quality, Designer and the others',
+      ),
+      ServerPart(
+        name: 'Weekly model test',
+        detail: 'the same cases for every model',
+      ),
+      ServerPart(
+        name: 'Code summaries',
+        detail: "the map of a project's code for the agents",
+      ),
+    ],
+  ),
+];
+
 Usage _usage(String today) {
   return Usage(
     bills: const [
       FixedBill(
+        id: digitalOcean,
         name: 'DigitalOcean',
-        detail: 'two servers and backup storage',
-        usdPerMonth: 53,
+        detail: 'two servers',
+        usdPerMonth: 48,
       ),
-      FixedBill(name: 'Supabase', detail: 'the database', usdPerMonth: 25),
+      FixedBill(
+        id: 'cloudflare',
+        name: 'Cloudflare',
+        detail: 'the Workers plan',
+        usdPerMonth: 5,
+      ),
     ],
+    billedThrough: usageDaysEnding(today)[usageDays - 2],
+    servers: _servers,
     models: [
       for (final (index, day) in usageDaysEnding(today).indexed)
         for (final (model, spend, requests) in _modelSpend)
@@ -219,6 +281,7 @@ class _Sample {
           : atTask(steps, doneTasks ?? taskCount(steps)),
       waitsOn: waitsOn,
       need: designs == null ? null : DesignPick(designs!),
+      canClose: doneTasks != null,
     );
   }
 

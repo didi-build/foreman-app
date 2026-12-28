@@ -152,6 +152,7 @@ WorkStatus statusOf(Work work, {required bool paused}) => switch (work.stage) {
 
 /// Didi has approved it, and it starts by itself once other work is done.
 bool isBlocked(Work work) =>
+    work.isOpen &&
     work.stage == WorkStage.building &&
     work.waitsOn.isNotEmpty &&
     work.need == null;
@@ -159,7 +160,8 @@ bool isBlocked(Work work) =>
 /// The approved plans that cannot start before [work] is done.
 List<Work> heldUpBy(Workspace workspace, Work work) => [
   for (final other in workspace.works)
-    if (other.stage == WorkStage.building &&
+    if (other.isOpen &&
+        other.stage == WorkStage.building &&
         other.waitsOn.any((blocker) => blocker.workId == work.id))
       other,
 ];
@@ -194,7 +196,7 @@ Turn turnOf(Work work, {required bool paused}) {
 
 /// The threads that are not done: what needs Didi first, each group in the workspace's own order.
 List<Work> openThreads(Workspace workspace) {
-  final open = workspace.works.where((work) => work.stage != WorkStage.done);
+  final open = workspace.works.where((work) => work.isOpen);
   return [
     ...open.where((work) => work.need != null),
     ...open.where((work) => work.need == null),
@@ -215,6 +217,7 @@ List<Work> waitingForNextStep(Workspace workspace) => [
 Iterable<Work> _buildsNotWaitingForDidi(Workspace workspace) =>
     workspace.works.where(
       (work) =>
+          work.isOpen &&
           work.stage == WorkStage.building &&
           work.need == null &&
           !isBlocked(work),
@@ -226,6 +229,7 @@ List<Work> blockedBuilds(Workspace workspace) =>
 
 String projectName(Workspace workspace, String projectId) =>
     workspace.projects
+        .followedBy(workspace.archived)
         .where((project) => project.id == projectId)
         .firstOrNull
         ?.name ??

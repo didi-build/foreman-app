@@ -14,6 +14,8 @@ class WorkActions {
     required this.pickDesign,
     required this.openThread,
     required this.openPage,
+    required this.close,
+    required this.reopen,
   });
 
   /// Connects them to the client. [run] keeps what goes wrong for the screen to show.
@@ -30,6 +32,9 @@ class WorkActions {
            run(client.pickDesign(workId, option))),
        // A plan changes by talking about it.
        changePlan = openThread,
+       close = ((workId, mark, reason) =>
+           run(client.closePlan(workId, mark, reason: reason))),
+       reopen = ((workId) => run(client.reopenPlan(workId))),
        openPage = ((page) => run(openPage(page)));
 
   final void Function(String workId, int planVersion) build;
@@ -44,10 +49,32 @@ class WorkActions {
   /// Opens a page outside the app.
   final void Function(Uri page) openPage;
 
-  WorkActions changingPlanWith(VoidCallback change) => WorkActions(
+  /// Whether it was closed.
+  final Future<bool> Function(String workId, CloseMark mark, String reason)
+  close;
+  final void Function(String workId) reopen;
+
+  WorkActions changingPlanWith(VoidCallback change) =>
+      _copyWith(changePlan: (_) => change());
+
+  /// Calls [onClosed] after each plan that Didi closes.
+  WorkActions afterClosing(void Function(String workId) onClosed) => _copyWith(
+    close: (workId, mark, reason) async {
+      final taken = await close(workId, mark, reason);
+      if (taken) onClosed(workId);
+      return taken;
+    },
+  );
+
+  WorkActions _copyWith({
+    void Function(String workId)? changePlan,
+    Future<bool> Function(String workId, CloseMark mark, String reason)? close,
+  }) => WorkActions(
     build: build,
     startAnyway: startAnyway,
-    changePlan: (_) => change(),
+    changePlan: changePlan ?? this.changePlan,
+    close: close ?? this.close,
+    reopen: reopen,
     answerRequest: answerRequest,
     pickDesign: pickDesign,
     openThread: openThread,
@@ -78,6 +105,7 @@ class WorkCardFor extends StatelessWidget {
       work: work,
       projectName: projectName(workspace, work.projectId),
       paused: isPaused(workspace, work),
+      today: workspace.today,
       inOwnThread: inOwnThread,
       waitsOn: [
         for (final Blocker(workId: id, :title, :ended) in work.waitsOn)
@@ -95,6 +123,8 @@ class WorkCardFor extends StatelessWidget {
         openThread: () => actions.openThread(workId),
         answerRequest: actions.answerRequest,
         openPage: actions.openPage,
+        close: (mark, reason) => actions.close(workId, mark, reason),
+        reopen: () => actions.reopen(workId),
       ),
     );
   }

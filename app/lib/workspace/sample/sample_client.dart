@@ -48,6 +48,10 @@ class SampleClient implements ForemanClient {
   /// Who is still to ask their question, per thread.
   final _stillToAsk = <String, List<Persona>>{};
 
+  /// What closing and archiving took away, as it was, by its id.
+  final _closed = <String, Work>{};
+  final _archivedWorks = <String, List<Work>>{};
+
   /// An idea that waits for a yes or a project's name, per conversation.
   final _waitingIdeas = <String, String>{};
   Timer? _ticking;
@@ -120,7 +124,7 @@ class SampleClient implements ForemanClient {
   @override
   Future<void> startAnyway(String workId) async {
     final work = _workOf(workId);
-    if (!isBlocked(work)) throw const Problem('It waits for nothing');
+    if (work.waitsOn.isEmpty) throw const Problem('It waits for nothing');
     _startBuild(work);
   }
 
@@ -128,6 +132,75 @@ class SampleClient implements ForemanClient {
   @override
   Future<void> answerRequest(String requestId, Answer answer) async =>
       throw const Problem('The sample has no such request.');
+
+  @override
+  Future<void> closePlan(
+    String workId,
+    CloseMark mark, {
+    String reason = '',
+  }) async {
+    final work = _workOf(workId);
+    if (!work.canClose) throw const Problem('This plan is not open.');
+    _closed[workId] = work;
+    _updateWork(
+      workId,
+      (work) => work.copyWith(
+        need: () => null,
+        canClose: false,
+        closed: Closed(mark, on: _workspace.today, reason: reason),
+      ),
+    );
+    switch (mark) {
+      case CloseMark.alreadyDone:
+        _startFreed(work);
+      case CloseMark.wontDo:
+        _markBlocker(work, ended: true);
+    }
+  }
+
+  @override
+  Future<void> reopenPlan(String workId) async {
+    final before = _closed.remove(workId);
+    if (before == null) return;
+    _updateWork(workId, (_) => before);
+    _markBlocker(before, ended: false);
+  }
+
+  @override
+  Future<void> archiveProject(
+    String projectId, {
+    required bool archived,
+  }) async {
+    final Workspace(:projects, archived: before, :works, :today) = _workspace;
+    bool isIt(Project project) => project.id == projectId;
+    final moving = (archived ? projects : before).where(isIt).firstOrNull;
+    if (moving == null) return;
+    final project = moving.copyWith(archivedOn: () => archived ? today : null);
+    if (archived) {
+      _archivedWorks[projectId] = [
+        for (final work in works)
+          if (work.projectId == projectId) work,
+      ];
+    }
+    _update(
+      _workspace.copyWith(
+        projects: [
+          ...projects.where((project) => !isIt(project)),
+          if (!archived) project,
+        ],
+        archived: [
+          ...before.where((project) => !isIt(project)),
+          if (archived) project,
+        ],
+        works: archived
+            ? [
+                for (final work in works)
+                  if (work.projectId != projectId) work,
+              ]
+            : [...works, ...?_archivedWorks.remove(projectId)],
+      ),
+    );
+  }
 
   @override
   Future<void> pickDesign(String workId, String option) async {
@@ -186,7 +259,9 @@ class SampleClient implements ForemanClient {
       _workspace.copyWith(
         projects: [
           for (final project in _workspace.projects)
-            project.id == projectId ? project.withoutMemory() : project,
+            project.id == projectId
+                ? project.copyWith(memory: () => null)
+                : project,
         ],
       ),
     );
@@ -379,6 +454,7 @@ class SampleClient implements ForemanClient {
       settled: const [],
       steps: const [],
       need: null,
+      canClose: true,
     );
     _update(
       _workspace.copyWith(
@@ -547,6 +623,31 @@ class SampleClient implements ForemanClient {
     }
   }
 
+  /// Tells the plans that wait for [blocker] whether it can still be done.
+  void _markBlocker(Work blocker, {required bool ended}) {
+    for (final work in heldUpBy(_workspace, blocker)) {
+      final waitsOn = [
+        for (final Blocker(:workId, :title, ended: before) in work.waitsOn)
+          Blocker(
+            workId: workId,
+            title: title,
+            ended: workId == blocker.id ? ended : before,
+          ),
+      ];
+      final stopped = [
+        for (final Blocker(:title, :ended) in waitsOn)
+          if (ended) title,
+      ];
+      _updateWork(
+        work.id,
+        (work) => work.copyWith(
+          waitsOn: waitsOn,
+          need: () => stopped.isEmpty ? null : StoppedBlocker(stopped),
+        ),
+      );
+    }
+  }
+
   void _tick() {
     for (final work in beingBuilt(_workspace)) {
       if (!isPaused(_workspace, work)) _advance(work);
@@ -587,7 +688,8 @@ class SampleClient implements ForemanClient {
     if (doneTasks == taskCount(steps)) {
       _updateWork(
         work.id,
-        (work) => work.copyWith(steps: steps, stage: WorkStage.done),
+        (work) =>
+            work.copyWith(steps: steps, stage: WorkStage.done, canClose: false),
       );
       _startFreed(work);
       _enqueue(

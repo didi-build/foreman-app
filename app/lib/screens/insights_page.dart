@@ -24,8 +24,14 @@ class InsightsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Workspace(:costs, :projects, :reports, :today, :usage, :team) =
-        workspace;
+    final Workspace(
+      :costs,
+      :projectsWithCosts,
+      :reports,
+      :today,
+      :usage,
+      :team,
+    ) = workspace;
     return PageFrame.section(
       title: 'Insights',
       workspace: workspace,
@@ -43,7 +49,10 @@ class InsightsPage extends StatelessWidget {
                 detail: 'this week',
                 children: [
                   BarList([
-                    for (final (:label, :usd) in costByProject(costs, projects))
+                    for (final (:label, :usd) in costByProject(
+                      costs,
+                      projectsWithCosts,
+                    ))
                       Bar(label: label, value: usd, text: formatUsd(usd)),
                   ]),
                   const QuietNote(

@@ -218,7 +218,7 @@ class _MessageLogState extends State<MessageLog> {
       ),
       CostCardRef() => CostCard(
         costs: workspace.costs,
-        projects: workspace.projects,
+        projects: workspace.projectsWithCosts,
       ),
     };
   }

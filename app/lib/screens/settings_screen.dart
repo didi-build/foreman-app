@@ -6,6 +6,7 @@ import 'package:foreman_app/screens/appearance.dart';
 import 'package:foreman_app/screens/page_frame.dart';
 import 'package:foreman_app/screens/paths.dart';
 import 'package:foreman_app/screens/runs_commands.dart';
+import 'package:foreman_app/screens/undo_pill.dart';
 import 'package:foreman_app/workspace/client.dart';
 import 'package:foreman_app/workspace/costs.dart';
 import 'package:foreman_app/workspace/live/account.dart';
@@ -71,7 +72,7 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> with RunsCommands {
   @override
   Widget build(BuildContext context) {
-    final Workspace(:settings, :projects) = widget.workspace;
+    final Workspace(:settings, :projects, :archived, :today) = widget.workspace;
 
     /// What a changed row does.
     ValueChanged<T> changing<T>(SettingsChange Function(T) change) =>
@@ -209,6 +210,20 @@ class _SettingsScreenState extends State<SettingsScreen> with RunsCommands {
               ),
           ],
         ),
+        if (archived.isNotEmpty)
+          SettingsGroup(
+            title: 'Archived',
+            rows: [
+              for (final Project(:id, :name, :archivedOn!) in archived)
+                ActionRow(
+                  name,
+                  hint: 'Archived ${dateLabel(archivedOn, today)}',
+                  action: 'Restore',
+                  onAction: () =>
+                      run(widget.client.archiveProject(id, archived: false)),
+                ),
+            ],
+          ),
       ]),
     );
   }
@@ -233,6 +248,19 @@ class ProjectSettingsScreen extends StatefulWidget {
 
 class _ProjectSettingsScreenState extends State<ProjectSettingsScreen>
     with RunsCommands {
+  Future<void> _archive() async {
+    final ProjectSettingsScreen(:client, :project) = widget;
+    final Project(:id, :name) = project;
+    final taken = await run(client.archiveProject(id, archived: true));
+    if (!taken || !mounted) return;
+    context.go(Paths.settings);
+    showUndoPill(
+      context,
+      '$name archived',
+      undo: () => client.archiveProject(id, archived: false),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ProjectSettingsScreen(:workspace, :project, :client) = widget;
@@ -314,6 +342,21 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen>
               ),
           ],
         ),
+        if (project.archivedOn case final archivedOn?)
+          SettingsGroup(
+            title: 'Archive',
+            rows: [
+              ActionRow(
+                'This project is archived',
+                hint: 'Since ${dateLabel(archivedOn, workspace.today)}',
+                action: 'Restore',
+                onAction: () =>
+                    run(client.archiveProject(project.id, archived: false)),
+              ),
+            ],
+          )
+        else if (project.canArchive)
+          SettingsGroup(title: 'Archive', rows: [_Archive(_archive)]),
       ]),
     );
   }
@@ -326,7 +369,7 @@ class _Groups extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView.separated(
-    padding: pagePadding,
+    padding: pagePadding.copyWith(bottom: undoPillRoom),
     itemCount: groups.length,
     separatorBuilder: (_, _) => const SizedBox(height: Space.s5),
     itemBuilder: (_, index) => groups[index],
@@ -391,6 +434,39 @@ class _Memory extends StatelessWidget {
             ),
           ),
           OutlinedButton(onPressed: onForget, child: const Text('Forget this')),
+        ],
+      ),
+    );
+  }
+}
+
+class _Archive extends StatelessWidget {
+  const _Archive(this.onArchive);
+
+  final VoidCallback onArchive;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Space.s3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.s3,
+        children: [
+          const Text(
+            'Hides this project and its plans everywhere, and stops its work.',
+          ),
+          Text(
+            'Nothing is deleted: its code, its site and its past costs stay. You can restore it '
+            'any time.',
+            style: context.text.bodySmall!.copyWith(
+              color: context.colors.textMuted,
+            ),
+          ),
+          OutlinedButton(
+            onPressed: onArchive,
+            child: const Text('Archive this project'),
+          ),
         ],
       ),
     );
