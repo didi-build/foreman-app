@@ -9,6 +9,7 @@ class WorkActions {
   const WorkActions({
     required this.build,
     required this.changePlan,
+    required this.answerRequest,
     required this.pickDesign,
     required this.openThread,
     required this.openPage,
@@ -21,6 +22,8 @@ class WorkActions {
     required Future<void> Function(Uri page) openPage,
     required this.openThread,
   }) : build = ((workId, version) => run(client.buildPlan(workId, version))),
+       answerRequest = ((requestId, answer) =>
+           run(client.answerRequest(requestId, answer))),
        pickDesign = ((workId, option) =>
            run(client.pickDesign(workId, option))),
        // A plan changes by talking about it.
@@ -29,6 +32,9 @@ class WorkActions {
 
   final void Function(String workId, int planVersion) build;
   final void Function(String workId) changePlan;
+
+  /// Whether the answer was taken.
+  final Future<bool> Function(String requestId, Answer answer) answerRequest;
   final void Function(String workId, String option) pickDesign;
   final void Function(String workId) openThread;
 
@@ -38,6 +44,7 @@ class WorkActions {
   WorkActions changingPlanWith(VoidCallback change) => WorkActions(
     build: build,
     changePlan: (_) => change(),
+    answerRequest: answerRequest,
     pickDesign: pickDesign,
     openThread: openThread,
     openPage: openPage,
@@ -73,7 +80,8 @@ class WorkCardFor extends StatelessWidget {
         change: () => actions.changePlan(workId),
         pickDesign: (option) => actions.pickDesign(workId, option),
         openThread: () => actions.openThread(workId),
-        answerElsewhere: actions.openPage,
+        answerRequest: actions.answerRequest,
+        openPage: actions.openPage,
       ),
     );
   }

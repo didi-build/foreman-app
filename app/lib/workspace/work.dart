@@ -55,13 +55,17 @@ String? _waitingText(Need? need) => switch (need) {
   _ => 'Waiting for you',
 };
 
+const _takingAnswer = 'Foreman has your answer';
+
 WorkStatus _buildStatus(Work work, bool paused) {
   final idle = work.working == false;
   final waiting = _waitingText(work.need);
   final active = waiting == null && !paused && !idle;
   if (work.steps.isEmpty) {
     return WorkStatus(
-      text: waiting ?? 'Splitting it into steps',
+      text:
+          waiting ??
+          (work.hasNewAnswer ? _takingAnswer : 'Splitting it into steps'),
       persona: Persona.product,
       active: active,
       phase: 'Building',
@@ -79,6 +83,8 @@ WorkStatus _buildStatus(Work work, bool paused) {
         waiting ??
         (paused
             ? 'Paused'
+            : work.hasNewAnswer
+            ? _takingAnswer
             : idle
             ? 'Waiting. Next: $now'
             : now),
@@ -93,6 +99,7 @@ WorkStatus _buildStatus(Work work, bool paused) {
 
 String _planningText(Work work) => switch (work) {
   Work(need: OpenRequests()) => 'Waiting for you',
+  Work(hasNewAnswer: true) => _takingAnswer,
   Work(working: null) => 'Talking it through',
   Work(working: true) => 'The team is looking at it',
   _ => 'Waiting for the team',

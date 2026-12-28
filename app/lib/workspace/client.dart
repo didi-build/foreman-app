@@ -58,6 +58,9 @@ abstract interface class ForemanClient {
   /// Approves the plan Didi saw. Fails when the plan has changed since.
   Future<void> buildPlan(String workId, int planVersion);
 
+  /// Answers an open request. Fails when it was answered or replaced in the meantime.
+  Future<void> answerRequest(String requestId, Answer answer);
+
   Future<void> pickDesign(String workId, String option);
 
   Future<void> changeSettings(SettingsChange change);

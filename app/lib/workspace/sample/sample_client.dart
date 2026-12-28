@@ -125,6 +125,11 @@ class SampleClient implements ForemanClient {
     );
   }
 
+  /// The sample's works ask for design picks and plans only.
+  @override
+  Future<void> answerRequest(String requestId, Answer answer) async =>
+      throw const Problem('The sample has no such request.');
+
   @override
   Future<void> pickDesign(String workId, String option) async {
     final need = _workOf(workId).need;

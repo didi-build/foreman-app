@@ -98,6 +98,9 @@ faster while they work. Reduced motion is always respected and stops all of it.
     choices to tap, the recommended one filled in. Didi can always write an answer instead.
   - One card shows a piece of work everywhere. It opens in place, never on a new screen: what was
     settled, the steps, their tasks and the personas' notes.
+  - A request is answered on its card: Approve, Request changes or Reject, then what it needs and
+    "Send answer". One tap picks and a second one sends, so a stray tap decides nothing. A request
+    the app cannot take yet has "Answer in Windmill" instead.
   - A thread shows only the newest card of its plan. An older one says "Plan updated below".
   - Suggestions start with the likeliest next steps. "What needs me?", "What is running?" and
     "What did it cost?" are always there.
@@ -130,6 +133,7 @@ Don't:
 
 Out of scope for design for now:
 
-- Answering approvals in the app: they stay on Windmill's pages for v1.
+- Answering in the app what is about money, access, deletion, addresses, messages to people, rules
+  or production: these stay on Windmill's pages until the app asks for a passkey at the tap.
 - Sign-in screens, until the plan that adds sign-in.
 - The Map, until its plan.
