@@ -109,6 +109,8 @@ faster while they work. Reduced motion is always respected and stops all of it.
     "What did it cost?" are always there.
   - A number on the menu, the Dashboard, its Needs me tab and each project says how many things
     wait for Didi.
+  - A newer version of the app is a slim pill above the page, never over it. One tap downloads and
+    installs it, the pill fills as it downloads, and its cross hides it.
   - Insights is its own section. Each part says what it does not cover.
   - Insights opens with graphs: spending, requests and tokens. Didi picked this
     on 2026-12-28 over cards that answer a question first, which can come back later. A touch on a
