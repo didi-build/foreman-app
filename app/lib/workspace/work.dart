@@ -131,6 +131,17 @@ WorkStatus statusOf(Work work, {required bool paused}) => switch (work.stage) {
   ),
 };
 
+/// Everyone who waits for Didi's answer on [work], each once.
+List<Persona> personasWaiting(Work work) => switch (work.need) {
+  null => const [],
+  OpenRequests(:final requests) => {
+    for (final request in requests) request.persona,
+  }.toList(),
+  Question(:final persona) => [persona],
+  DesignPick() => const [Persona.designer],
+  PlanApproval() => const [Persona.foreman],
+};
+
 /// The works that wait for Didi, in one project or in all.
 List<Work> needingDidi(Workspace workspace, [String? projectId]) => [
   for (final work in workspace.works)

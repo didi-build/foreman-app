@@ -2,10 +2,12 @@
 // client together.
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:foreman_app/design/sliding_text.dart';
 import 'package:foreman_app/design/work_card.dart';
 import 'package:foreman_app/workspace/sample/sample_data.dart';
 import 'package:material_ui/material_ui.dart' hide Step;
 
+import '../support/busy_workspace.dart';
 import '../support/hand_client.dart';
 import '../support/open_app.dart';
 import '../support/screen_images.dart';
@@ -47,6 +49,54 @@ void main() {
     await tap(tester, thread);
     expect(control('Thread'), findsOneWidget);
     expect(find.text('Dark theme'), findsWidgets);
+  });
+
+  testWidgets('slides a long title in the menu to its end and back once', (
+    tester,
+  ) async {
+    await openApp(tester, client: HandClient(workspace: busyWorkspace()));
+    await tap(tester, RegExp('^Menu'));
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures();
+    await tester.pump();
+    await tester.tap(control('Open threads').hitTestable());
+    await tester.pump();
+    final title = find.descendant(
+      of: find.byType(SlidingText),
+      matching: find.text(longTitle),
+    );
+    final start = tester.getTopLeft(title).dx;
+    double moved() => start - tester.getTopLeft(title).dx;
+
+    await tester.pump(const Duration(seconds: 1));
+    expect(moved(), closeTo(0, 0.01));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(moved(), greaterThan(0));
+    for (var second = 0; second < 20; second++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(moved(), closeTo(0, 0.01));
+  });
+
+  testWidgets('a swipe on a long title moves it and leaves the menu open', (
+    tester,
+  ) async {
+    await openApp(tester, client: HandClient(workspace: busyWorkspace()));
+    await tap(tester, RegExp('^Menu'));
+    await tap(tester, 'Open threads');
+    final title = find.descendant(
+      of: find.byType(SlidingText),
+      matching: find.text(longTitle),
+    );
+    final start = tester.getTopLeft(title).dx;
+    await tester.dragFrom(
+      tester.getTopLeft(title) + const Offset(120, 8),
+      const Offset(-60, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(title).dx, lessThan(start));
+    expect(find.text('Projects').hitTestable(), findsOneWidget);
   });
 
   testWidgets('folds every project once none needs Didi', (tester) async {
@@ -176,6 +226,16 @@ void main() {
       await tap(tester, 'Open threads');
       await tap(tester, '2 quiet projects');
       await expectScreen(tester, 'menu-open-$look');
+      await openApp(
+        tester,
+        brightness: brightness,
+        client: HandClient(workspace: busyWorkspace()),
+      );
+      await tap(tester, RegExp('^Menu'));
+      await expectScreen(tester, 'menu-busy-$look');
+      await tap(tester, 'Open threads');
+      await tap(tester, '3 quiet projects');
+      await expectScreen(tester, 'menu-busy-open-$look');
       await openApp(tester, brightness: brightness, at: '/dashboard');
       await expectScreen(tester, 'dashboard-needs-me-$look');
       await tap(tester, 'List');
