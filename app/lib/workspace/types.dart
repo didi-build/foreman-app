@@ -389,6 +389,38 @@ class CostEntry {
   final double usd;
 }
 
+/// What one model used on one day.
+class ModelUse {
+  const ModelUse({
+    required this.day,
+    required this.model,
+    required this.usd,
+    required this.requests,
+    required this.inputTokens,
+    required this.cachedTokens,
+    required this.outputTokens,
+  });
+
+  /// As YYYY-MM-DD.
+  final String day;
+  final String model;
+  final double usd;
+  final int requests;
+
+  /// Everything read, [cachedTokens] included.
+  final int inputTokens;
+  final int cachedTokens;
+  final int outputTokens;
+}
+
+/// What the models used, for the graphs.
+class Usage {
+  const Usage({required this.models});
+
+  /// The last thirty days.
+  final List<ModelUse> models;
+}
+
 class DailyReport {
   const DailyReport({
     required this.day,
@@ -443,6 +475,7 @@ class Workspace {
     required this.costs,
     required this.reports,
     required this.log,
+    this.usage,
   });
 
   /// Today, as YYYY-MM-DD, by the server's clock.
@@ -466,6 +499,9 @@ class Workspace {
   /// Newest first.
   final List<LogEvent> log;
 
+  /// Null from a service that does not send it yet.
+  final Usage? usage;
+
   Workspace copyWith({
     List<Project>? projects,
     List<Work>? works,
@@ -484,5 +520,6 @@ class Workspace {
     costs: costs ?? this.costs,
     reports: reports,
     log: log ?? this.log,
+    usage: usage,
   );
 }

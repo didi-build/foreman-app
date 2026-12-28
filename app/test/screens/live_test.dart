@@ -348,7 +348,10 @@ void main() {
     tester,
   ) async {
     await open(tester, at: '/insights');
-    expect(control(RegExp(r'^Costs\n\$0\.67')), findsOneWidget);
+    expect(find.text(r'$0.42'), findsNWidgets(2), reason: 'total and model');
+    await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+    await tester.pumpAndSettle();
+    expect(control(RegExp(r'^Team costs\n\$0\.67')), findsOneWidget);
     expect(find.text('2 moved forward'), findsOneWidget);
 
     await open(tester, at: '/settings/log');
@@ -357,6 +360,16 @@ void main() {
     await open(tester, at: '/settings');
     expect(find.text('3 tries'), findsOneWidget);
   });
+
+  testWidgets(
+    'shows Insights without graphs from a service that sends no use',
+    (tester) async {
+      service.workspace = {...service.workspace}..remove('usage');
+      await open(tester, at: '/insights');
+      expect(find.text('Spending'), findsNothing);
+      expect(control(RegExp('^Team costs')), findsOneWidget);
+    },
+  );
 
   testWidgets('signs out, and shows nothing that was still on its way', (
     tester,

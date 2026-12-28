@@ -32,6 +32,7 @@ Workspace readServiceAnswer(Map<String, dynamic> sent) {
     costs: _each(sent['costs'], _cost),
     reports: _each(sent['reports'], _report),
     log: _each(sent['log'], _event),
+    usage: _usage(sent['usage'] as _Json?),
   );
 }
 
@@ -230,6 +231,19 @@ CostEntry _cost(_Json entry) => CostEntry(
   projectId: entry['projectId'] as String?,
   persona: _persona(entry['persona']),
   usd: (entry['usd'] as num).toDouble(),
+);
+
+Usage? _usage(_Json? usage) =>
+    usage == null ? null : Usage(models: _each(usage['models'], _modelUse));
+
+ModelUse _modelUse(_Json use) => ModelUse(
+  day: use['day'] as String,
+  model: use['model'] as String,
+  usd: (use['usd'] as num).toDouble(),
+  requests: (use['requests'] as num).toInt(),
+  inputTokens: (use['inputTokens'] as num).toInt(),
+  cachedTokens: (use['cachedTokens'] as num).toInt(),
+  outputTokens: (use['outputTokens'] as num).toInt(),
 );
 
 DailyReport _report(_Json report) => DailyReport(

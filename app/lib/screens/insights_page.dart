@@ -6,12 +6,14 @@ import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/design/view_choice.dart';
 import 'package:foreman_app/screens/page_frame.dart';
 import 'package:foreman_app/screens/project_filter.dart';
+import 'package:foreman_app/screens/usage_cards.dart';
 import 'package:foreman_app/workspace/costs.dart';
 import 'package:foreman_app/workspace/personas.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Costs and the daily report. Scans, model tests and metrics follow (Foreman's ADR 0125).
+/// The graphs of what is used, then the team's costs and the daily report. Scans and model tests
+/// follow (Foreman's ADR 0125).
 class InsightsPage extends StatefulWidget {
   const InsightsPage(this.workspace, {super.key});
 
@@ -26,7 +28,7 @@ class _InsightsPageState extends State<InsightsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final Workspace(:reports, :today, :projects) = widget.workspace;
+    final Workspace(:reports, :today, :projects, :usage) = widget.workspace;
     final costs = [
       for (final entry in widget.workspace.costs)
         if (_projectId == null || entry.projectId == _projectId) entry,
@@ -37,6 +39,16 @@ class _InsightsPageState extends State<InsightsPage> {
       body: ListView(
         padding: const EdgeInsets.only(top: 14, bottom: Space.s6),
         children: [
+          if (usage != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Space.s4,
+                0,
+                Space.s4,
+                Space.s4,
+              ),
+              child: UsageCards(usage, today: today),
+            ),
           ProjectFilter(
             widget.workspace,
             projectId: _projectId,
@@ -49,7 +61,7 @@ class _InsightsPageState extends State<InsightsPage> {
               spacing: Space.s3,
               children: [
                 ExpandCard(
-                  title: 'Costs',
+                  title: 'Team costs',
                   headline: formatUsd(totalCost(costs)),
                   detail: 'this week',
                   children: [
@@ -71,9 +83,7 @@ class _InsightsPageState extends State<InsightsPage> {
                     for (final report in reports) _Report(report, today: today),
                   ],
                 ),
-                const QuietNote(
-                  'Scans and model tests come next, then metrics once Foreman works them out.',
-                ),
+                const QuietNote('Scans and model tests come next.'),
               ],
             ),
           ),
