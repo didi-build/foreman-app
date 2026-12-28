@@ -1,10 +1,10 @@
-import 'dart:math' as math;
-
 import 'package:foreman_app/design/bar.dart';
 import 'package:foreman_app/design/choice_list.dart';
 import 'package:foreman_app/design/line_icon.dart';
 import 'package:foreman_app/design/persona_avatar.dart';
-import 'package:foreman_app/design/pills.dart';
+import 'package:foreman_app/design/request_card.dart';
+import 'package:foreman_app/design/said.dart';
+import 'package:foreman_app/design/show_whole.dart';
 import 'package:foreman_app/design/step_list.dart';
 import 'package:foreman_app/design/surface_card.dart';
 import 'package:foreman_app/design/tappable.dart';
@@ -22,7 +22,8 @@ class WorkCardActions {
     required this.change,
     required this.pickDesign,
     required this.openThread,
-    required this.answerElsewhere,
+    required this.answerRequest,
+    required this.openPage,
   });
 
   final VoidCallback build;
@@ -30,8 +31,11 @@ class WorkCardActions {
   final ValueChanged<String> pickDesign;
   final VoidCallback openThread;
 
-  /// Opens the page outside the app where a request is answered for now.
-  final ValueChanged<Uri> answerElsewhere;
+  /// Whether the answer was taken.
+  final Future<bool> Function(String requestId, Answer answer) answerRequest;
+
+  /// Opens a page outside the app.
+  final ValueChanged<Uri> openPage;
 }
 
 /// One piece of work, the same card in the main chat, in its thread and on the dashboard. A tap
@@ -71,23 +75,8 @@ class _WorkCardState extends State<WorkCard>
     updateKeepAlive();
   }
 
-  /// Brings what just opened into view, its top first, clear of the pills over the chat.
   void _showWhole() {
-    if (!mounted || !_open) return;
-    final box = context.findRenderObject()! as RenderBox;
-    final room = Scrollable.maybeOf(context)?.position.viewportDimension;
-    if (room == null) return;
-    const clear = FloatingPills.height;
-    box.showOnScreen(
-      rect: Rect.fromLTWH(
-        0,
-        -clear,
-        box.size.width,
-        math.min(box.size.height + 2 * clear, room),
-      ),
-      duration: Motion.quick,
-      curve: Motion.ease,
-    );
+    if (mounted && _open) showWhole(context);
   }
 
   @override
@@ -130,12 +119,7 @@ class _WorkCardState extends State<WorkCard>
           DesignPick(:final options) => [
             DesignOptions(options, onPick: actions.pickDesign),
           ],
-          OpenRequests(:final requests, :final answerPage) => [
-            _Requests(
-              requests,
-              onAnswer: () => actions.answerElsewhere(Uri.parse(answerPage)),
-            ),
-          ],
+          final OpenRequests need => [_Requests(need, actions: actions)],
           PlanApproval() => [
             Row(
               spacing: Space.s2,
@@ -249,8 +233,7 @@ class _Details extends StatelessWidget {
       children: [
         if (settled.isNotEmpty)
           _Section('What we settled', [
-            for (final Settled(:persona, :text) in settled)
-              _Said(persona, text),
+            for (final Settled(:persona, :text) in settled) Said(persona, text),
           ])
         else if (work.working == null)
           Text(
@@ -275,21 +258,34 @@ class _Details extends StatelessWidget {
   }
 }
 
-/// What Foreman asks Didi, and where to answer it until the app can.
+/// What Foreman asks Didi, each with its answer. The ones the app cannot take come last, over the
+/// button to the page that can.
 class _Requests extends StatelessWidget {
-  const _Requests(this.requests, {required this.onAnswer});
+  const _Requests(this.need, {required this.actions});
 
-  final List<Request> requests;
-  final VoidCallback onAnswer;
+  final OpenRequests need;
+  final WorkCardActions actions;
 
   @override
   Widget build(BuildContext context) {
+    final OpenRequests(:requests, :answerPage) = need;
+    final elsewhere = requests.where((request) => request.form == null);
     return _Section('Needs you', [
-      for (final Request(:persona, :text) in requests) _Said(persona, text),
-      FilledButton(
-        onPressed: onAnswer,
-        child: const Text('Answer in Windmill'),
-      ),
+      for (final request in requests)
+        if (request.form case final form?)
+          RequestCard(
+            request,
+            form: form,
+            key: ValueKey(request.id),
+            onSend: (answer) => actions.answerRequest(request.id, answer),
+            onOpenPage: actions.openPage,
+          ),
+      for (final Request(:persona, :text) in elsewhere) Said(persona, text),
+      if (elsewhere.isNotEmpty)
+        FilledButton(
+          onPressed: () => actions.openPage(Uri.parse(answerPage)),
+          child: const Text('Answer in Windmill'),
+        ),
     ]);
   }
 }
@@ -317,30 +313,6 @@ class _Section extends StatelessWidget {
           ),
         ),
         ...children,
-      ],
-    );
-  }
-}
-
-class _Said extends StatelessWidget {
-  const _Said(this.persona, this.text);
-
-  final Persona persona;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 9,
-      children: [
-        PersonaAvatar(persona, size: PersonaAvatarSize.small),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.only(top: 3),
-            child: Text(text, semanticsLabel: '${persona.displayName}: $text'),
-          ),
-        ),
       ],
     );
   }

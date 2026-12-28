@@ -70,6 +70,7 @@ Project _project(_Json project) => Project(
 Work _work(_Json work, {required String answerPage}) {
   final team = [for (final name in work['team'] as List) _persona(name)];
   final plan = work['plan'] as _Json?;
+  final needs = (work['needs'] as List).cast<_Json>();
   return Work(
     id: work['id'] as String,
     projectId: work['projectId'] as String,
@@ -96,7 +97,40 @@ Work _work(_Json work, {required String answerPage}) {
           Settled(_persona(settled['persona']), settled['text'] as String),
     ),
     steps: _each(work['steps'], _step),
-    need: _need((work['needs'] as List).cast(), answerPage),
+    need: _need(needs, answerPage),
+    hasNewAnswer: needs.any(_isAnswered),
+  );
+}
+
+/// Didi's answer is stored, and Foreman's runner has not taken it yet.
+bool _isAnswered(_Json need) =>
+    (need['request'] as _Json?)?['answered'] == true;
+
+/// A service that is older than the app sends no `request`. Didi then answers in Windmill.
+Request _request(_Json need) {
+  final request = need['request'] as _Json? ?? const {};
+  return Request(
+    id: need['id'] as String,
+    persona: _persona(need['persona']),
+    text: need['text'] as String,
+    form: switch (request['answer']) {
+      final _Json form => AnswerForm(
+        options: (form['options'] as List).cast(),
+        approveNeedsWords: form['approveNeedsWords'] as bool,
+      ),
+      _ => null,
+    },
+    about: _each(
+      request['about'],
+      (part) => (title: part['title'] as String, text: part['text'] as String),
+    ),
+    link: switch (request['link']) {
+      {'title': final String title, 'url': final String url} => (
+        title: title,
+        page: Uri.parse(url),
+      ),
+      _ => null,
+    },
   );
 }
 
@@ -107,17 +141,12 @@ Need? _need(List<_Json> needs, String answerPage) {
 
   final requests = [
     for (final need in needs)
-      if (!isInThread(need))
-        Request(
-          id: need['id'] as String,
-          persona: _persona(need['persona']),
-          text: need['text'] as String,
-        ),
+      if (!isInThread(need) && !_isAnswered(need)) _request(need),
   ];
   if (requests.isNotEmpty) {
     return OpenRequests(requests, answerPage: answerPage);
   }
-  return switch (needs.firstOrNull) {
+  return switch (needs.where(isInThread).firstOrNull) {
     null => null,
     {'kind': 'approval'} => const PlanApproval(),
     final question => Question(
