@@ -8,6 +8,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_updates.dart';
 import '../support/open_app.dart';
+import '../support/screen_images.dart';
+
+final offer = find.textContaining('Update to');
 
 void main() {
   late FakeUpdates updates;
@@ -21,7 +24,7 @@ void main() {
   testWidgets('shows nothing when this is the newest version', (tester) async {
     await open(tester);
     expect(updates.checks, 1);
-    expect(find.text('Update'), findsNothing);
+    expect(offer, findsNothing);
   });
 
   testWidgets('shows nothing with no signal, and never on the web', (
@@ -29,10 +32,10 @@ void main() {
   ) async {
     updates.noSignal = true;
     await open(tester);
-    expect(find.text('Update'), findsNothing);
+    expect(offer, findsNothing);
 
     await openApp(tester);
-    expect(find.text('Update'), findsNothing);
+    expect(offer, findsNothing);
   });
 
   testWidgets(
@@ -42,22 +45,21 @@ void main() {
         ..offer = release()
         ..download = Completer();
       await open(tester);
-      expect(find.text('Version 0.1.7 is ready'), findsOneWidget);
-      expect(find.text('16 MB to download'), findsOneWidget);
+      expect(find.text('Update to 0.1.7 (16 MB)'), findsOneWidget);
       expect(updates.installed, isEmpty, reason: 'nothing downloads by itself');
 
-      await tester.tap(find.text('Update'));
+      await tester.tap(offer);
       await tester.pump();
       updates.progress(0.42);
       await tester.pump();
-      expect(find.text('Downloading version 0.1.7'), findsOneWidget);
-      expect(find.text('42%'), findsOneWidget);
+      expect(find.text('Downloading 0.1.7, 42%'), findsOneWidget);
+      await tester.tap(find.text('Downloading 0.1.7, 42%'));
 
       updates.download!.complete();
       await tester.pumpAndSettle();
       expect(updates.installed, [7]);
       // Didi may close Android's install screen, so the offer stays.
-      expect(find.text('Update'), findsOneWidget);
+      expect(offer, findsOneWidget);
     },
   );
 
@@ -66,16 +68,16 @@ void main() {
       ..offer = release()
       ..download = Completer();
     await open(tester);
-    await tester.tap(find.text('Update'));
+    await tester.tap(offer);
     await tester.pump();
     updates.download!.completeError(
       const UpdateFailure(UpdateFailureReason.download),
     );
-    await tester.pump();
-    expect(find.textContaining('did not finish'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('download stopped'), findsOneWidget);
 
     updates.download = null;
-    await tester.tap(find.text('Try again'));
+    await tester.tap(find.textContaining('Try again'));
     await tester.pump();
     expect(updates.installed, [7]);
   });
@@ -87,10 +89,18 @@ void main() {
       ..offer = release()
       ..sameSigner = false;
     await open(tester);
-    expect(find.textContaining('remove the app you have'), findsOneWidget);
-    await tester.tap(find.text('Download it'));
+    expect(find.textContaining('remove this app'), findsOneWidget);
+    await tester.tap(find.textContaining('Tap to download it'));
     await tester.pump();
     expect(updates.openedInBrowser, [7]);
+    expect(updates.installed, isEmpty);
+  });
+
+  testWidgets('the cross hides the pill and downloads nothing', (tester) async {
+    updates.offer = release();
+    await open(tester);
+    await tap(tester, 'Not now');
+    expect(offer, findsNothing);
     expect(updates.installed, isEmpty);
   });
 
@@ -150,6 +160,41 @@ void main() {
     }
     await tester.pump();
     await tester.pump();
-    expect(find.text('Update'), findsOneWidget);
+    expect(offer, findsOneWidget);
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('looks right and can be tapped, ${brightness.name}', (
+      tester,
+    ) async {
+      final look = brightness.name;
+      updates
+        ..offer = release()
+        ..download = Completer();
+      await openApp(tester, updates: updates, brightness: brightness);
+      await expectTappable(tester);
+      await expectScreen(tester, 'update-ready-$look');
+
+      await tester.tap(offer);
+      await tester.pump();
+      updates.progress(0.42);
+      await tester.pumpAndSettle();
+      await expectScreen(tester, 'update-downloading-$look');
+
+      updates.download!.completeError(
+        const UpdateFailure(UpdateFailureReason.download),
+      );
+      await tester.pumpAndSettle();
+      await expectScreen(tester, 'update-failed-$look');
+    });
+  }
+
+  testWidgets('long words wrap at a large text size', (tester) async {
+    updates
+      ..offer = release()
+      ..sameSigner = false;
+    await openApp(tester, updates: updates, textScale: 1.6);
+    await expectTappable(tester);
+    await expectScreen(tester, 'update-large-text');
   });
 }
