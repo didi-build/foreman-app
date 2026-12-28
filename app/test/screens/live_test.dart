@@ -122,13 +122,20 @@ void main() {
     'request': {...need['request'] as Map, ...over},
   };
 
+  Map<String, dynamic> withCard(
+    Map<String, dynamic> need,
+    Map<String, Object?> over,
+  ) => withRequest(need, {
+    'card': {...(need['request'] as Map)['card'] as Map, ...over},
+  });
+
   testWidgets('opens an empty chat on what needs Didi, without what Didi has '
       'just answered', (tester) async {
     service.workspace = asking();
     final opened = <Uri>[];
     await open(tester, openPage: (page) async => opened.add(page));
     expect(find.textContaining('2 waiting for you'), findsOneWidget);
-    expect(find.textContaining('Which design do you want?'), findsOneWidget);
+    expect(find.text('Which design should the team build?'), findsOneWidget);
     expect(find.text('Answer in Windmill'), findsNothing);
     await tap(tester, 'Open on GitHub');
     expect(opened.single.host, 'github.com');
@@ -139,14 +146,14 @@ void main() {
   ) async {
     final opened = <Uri>[];
     for (final change in <Map<String, dynamic> Function(Map<String, dynamic>)>[
-      (need) => withRequest(need, {'answer': null}),
+      (need) => withCard(need, {'choices': <Object>[]}),
       // A service that is older than the app.
       (need) => need..remove('request'),
     ]) {
       opened.clear();
       service.workspace = asking(change);
       await open(tester, openPage: (page) async => opened.add(page));
-      expect(control('Approve'), findsNothing);
+      expect(control(RegExp('^cards')), findsNothing);
       await tap(tester, 'Answer in Windmill');
       expect(opened, [Uri.parse('https://windmill.example.com/answer')]);
     }
@@ -156,19 +163,16 @@ void main() {
       'Foreman has it', (tester) async {
     service.workspace = asking();
     await open(tester);
-    await tap(tester, 'Approve');
-    // Approving a design names one.
-    await tap(tester, 'Send answer');
+    // The first tap only opens the answer.
+    await tap(tester, RegExp('^rows'));
     expect(_sentTo(service, 'requests/answer'), isEmpty);
-    await tap(tester, 'cards');
     await tap(tester, 'rows');
-    await tap(tester, 'Send answer');
     expect(_sentTo(service, 'requests/answer'), [
       {
         'requestId': 'r1',
         'choice': 'approve',
         'options': ['rows'],
-        'words': '',
+        'words': 'rows.',
       },
     ]);
     expect(find.text('Answer sent'), findsOneWidget);
@@ -180,32 +184,35 @@ void main() {
     expect(find.text('Foreman has your answer'), findsWidgets);
   });
 
-  testWidgets('asks why before it sends a no, and keeps what Didi wrote when '
-      'it does not go through', (tester) async {
-    service
-      ..workspace = asking()
-      ..answer = (request) async => request.method == 'POST'
-          ? http.Response('{"error":"already answered"}', 409)
-          : service.holdsUntilChanged(request);
-    await open(tester);
-    await tap(tester, 'Reject');
-    await tap(tester, 'Send answer');
-    expect(_sentTo(service, 'requests/answer'), isEmpty);
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Say why'),
-      'Too busy',
-    );
-    await tester.pump();
-    await tap(tester, 'Send answer');
-    expect(_sentTo(service, 'requests/answer').single, {
-      'requestId': 'r1',
-      'choice': 'reject',
-      'options': <String>[],
-      'words': 'Too busy',
-    });
-    expect(find.textContaining('answered or replaced'), findsOneWidget);
-    expect(find.text('Too busy'), findsOneWidget);
-  });
+  testWidgets(
+    'asks what to change before it sends that, and keeps what Didi wrote when '
+    'it does not go through',
+    (tester) async {
+      service
+        ..workspace = asking()
+        ..answer = (request) async => request.method == 'POST'
+            ? http.Response('{"error":"already answered"}', 409)
+            : service.holdsUntilChanged(request);
+      await open(tester);
+      await tap(tester, RegExp('^Ask for changes'));
+      await tap(tester, 'Ask for changes');
+      expect(_sentTo(service, 'requests/answer'), isEmpty);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'What should change?'),
+        'Too busy',
+      );
+      await tester.pump();
+      await tap(tester, 'Ask for changes');
+      expect(_sentTo(service, 'requests/answer').single, {
+        'requestId': 'r1',
+        'choice': 'changes_requested',
+        'options': <String>[],
+        'words': 'Too busy',
+      });
+      expect(find.textContaining('answered or replaced'), findsOneWidget);
+      expect(find.text('Too busy'), findsOneWidget);
+    },
+  );
 
   testWidgets('tells Foreman what Didi closes, reopens and archives', (
     tester,
@@ -703,38 +710,55 @@ void main() {
     });
 
     testWidgets('a request looks right in ${brightness.name}', (tester) async {
-      service.workspace = asking(
-        (need) => withRequest(
-          {
-            ...need,
-            'persona': 'product',
-            'text':
-                'The Council wrote this plan and says Didi is needed. Approve '
-                'to start it, or send it back with feedback.',
-          },
-          {
-            'answer': {'options': <String>[], 'approveNeedsWords': false},
-            'about': [
-              {
-                'title': 'The plan',
-                'text': 'Define the missing colours in tokens.css.',
-              },
-              {'title': 'Why', 'text': 'Costs must be readable in the dark.'},
-            ],
-            'link': null,
-          },
-        ),
-      );
+      service.workspace = asking((need) => withRequest(need, _stuck));
       await open(tester, brightness: brightness, at: '/needs-me');
-      await tap(tester, 'Read first');
-      await tester.ensureVisible(control('Request changes'));
-      await tester.pumpAndSettle();
-      await tap(tester, 'Request changes');
-      await expectTappable(tester);
       await expectScreen(tester, 'request-${brightness.name}');
+      await tester.ensureVisible(control('What the team wrote'));
+      await tester.pumpAndSettle();
+      await tap(tester, 'What the team wrote');
+      await tester.ensureVisible(control(RegExp('^Stop this work')));
+      await tester.pumpAndSettle();
+      await tap(tester, RegExp('^Stop this work'));
+      await expectTappable(tester);
+      await expectScreen(tester, 'request-open-${brightness.name}');
     });
   }
 }
+
+/// Work that the team could not finish, with what it would do.
+const _stuck = {
+  'card': {
+    'from': 'team',
+    'question': 'Stop this work, or try again?',
+    'why': 'The developer tried three times and it failed each time.',
+    'suggestion':
+        'Stop it. The link is only in a made-up project we test with, so '
+        'nobody will miss it.',
+    'readTitle': 'What the team wrote',
+    'choices': [
+      {
+        'label': 'Stop this work',
+        'effect': "Nobody works on it anymore. This can't be undone.",
+        'choice': 'stop',
+        'options': <String>[],
+        'hint': 'Say why, if you like',
+        'defaultWords': 'Stop this work.',
+      },
+      {
+        'label': 'Try again',
+        'effect': 'The team starts another try and follows your advice.',
+        'choice': 'approve',
+        'options': <String>[],
+        'hint': 'What should they do differently?',
+        'defaultWords': null,
+      },
+    ],
+  },
+  'about': [
+    {'title': 'What happened', 'text': 'The linked file is not there.'},
+  ],
+  'link': null,
+};
 
 final _isUuid = matches(
   RegExp(

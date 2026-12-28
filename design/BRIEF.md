@@ -102,9 +102,12 @@ faster while they work. Reduced motion is always respected and stops all of it.
     choices to tap, the recommended one filled in. Didi can always write an answer instead.
   - One card shows a piece of work everywhere. It opens in place, never on a new screen: what was
     settled, the steps, their tasks and the personas' notes.
-  - A request is answered on its card: Approve, Request changes or Reject, then what it needs and
-    "Send answer". One tap picks and a second one sends, so a stray tap decides nothing. A request
-    the app cannot take yet has "Answer in Windmill" instead.
+  - A request says who asks, one question, why it waits for Didi and what the team suggests. Each
+    answer says what it does. One tap opens it and the button inside sends it, so a stray tap
+    decides nothing. The team's long text folds away. A request the app cannot take yet has "Answer
+    in Windmill" instead. Didi approved this on 2026-12-28.
+  - What the personas decide as a group comes from "the team", with their four faces as one icon.
+    Didi never reads "the Council".
   - A thread shows only the newest card of its plan. An older one says "Plan updated below".
   - Suggestions start with the likeliest next steps. "What needs me?", "What is running?" and
     "What did it cost?" are always there.

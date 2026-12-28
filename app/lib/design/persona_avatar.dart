@@ -27,6 +27,7 @@ enum PersonaAvatarSize {
   tiny(22),
   small(29),
   medium(36),
+  asking(44),
   large(52);
 
   const PersonaAvatarSize(this.pixels);
@@ -164,8 +165,8 @@ class _CharacterPainter extends CustomPainter {
       canvas.drawOval(
         Rect.fromCenter(
           center: eye,
-          width: 5.2,
-          height: 5.2 * (1 - 0.9 * closed),
+          width: artwork.eyeSize,
+          height: artwork.eyeSize * (1 - 0.9 * closed),
         ),
         Paint()..color = faceColor,
       );
