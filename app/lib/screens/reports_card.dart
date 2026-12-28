@@ -10,7 +10,7 @@ import 'package:foreman_app/workspace/usage.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The daily reports as lines over time, with the details of the day Didi picks (Foreman's
-/// ADR 0132, D-645).
+/// ADR 0132, D-646).
 class ReportsCard extends StatefulWidget {
   const ReportsCard(
     this.reports, {

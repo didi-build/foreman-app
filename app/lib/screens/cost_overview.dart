@@ -11,7 +11,7 @@ import 'package:foreman_app/workspace/usage.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// What everything costs, by day and by part (Foreman's ADR 0132, D-616). A part with more to show
-/// opens in place (D-645).
+/// opens in place (D-646).
 class CostOverview extends StatelessWidget {
   const CostOverview(
     this.usage, {

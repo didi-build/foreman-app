@@ -13,7 +13,7 @@ import 'package:foreman_app/workspace/usage.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Whether the team is set up well: what comes back, what finishes, on which model and at what cost
-/// (Foreman's ADR 0132, D-618). It opens in place (D-645).
+/// (Foreman's ADR 0132, D-618). It opens in place (D-646).
 class TeamCard extends StatelessWidget {
   const TeamCard(this.team, {super.key});
 
