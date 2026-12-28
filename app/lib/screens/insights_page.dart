@@ -26,8 +26,9 @@ class InsightsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final Workspace(:costs, :projects, :reports, :today, :usage, :team) =
         workspace;
-    return PageFrame(
+    return PageFrame.section(
       title: 'Insights',
+      workspace: workspace,
       body: ListView(
         padding: pagePadding,
         children: [

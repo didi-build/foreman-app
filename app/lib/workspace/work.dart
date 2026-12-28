@@ -131,12 +131,32 @@ WorkStatus statusOf(Work work, {required bool paused}) => switch (work.stage) {
   ),
 };
 
+/// Everyone who waits for Didi's answer on [work], each once.
+List<Persona> personasWaiting(Work work) => switch (work.need) {
+  null => const [],
+  OpenRequests(:final requests) => {
+    for (final request in requests) request.persona,
+  }.toList(),
+  Question(:final persona) => [persona],
+  DesignPick() => const [Persona.designer],
+  PlanApproval() => const [Persona.foreman],
+};
+
 /// The works that wait for Didi, in one project or in all.
 List<Work> needingDidi(Workspace workspace, [String? projectId]) => [
   for (final work in workspace.works)
     if (work.need != null && (projectId == null || work.projectId == projectId))
       work,
 ];
+
+/// Who moves an open piece of work next.
+enum Turn { didi, team, nobody }
+
+Turn turnOf(Work work, {required bool paused}) {
+  if (work.need != null) return Turn.didi;
+  if (paused && work.stage == WorkStage.building) return Turn.nobody;
+  return work.working == false && !work.hasNewAnswer ? Turn.nobody : Turn.team;
+}
 
 /// The threads that are not done: what needs Didi first, each group in the workspace's own order.
 List<Work> openThreads(Workspace workspace) {

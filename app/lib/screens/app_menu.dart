@@ -1,3 +1,5 @@
+import 'package:foreman_app/design/line_icon.dart';
+import 'package:foreman_app/design/page_header.dart';
 import 'package:foreman_app/design/side_menu.dart';
 import 'package:foreman_app/screens/paths.dart';
 import 'package:foreman_app/workspace/personas.dart';
@@ -6,14 +8,20 @@ import 'package:foreman_app/workspace/work.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Every section of the app, every project and every open thread, from the main chat.
+/// The button that opens the menu, on every page that the menu itself opens.
+HeaderAction openMenu(BuildContext context, Workspace workspace) =>
+    HeaderAction(
+      icon: LineIcons.menu,
+      label: 'Menu',
+      count: needingDidi(workspace).length,
+      onTap: Scaffold.of(context).openDrawer,
+    );
+
+/// Every section of the app, every project and every open thread.
 class AppMenu extends StatelessWidget {
   const AppMenu(this.workspace, {super.key});
 
   final Workspace workspace;
-
-  Persona _personaOn(Work work) =>
-      statusOf(work, paused: isPaused(workspace, work)).persona;
 
   @override
   Widget build(BuildContext context) {
@@ -22,34 +30,64 @@ class AppMenu extends StatelessWidget {
       close();
       context.go(path);
     };
-    MenuItem dashboard(String label, [String? projectId]) {
-      final works = needingDidi(workspace, projectId);
-      return MenuItem(
-        label,
-        count: works.length,
-        waiting: {for (final work in works) _personaOn(work)}.toList(),
-        onOpen: open(Paths.dashboard(projectId)),
+
+    MenuThread thread(Work work) {
+      final status = statusOf(work, paused: isPaused(workspace, work));
+      return MenuThread(
+        work.title,
+        detail: _detailOf(work, status),
+        personas: work.need == null ? [status.persona] : personasWaiting(work),
+        progress: status.progress,
+        onOpen: open(Paths.thread(work.id)),
       );
     }
 
-    return SideMenu(
-      onChat: close,
-      threads: [
+    MenuThreads? threads(String title, Turn turn) {
+      final works = [
         for (final work in openThreads(workspace))
-          MenuThread(
-            work.title,
-            persona: _personaOn(work),
-            needsDidi: work.need != null,
-            onOpen: open(Paths.thread(work.id)),
-          ),
+          if (turnOf(work, paused: isPaused(workspace, work)) == turn) work,
+      ];
+      return works.isEmpty
+          ? null
+          : MenuThreads(title, turn: turn, threads: works.map(thread).toList());
+    }
+
+    return SideMenu(
+      onChat: open(Paths.chat),
+      threads: [
+        ?threads('Waiting for you', Turn.didi),
+        ?threads('The team is on it', Turn.team),
+        ?threads('Not moving now', Turn.nobody),
       ],
-      dashboard: dashboard('Dashboard'),
+      needsMe: MenuItem(
+        'Needs me',
+        count: needingDidi(workspace).length,
+        onOpen: open(Paths.needsMe()),
+      ),
+      plans: MenuItem('Plans', onOpen: open(Paths.plans())),
       insights: MenuItem('Insights', onOpen: open(Paths.insights)),
       settings: MenuItem('Settings', onOpen: open(Paths.settings)),
       projects: [
         for (final Project(:id, :name) in workspace.projects)
-          dashboard(name, id),
+          MenuItem(
+            name,
+            count: needingDidi(workspace, id).length,
+            waiting: _waitingIn(id),
+            onOpen: open(Paths.plans(id)),
+          ),
       ],
     );
   }
+
+  List<Persona> _waitingIn(String projectId) => {
+    for (final work in needingDidi(workspace, projectId))
+      ...personasWaiting(work),
+  }.toList();
+
+  String _detailOf(Work work, WorkStatus status) => switch (work.need) {
+    OpenRequests(requests: [_]) => '1 answer needed',
+    OpenRequests(:final requests) => '${requests.length} answers needed',
+    null when status.active && status.progress != null => status.phase,
+    _ => status.text,
+  };
 }

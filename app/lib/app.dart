@@ -7,7 +7,6 @@ import 'package:foreman_app/platform/updates/app_updates.dart';
 import 'package:foreman_app/platform/updates/update_controller.dart';
 import 'package:foreman_app/screens/appearance.dart';
 import 'package:foreman_app/screens/chat_screen.dart';
-import 'package:foreman_app/screens/dashboard_screen.dart';
 import 'package:foreman_app/screens/drafts.dart';
 import 'package:foreman_app/screens/insights_page.dart';
 import 'package:foreman_app/screens/models_page.dart';
@@ -20,6 +19,7 @@ import 'package:foreman_app/screens/paths.dart';
 import 'package:foreman_app/screens/settings_screen.dart';
 import 'package:foreman_app/screens/sign_in_page.dart';
 import 'package:foreman_app/screens/update_notice.dart';
+import 'package:foreman_app/screens/works_screen.dart';
 import 'package:foreman_app/screens/workspace_feed.dart';
 import 'package:foreman_app/workspace/client.dart';
 import 'package:foreman_app/workspace/live/account.dart';
@@ -80,16 +80,27 @@ class _ForemanAppState extends State<ForemanApp> {
             path: 'thread/:workId',
             builder: (_, state) => _chat(state.pathParameters['workId']!),
           ),
-          GoRoute(
-            path: 'dashboard',
-            builder: (_, state) => _withWorkspace(
-              (workspace) => DashboardScreen(
-                workspace: workspace,
-                projectId: state.uri.queryParameters[Paths.project],
-                client: widget.client,
-                openPage: widget.openPage,
+          for (final section in WorksSection.values)
+            GoRoute(
+              path: section.path().substring(1),
+              builder: (_, state) => _withWorkspace(
+                (workspace) => WorksScreen(
+                  section: section,
+                  workspace: workspace,
+                  projectId: state.uri.queryParameters[Paths.project],
+                  client: widget.client,
+                  openPage: widget.openPage,
+                ),
               ),
             ),
+          // Where both were before, for an address that Didi kept.
+          GoRoute(
+            path: 'dashboard',
+            redirect: (_, state) =>
+                switch (state.uri.queryParameters[Paths.project]) {
+                  null => Paths.needsMe(),
+                  final projectId => Paths.plans(projectId),
+                },
           ),
           GoRoute(
             path: 'insights',

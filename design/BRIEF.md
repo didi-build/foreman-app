@@ -12,7 +12,8 @@ written here as Locked.
   screen and opens with no network.
 - Didi comes to do three things: talk an idea through with the team, see what needs them, and
   follow the work through to staging.
-- Sections, in the menu: Chat with its open threads, Dashboard, Insights, each project, and Settings.
+- Sections, in the menu: Chat with its open threads, Needs me, Plans, Insights, each project, and
+  Settings.
 
 ## 2. Personality
 
@@ -107,13 +108,22 @@ faster while they work. Reduced motion is always respected and stops all of it.
   - A thread shows only the newest card of its plan. An older one says "Plan updated below".
   - Suggestions start with the likeliest next steps. "What needs me?", "What is running?" and
     "What did it cost?" are always there.
-  - A number on the menu, the Dashboard, its Needs me tab and each project says how many things
-    wait for Didi.
+  - A number on the menu, its Needs me tile and each project says how many things wait for Didi.
   - A newer version of the app is a slim pill above the page, never over it. One tap downloads and
     installs it, the pill fills as it downloads, and its cross hides it.
+  - Every page has the header of the chat: the menu on the left, no line under it and no settings
+    on the right, as Didi asked on 2026-12-28. A page that another page opens, such as a thread or
+    one project's settings, has the way back in place of the menu.
   - The menu is tiles, as Didi picked on 2026-12-28. The Chat tile opens in place to its open
     threads. A project that needs Didi is a short tile, with who waits, and the quiet projects fold
-    under them. Settings stays at the bottom. With large text, each tile takes a whole row.
+    under them. A thread shows every persona who waits, and a title that is too long slides to its
+    end and back once and can be swiped. Settings stays at the
+    bottom. With large text, each tile takes a whole row.
+  - The threads in the menu are sorted by whose turn it is: "Waiting for you" with a dot, "The team
+    is on it" with a progress ring, and "Not moving now" with a pause and the reason.
+  - Plans has its own tile, which Didi picked on 2026-12-28 over a tab in a Dashboard. It sorts
+    every plan into Proposed, Active and Done, as a list or a board, and Done starts folded. Needs
+    me shows only what waits for Didi. There is no Dashboard any more.
   - Insights is its own section. Each part says what it does not cover.
   - Insights opens with one card of all costs, by day and by part. Each part can open a page of
     its own. Didi approved this on 2026-12-28.

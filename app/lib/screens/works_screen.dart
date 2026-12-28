@@ -1,15 +1,26 @@
-import 'package:foreman_app/screens/dashboard_page.dart';
 import 'package:foreman_app/screens/paths.dart';
 import 'package:foreman_app/screens/runs_commands.dart';
 import 'package:foreman_app/screens/work_actions.dart';
+import 'package:foreman_app/screens/works_page.dart';
 import 'package:foreman_app/workspace/client.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Connects the dashboard to the client and to the other screens.
-class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({
+enum WorksSection {
+  needsMe(Paths.needsMe),
+  plans(Paths.plans);
+
+  const WorksSection(this.path);
+
+  /// Its address, for every project or for one.
+  final String Function([String? projectId]) path;
+}
+
+/// Connects "Needs me" and "Plans" to the client and to the other screens.
+class WorksScreen extends StatefulWidget {
+  const WorksScreen({
+    required this.section,
     required this.workspace,
     required this.projectId,
     required this.client,
@@ -17,19 +28,24 @@ class DashboardScreen extends StatefulWidget {
     super.key,
   });
 
+  final WorksSection section;
   final Workspace workspace;
   final String? projectId;
   final ForemanClient client;
   final Future<void> Function(Uri page) openPage;
 
   @override
-  State<DashboardScreen> createState() => _DashboardScreenState();
+  State<WorksScreen> createState() => _WorksScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> with RunsCommands {
+class _WorksScreenState extends State<WorksScreen> with RunsCommands {
   @override
   Widget build(BuildContext context) {
-    return DashboardPage(
+    final page = switch (widget.section) {
+      WorksSection.needsMe => WorksPage.needsMe,
+      WorksSection.plans => WorksPage.plans,
+    };
+    return page(
       workspace: widget.workspace,
       projectId: widget.projectId,
       error: commandError,
@@ -40,11 +56,7 @@ class _DashboardScreenState extends State<DashboardScreen> with RunsCommands {
         // On top, so going back from the thread returns here.
         openThread: (workId) => context.push(Paths.thread(workId)),
       ),
-      onFilter: (projectId) => context.go(Paths.dashboard(projectId)),
-      onOpenSettings: () => context.push(switch (widget.projectId) {
-        null => Paths.settings,
-        final projectId => Paths.projectSettings(projectId),
-      }),
+      onFilter: (projectId) => context.go(widget.section.path(projectId)),
     );
   }
 }

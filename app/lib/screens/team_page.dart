@@ -23,7 +23,7 @@ class TeamPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final totals = personaTotals(team);
-    return PageFrame(
+    return PageFrame.within(
       title: 'Team Insights',
       otherwise: Paths.insights,
       body: ListView(

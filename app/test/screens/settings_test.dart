@@ -207,14 +207,17 @@ void main() {
     expect(find.text('Nothing here'), findsOneWidget);
   });
 
-  testWidgets('goes from a project on the dashboard to its settings and back', (
+  testWidgets('goes from the menu to the settings of one project and back', (
     tester,
   ) async {
-    await openApp(tester, at: '/dashboard?project=form-trial');
-    await tap(tester, 'Project settings');
+    await openApp(tester, at: '/plans');
+    await tap(tester, RegExp('^Menu'));
+    await tap(tester, 'Settings');
+    await scrollTo(tester, find.text('form-trial'));
+    await tap(tester, 'form-trial');
     expect(find.text('Always asks you'), findsOneWidget);
     await tap(tester, 'Back');
-    expect(find.text('Thank you page'), findsOneWidget);
+    expect(control(RegExp('^Menu')), findsOneWidget);
   });
 
   testWidgets('says so when a project does not exist', (tester) async {
