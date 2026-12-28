@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.get_login_creds",
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "build.didi.foreman",
+      "sha256_cert_fingerprints": [
+        "2C:58:3E:06:C0:48:61:CD:FB:01:CD:1C:BC:C3:33:38:A9:CD:4B:D5:F1:A4:65:0F:10:BB:02:E0:58:6B:F3:22"
+      ]
+    }
+  }
+]
