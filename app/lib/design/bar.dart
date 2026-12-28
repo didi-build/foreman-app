@@ -86,7 +86,9 @@ class BarList extends StatelessWidget {
       children: [
         for (final bar in bars)
           switch (bar.onOpen) {
-            null => _BarLine(bar, largest: largest, leavesRoom: someOpen),
+            null => MergeSemantics(
+              child: _BarLine(bar, largest: largest, leavesRoom: someOpen),
+            ),
             final onOpen => Tappable(
               onTap: onOpen,
               child: _BarLine(bar, largest: largest, leavesRoom: true),
@@ -114,36 +116,34 @@ class _BarLine extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 5,
       children: [
-        MergeSemantics(
-          child: Row(
-            spacing: Space.s2,
-            children: [
-              if (persona != null)
-                PersonaAvatar(persona, size: PersonaAvatarSize.small),
-              if (color != null) ColourMark(color),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label),
-                    if (detail != null)
-                      Text(
-                        detail,
-                        style: context.text.bodySmall!.copyWith(color: muted),
-                      ),
-                  ],
-                ),
+        Row(
+          spacing: Space.s2,
+          children: [
+            if (persona != null)
+              PersonaAvatar(persona, size: PersonaAvatarSize.small),
+            if (color != null) ColourMark(color),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label),
+                  if (detail != null)
+                    Text(
+                      detail,
+                      style: context.text.bodySmall!.copyWith(color: muted),
+                    ),
+                ],
               ),
-              Text(text, style: context.text.labelLarge),
-              if (leavesRoom)
-                SizedBox(
-                  width: 22,
-                  child: bar.onOpen == null
-                      ? null
-                      : LineIcon(LineIcons.forward, color: muted),
-                ),
-            ],
-          ),
+            ),
+            Text(text, style: context.text.labelLarge),
+            if (leavesRoom)
+              SizedBox(
+                width: 22,
+                child: bar.onOpen == null
+                    ? null
+                    : LineIcon(LineIcons.forward, color: muted),
+              ),
+          ],
         ),
         ShareBar(
           largest == 0 ? 0 : value / largest,
