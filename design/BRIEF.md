@@ -149,7 +149,8 @@ faster while they work. Reduced motion is always respected and stops all of it.
     none switched on means everything. A touch on a column shows its amount. A model keeps its
     colour when a filter changes.
   - "DigitalOcean" opens a carousel with its own bill for the month, the memory in use and the
-    idle time of each server over 7 days (a tap picks other hours). Below it is a carousel of the
+    idle time of each server over 7 days (a tap picks other hours), with
+    each server's highest memory in those days as a share and its time. Below it is a carousel of the
     servers: the price, the size and what runs on each. Its cost in the overview is the real bill
     with tax (foreman D-649).
   - Team Insights answers one question, "Is the team set up well?", and says what its numbers cannot

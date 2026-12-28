@@ -12,7 +12,7 @@ import 'package:foreman_app/workspace/usage.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// What DigitalOcean costs, how busy its servers are, and what runs on each (Foreman's ADR 0132,
-/// D-639, D-648).
+/// D-639, D-649).
 class ServersSection extends StatelessWidget {
   const ServersSection(this.usage, {super.key});
 
@@ -166,8 +166,22 @@ class _MemoryState extends State<_Memory> {
               color: one.color,
             ),
         ]),
+        QuietNote(
+          [
+            'Highest in these days:',
+            for (final one in measured) _peakOf(one),
+          ].join('\n'),
+        ),
       ],
     );
+  }
+
+  /// When a server's memory was fullest, such as "Agents server 59%, Dec 15, 5 AM".
+  static String _peakOf(_Measured one) {
+    final (:server, :steps, color: _) = one;
+    final peak = steps.reduce((a, b) => b.memoryGb > a.memoryGb ? b : a);
+    final share = (100 * peak.memoryGb / server.memoryGb).round();
+    return '${server.name} $share%, ${shortHour(peak.at)}';
   }
 }
 
