@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:foreman_app/workspace/client.dart';
 import 'package:foreman_app/workspace/sample/sample_client.dart';
 import 'package:foreman_app/workspace/types.dart';
+import 'package:foreman_app/workspace/work.dart';
 
 const _typing = Duration(seconds: 1);
 
@@ -140,6 +141,22 @@ void main() {
     expect(started.refusal(build), isNull);
     expect(started.refusal(build), 'The plan is not ready to build');
   });
+
+  withClient('starts a plan by itself once the work it waits for is done', (
+    started,
+  ) {
+    expect(isBlocked(started.titled('Theme switch in the header')), isTrue);
+    while (started.titled('Dark theme').stage != WorkStage.done) {
+      started.time.elapse(_typing);
+    }
+    final freed = started.titled('Theme switch in the header');
+    expect(freed.waitsOn, isEmpty);
+    expect(freed.steps, isNotEmpty);
+    expect(
+      started.refusal(() => started.client.startAnyway(freed.id)),
+      'It waits for nothing',
+    );
+  }, task: _typing);
 
   withClient('holds a build at the design pick, then takes it to Done', (
     started,

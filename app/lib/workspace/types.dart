@@ -154,6 +154,28 @@ class Question extends Need {
   final String text;
 }
 
+/// The work this one waited for will not be finished, so Didi says how to go on.
+class StoppedBlocker extends Need {
+  const StoppedBlocker(this.titles);
+
+  final List<String> titles;
+}
+
+/// Another work that has to be done before this one starts.
+class Blocker {
+  const Blocker({
+    required this.workId,
+    required this.title,
+    this.ended = false,
+  });
+
+  final String workId;
+  final String title;
+
+  /// It is over and was not finished.
+  final bool ended;
+}
+
 class Settled {
   const Settled(this.persona, this.text);
 
@@ -193,6 +215,7 @@ class Work {
     this.working,
     this.plan,
     this.chatCostUsd,
+    this.waitsOn = const [],
   });
 
   final String id;
@@ -224,6 +247,9 @@ class Work {
   /// What talking about it cost so far, or null when nobody counted.
   final double? chatCostUsd;
 
+  /// What has to be done before it starts. Empty once it has started.
+  final List<Blocker> waitsOn;
+
   /// This work with some of it changed. Pass [need] as a function, so it can become null.
   Work copyWith({
     WorkStage? stage,
@@ -232,6 +258,7 @@ class Work {
     List<Settled>? settled,
     List<Step>? steps,
     Need? Function()? need,
+    List<Blocker>? waitsOn,
   }) => Work(
     id: id,
     projectId: projectId,
@@ -246,6 +273,7 @@ class Work {
     working: working,
     plan: plan,
     chatCostUsd: chatCostUsd,
+    waitsOn: waitsOn ?? this.waitsOn,
   );
 }
 

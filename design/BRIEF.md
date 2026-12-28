@@ -120,7 +120,12 @@ faster while they work. Reduced motion is always respected and stops all of it.
     end and back once and can be swiped. Settings stays at the
     bottom. With large text, each tile takes a whole row.
   - The threads in the menu are sorted by whose turn it is: "Waiting for you" with a dot, "The team
-    is on it" with a progress ring, and "Not moving now" with a pause and the reason.
+    is on it" with a progress ring, "Blocked" with a barred circle and what it waits for, and "Not
+    moving now" with a pause and the reason.
+  - A plan that waits for other work says "Blocked" and lists it under "Waits for". The work it
+    waits for lists the plan under "Holds up", and so does its thread in the menu. A tap on either
+    opens the other's thread. A blocked plan starts by itself, or at once with "Start it anyway".
+    When the work it waits for was stopped, it needs Didi, and the menu's dot says so.
   - Plans has its own tile, which Didi picked on 2026-12-28 over a tab in a Dashboard. It sorts
     every plan into Proposed, Active and Done, as a list or a board, and Done starts folded. Needs
     me shows only what waits for Didi. There is no Dashboard any more.

@@ -58,6 +58,7 @@ StandingReply? standingReply(Workspace workspace, String text) =>
       _StandingQuestion.running => _runningReply(
         beingBuilt(workspace),
         waitingForNextStep(workspace),
+        blockedBuilds(workspace),
       ),
     };
 
@@ -75,7 +76,11 @@ StandingReply whatNeedsDidi(Workspace workspace) {
   );
 }
 
-StandingReply _runningReply(List<Work> running, List<Work> waiting) {
+StandingReply _runningReply(
+  List<Work> running,
+  List<Work> waiting,
+  List<Work> blocked,
+) {
   final progress = _countOf(
     running.length,
     none: 'Nothing is building right now.',
@@ -88,8 +93,17 @@ StandingReply _runningReply(List<Work> running, List<Work> waiting) {
     one: 'One build waits for its next step.',
     many: 'builds wait for their next step.',
   );
+  final held = _countOf(
+    blocked.length,
+    none: '',
+    one: 'One plan waits for other work.',
+    many: 'plans wait for other work.',
+  );
   return StandingReply(
-    '$progress $idle'.trim(),
-    _cardsOf(running.followedBy(waiting)),
+    [
+      for (final line in [progress, idle, held])
+        if (line.isNotEmpty) line,
+    ].join(' '),
+    _cardsOf([...running, ...waiting, ...blocked]),
   );
 }

@@ -58,6 +58,9 @@ abstract interface class ForemanClient {
   /// Approves the plan Didi saw. Fails when the plan has changed since.
   Future<void> buildPlan(String workId, int planVersion);
 
+  /// Starts a plan that Didi approved without waiting for the work it names.
+  Future<void> startAnyway(String workId);
+
   /// Answers an open request. Fails when it was answered or replaced in the meantime.
   Future<void> answerRequest(String requestId, Answer answer);
 

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 class WorkActions {
   const WorkActions({
     required this.build,
+    required this.startAnyway,
     required this.changePlan,
     required this.answerRequest,
     required this.pickDesign,
@@ -22,6 +23,7 @@ class WorkActions {
     required Future<void> Function(Uri page) openPage,
     required this.openThread,
   }) : build = ((workId, version) => run(client.buildPlan(workId, version))),
+       startAnyway = ((workId) => run(client.startAnyway(workId))),
        answerRequest = ((requestId, answer) =>
            run(client.answerRequest(requestId, answer))),
        pickDesign = ((workId, option) =>
@@ -31,6 +33,7 @@ class WorkActions {
        openPage = ((page) => run(openPage(page)));
 
   final void Function(String workId, int planVersion) build;
+  final void Function(String workId) startAnyway;
   final void Function(String workId) changePlan;
 
   /// Whether the answer was taken.
@@ -43,6 +46,7 @@ class WorkActions {
 
   WorkActions changingPlanWith(VoidCallback change) => WorkActions(
     build: build,
+    startAnyway: startAnyway,
     changePlan: (_) => change(),
     answerRequest: answerRequest,
     pickDesign: pickDesign,
@@ -75,8 +79,17 @@ class WorkCardFor extends StatelessWidget {
       projectName: projectName(workspace, work.projectId),
       paused: isPaused(workspace, work),
       inOwnThread: inOwnThread,
+      waitsOn: [
+        for (final Blocker(workId: id, :title, :ended) in work.waitsOn)
+          _link(id, title, stopped: ended),
+      ],
+      holdsUp: [
+        for (final Work(:id, :title) in heldUpBy(workspace, work))
+          _link(id, title),
+      ],
       actions: WorkCardActions(
         build: () => actions.build(workId, work.planVersion),
+        startAnyway: () => actions.startAnyway(workId),
         change: () => actions.changePlan(workId),
         pickDesign: (option) => actions.pickDesign(workId, option),
         openThread: () => actions.openThread(workId),
@@ -85,4 +98,13 @@ class WorkCardFor extends StatelessWidget {
       ),
     );
   }
+
+  /// Work that is over has no thread to open.
+  WorkLink _link(String id, String title, {bool stopped = false}) => WorkLink(
+    title,
+    stopped: stopped,
+    onOpen: workspace.works.any((work) => work.id == id)
+        ? () => actions.openThread(id)
+        : null,
+  );
 }

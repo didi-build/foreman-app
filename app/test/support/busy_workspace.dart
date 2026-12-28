@@ -5,7 +5,7 @@ import 'package:foreman_app/workspace/types.dart';
 const longTitle = 'Let the app answer every request that still opens Windmill';
 
 /// A workspace where three projects need Didi, three are quiet, and a thread has more than one
-/// persona waiting. One thread moves without Didi and one stands still.
+/// persona waiting. One thread moves without Didi, one waits for it and one stands still.
 Workspace busyWorkspace() {
   const projects = ['Foreman', 'Foreman App', 'Form trial'];
   const quiet = ['Ankr', 'R2 test', 'rehearsal'];
@@ -23,6 +23,13 @@ Workspace busyWorkspace() {
     ]),
     _work('thanks', projects[2], 'Thank you page', [Persona.designer]),
     _work('graphs', projects[0], 'Insights graphs', const []),
+    _work(
+      'export',
+      projects[0],
+      'Export the graphs',
+      const [],
+      waitsOn: const [Blocker(workId: 'graphs', title: 'Insights graphs')],
+    ),
     _work('summary', projects[2], 'Weekly summary', const [], working: false),
   ];
   return createSampleWorkspace(DateTime.utc(2026, 12, 22, 15)).copyWith(
@@ -50,6 +57,7 @@ Work _work(
   String title,
   List<Persona> waiting, {
   bool working = true,
+  List<Blocker> waitsOn = const [],
 }) => Work(
   id: id,
   projectId: projectId,
@@ -58,14 +66,16 @@ Work _work(
   planVersion: 1,
   team: const [Persona.product, Persona.developer],
   settled: const [],
-  working: working,
+  working: working && waitsOn.isEmpty,
+  waitsOn: waitsOn,
   steps: [
-    for (final part in ['first', 'second'])
-      Step(
-        title: 'Build the $part part',
-        persona: Persona.developer,
-        tasks: const [Task('Build it', TaskState.todo)],
-      ),
+    if (waitsOn.isEmpty)
+      for (final part in ['first', 'second'])
+        Step(
+          title: 'Build the $part part',
+          persona: Persona.developer,
+          tasks: const [Task('Build it', TaskState.todo)],
+        ),
   ],
   need: waiting.isEmpty
       ? null

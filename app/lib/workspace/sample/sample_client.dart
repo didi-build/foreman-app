@@ -106,15 +106,7 @@ class SampleClient implements ForemanClient {
     if (work.planVersion != planVersion) {
       throw const Problem('The plan has changed');
     }
-    final planned = stepsFor(team: work.team, settled: work.settled);
-    _updateWork(
-      workId,
-      (work) => work.copyWith(
-        stage: WorkStage.building,
-        need: () => null,
-        steps: atTask(planned, planned.first.tasks.length),
-      ),
-    );
+    _startBuild(work);
     _enqueue(
       workId,
       () => _speak(
@@ -123,6 +115,13 @@ class SampleClient implements ForemanClient {
         'On it. The card stays up to date, so you can leave this and come back.',
       ),
     );
+  }
+
+  @override
+  Future<void> startAnyway(String workId) async {
+    final work = _workOf(workId);
+    if (!isBlocked(work)) throw const Problem('It waits for nothing');
+    _startBuild(work);
   }
 
   /// The sample's works ask for design picks and plans only.
@@ -520,6 +519,34 @@ class SampleClient implements ForemanClient {
 
   // Builds
 
+  void _startBuild(Work work) {
+    final planned = stepsFor(team: work.team, settled: work.settled);
+    _updateWork(
+      work.id,
+      (work) => work.copyWith(
+        stage: WorkStage.building,
+        need: () => null,
+        steps: atTask(planned, planned.first.tasks.length),
+        waitsOn: const [],
+      ),
+    );
+  }
+
+  /// Starts the plans that waited for [done] alone.
+  void _startFreed(Work done) {
+    for (final work in heldUpBy(_workspace, done)) {
+      final left = [
+        for (final blocker in work.waitsOn)
+          if (blocker.workId != done.id) blocker,
+      ];
+      if (left.isEmpty) {
+        _startBuild(work);
+      } else {
+        _updateWork(work.id, (work) => work.copyWith(waitsOn: left));
+      }
+    }
+  }
+
   void _tick() {
     for (final work in beingBuilt(_workspace)) {
       if (!isPaused(_workspace, work)) _advance(work);
@@ -562,6 +589,7 @@ class SampleClient implements ForemanClient {
         work.id,
         (work) => work.copyWith(steps: steps, stage: WorkStage.done),
       );
+      _startFreed(work);
       _enqueue(
         mainChat,
         () => _speak(
