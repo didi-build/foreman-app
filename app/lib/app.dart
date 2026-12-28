@@ -216,15 +216,14 @@ class _ForemanAppState extends State<ForemanApp> {
                 constraints: const BoxConstraints(maxWidth: _widest),
                 child: Column(
                   children: [
-                    UpdateNotice(_updates),
                     _UnreachableLine(_feed),
                     // Its own container: a page hides what was drawn before it from screen
-                    // readers, which would hide the two above.
+                    // readers, which would hide the line above.
                     Expanded(
                       child: Semantics(
                         container: true,
                         explicitChildNodes: true,
-                        child: page,
+                        child: UpdateWatch(controller: _updates, child: page!),
                       ),
                     ),
                   ],

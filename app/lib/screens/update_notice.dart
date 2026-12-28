@@ -2,22 +2,25 @@ import 'dart:async';
 
 import 'package:foreman_app/design/line_icon.dart';
 import 'package:foreman_app/design/notice_pill.dart';
+import 'package:foreman_app/design/page_header.dart';
 import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/platform/updates/app_updates.dart';
 import 'package:foreman_app/platform/updates/update_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A slim pill above the page when a newer version is ready. One tap downloads and installs it.
-class UpdateNotice extends StatefulWidget {
-  const UpdateNotice(this.controller, {super.key});
+/// Looks for a newer version when the app opens and when Didi comes back to it, and gives what it
+/// finds to every [UpdateNotice] below.
+class UpdateWatch extends StatefulWidget {
+  const UpdateWatch({required this.controller, required this.child, super.key});
 
   final UpdateController controller;
+  final Widget child;
 
   @override
-  State<UpdateNotice> createState() => _UpdateNoticeState();
+  State<UpdateWatch> createState() => _UpdateWatchState();
 }
 
-class _UpdateNoticeState extends State<UpdateNotice> {
+class _UpdateWatchState extends State<UpdateWatch> {
   late final AppLifecycleListener _lifecycle;
 
   @override
@@ -36,44 +39,66 @@ class _UpdateNoticeState extends State<UpdateNotice> {
   }
 
   @override
+  Widget build(BuildContext context) =>
+      _UpdateScope(notifier: widget.controller, child: widget.child);
+}
+
+class _UpdateScope extends InheritedNotifier<UpdateController> {
+  const _UpdateScope({
+    required UpdateController super.notifier,
+    required super.child,
+  });
+
+  static UpdateController of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_UpdateScope>()!.notifier!;
+}
+
+/// A slim pill over the page's header when a newer version is ready. One tap downloads and
+/// installs it. It keeps clear of the header's button, and what it does not cover takes taps.
+class UpdateNotice extends StatelessWidget {
+  const UpdateNotice({super.key});
+
+  @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: widget.controller,
-      builder: (context, _) => AnimatedSize(
+    final controller = _UpdateScope.of(context);
+    final pill = _pill(controller);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        PageHeader.startWidth + Space.s2,
+        6,
+        Space.s3,
+        0,
+      ),
+      child: AnimatedSwitcher(
         duration: Motion.quick,
-        curve: Motion.ease,
-        alignment: Alignment.topCenter,
-        child: switch (widget.controller.state) {
-          NoUpdate() => const SizedBox(width: double.infinity),
-          final UpdateReady ready => _strip(
-            NoticePill(
-              text: _offer(ready),
-              icon: LineIcons.download,
-              isProblem: ready.failure != null,
-              onTap: () => unawaited(widget.controller.install()),
-              onDismiss: widget.controller.later,
-            ),
-          ),
-          UpdateDownloading(:final release, :final progress) => _strip(
-            NoticePill(
-              text:
-                  'Downloading ${release.version}, ${(progress * 100).floor()}%',
-              icon: LineIcons.download,
-              progress: progress,
-            ),
-          ),
-        },
+        switchInCurve: Motion.ease,
+        child: pill == null
+            ? const SizedBox.shrink()
+            : Align(
+                alignment: Alignment.centerRight,
+                heightFactor: 1,
+                child: pill,
+              ),
       ),
     );
   }
 
-  /// The pill has its own strip above the page, so it never covers the header or the chat.
-  static Widget _strip(Widget pill) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.fromLTRB(Space.s3, Space.s2, Space.s3, Space.s1),
-    alignment: Alignment.center,
-    child: pill,
-  );
+  static NoticePill? _pill(UpdateController controller) =>
+      switch (controller.state) {
+        NoUpdate() => null,
+        final UpdateReady ready => NoticePill(
+          text: _offer(ready),
+          icon: LineIcons.download,
+          isProblem: ready.failure != null,
+          onTap: () => unawaited(controller.install()),
+          onDismiss: controller.later,
+        ),
+        UpdateDownloading(:final release, :final progress) => NoticePill(
+          text: 'Downloading ${release.version}, ${(progress * 100).floor()}%',
+          icon: LineIcons.download,
+          progress: progress,
+        ),
+      };
 
   static String _offer(UpdateReady ready) => switch (ready.failure) {
     _ when !ready.installsOver =>
@@ -81,8 +106,8 @@ class _UpdateNoticeState extends State<UpdateNotice> {
           'app, then open the file.',
     null =>
       'Update to ${ready.release.version} (${(ready.release.bytes / 1000000).ceil()} MB)',
-    UpdateFailureReason.download => 'The download stopped. Try again',
-    UpdateFailureReason.damaged => 'The download was damaged. Try again',
-    UpdateFailureReason.installer => 'Android did not open it. Try again',
+    UpdateFailureReason.download => 'Download stopped. Try again',
+    UpdateFailureReason.damaged => 'File damaged. Try again',
+    UpdateFailureReason.installer => 'Could not open it. Try again',
   };
 }

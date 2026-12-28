@@ -2,6 +2,7 @@ import 'package:foreman_app/design/line_icon.dart';
 import 'package:foreman_app/design/page_header.dart';
 import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/screens/app_menu.dart';
+import 'package:foreman_app/screens/app_page.dart';
 import 'package:foreman_app/screens/error_line.dart';
 import 'package:foreman_app/screens/go_back.dart';
 import 'package:foreman_app/screens/paths.dart';
@@ -47,9 +48,8 @@ class PageFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final workspace = this.workspace;
-    return Scaffold(
-      drawer: workspace == null ? null : AppMenu(workspace),
-      drawerScrimColor: ForemanColors.scrim,
+    return AppPage(
+      menu: workspace == null ? null : AppMenu(workspace),
       body: Column(
         children: [
           Builder(

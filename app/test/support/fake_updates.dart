@@ -20,6 +20,9 @@ class FakeUpdates implements AppUpdates {
   bool noSignal = false;
   bool sameSigner = true;
   int checks = 0;
+
+  /// Why an install fails, when it does.
+  UpdateFailureReason? failure;
   final installed = <int>[];
   final openedInBrowser = <int>[];
 
@@ -44,6 +47,7 @@ class FakeUpdates implements AppUpdates {
   }) async {
     progress = onProgress;
     await download?.future;
+    if (failure case final failure?) throw UpdateFailure(failure);
     installed.add(release.build);
   }
 

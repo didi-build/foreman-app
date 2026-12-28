@@ -31,6 +31,11 @@ class PageHeader extends StatelessWidget {
     super.key,
   });
 
+  static const double _side = 10;
+
+  /// How far the button at the start reaches, for what floats over the header to keep clear.
+  static const double startWidth = _side + touchTarget;
+
   final String title;
   final String? subtitle;
   final HeaderAction? start;
@@ -45,7 +50,7 @@ class PageHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final PageHeader(:start, :subtitle) = this;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: _side, vertical: 6),
       child: Row(
         spacing: Space.s2,
         children: [

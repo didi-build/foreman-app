@@ -1,5 +1,6 @@
 import 'package:foreman_app/design/empty_card.dart';
 import 'package:foreman_app/design/tokens.dart';
+import 'package:foreman_app/screens/app_page.dart';
 import 'package:foreman_app/screens/paths.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,7 +11,7 @@ class MissingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return AppPage(
       body: ListView(
         padding: const EdgeInsets.all(Space.s4),
         children: [
