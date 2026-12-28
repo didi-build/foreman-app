@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:foreman_app/design/field_look.dart';
 import 'package:foreman_app/design/line_icon.dart';
 import 'package:foreman_app/design/tokens.dart';
 import 'package:material_ui/material_ui.dart';
@@ -70,10 +71,6 @@ class _ComposerState extends State<Composer> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    OutlineInputBorder edge(Color color, double width) => OutlineInputBorder(
-      borderRadius: const BorderRadius.all(Radius.circular(24)),
-      borderSide: BorderSide(color: color, width: width),
-    );
     return TextFieldTapRegion(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(Space.s3, 0, Space.s3, Space.s3),
@@ -101,20 +98,7 @@ class _ComposerState extends State<Composer> {
                     onChanged: widget.onChanged,
                     // Sends without letting go of the keyboard.
                     onEditingComplete: _send,
-                    decoration: InputDecoration(
-                      hintText: widget.placeholder,
-                      hintMaxLines: 1,
-                      hintStyle: context.text.bodyLarge!.copyWith(
-                        color: colors.textMuted,
-                      ),
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: Space.s4,
-                        vertical: Space.s3,
-                      ),
-                      enabledBorder: edge(colors.control, 1.5),
-                      focusedBorder: edge(colors.text, 2),
-                    ),
+                    decoration: fieldLook(context, hint: widget.placeholder),
                   ),
                 ),
               ),

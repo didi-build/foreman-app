@@ -170,6 +170,24 @@ void main() {
       ]);
     });
 
+    test('shows each next step once, however many works wait for it', () {
+      Work asking(String id) => planning(
+        const OpenRequests([], answerPage: 'https://windmill.example'),
+        id: id,
+      );
+      final approval = planning(const PlanApproval(), id: 'ready');
+      final of = withWorks([asking('newer'), asking('older'), approval]);
+      expect(labels(of).take(3), [
+        'Answer a request',
+        'Review the plan',
+        standingQuestions.first,
+      ]);
+      expect(
+        suggestionsFor(of, mainChat).first,
+        isA<OpenSuggestion>().having((it) => it.workId, 'workId', 'newer'),
+      );
+    });
+
     test('names what a pill opens, for a screen reader', () {
       expect(
         suggestionsFor(withWorks([designPick]), mainChat).first.accessibleLabel,

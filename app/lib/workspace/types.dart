@@ -66,12 +66,60 @@ enum WorkStage {
   done,
 }
 
+enum AnswerChoice { approve, requestChanges, reject }
+
+/// How a request is answered in the app.
+class AnswerForm {
+  const AnswerForm({this.options = const [], this.approveNeedsWords = false});
+
+  /// What there is to pick from. Approve picks exactly one when there is any.
+  final List<String> options;
+  final bool approveNeedsWords;
+
+  /// Whether [choice] says nothing without Didi's words.
+  bool needsWords(AnswerChoice choice) =>
+      choice != AnswerChoice.approve || approveNeedsWords;
+
+  /// Whether Foreman would take [answer]. It checks this again itself.
+  bool takes(Answer answer) {
+    final picksOne = options.isEmpty || answer.options.length == 1;
+    final saysWhy = answer.words.trim().isNotEmpty;
+    return (answer.choice != AnswerChoice.approve || picksOne) &&
+        (!needsWords(answer.choice) || saysWhy);
+  }
+}
+
+/// What Didi answers to a request.
+class Answer {
+  const Answer(this.choice, {this.options = const [], this.words = ''});
+
+  final AnswerChoice choice;
+  final List<String> options;
+  final String words;
+}
+
 class Request {
-  const Request({required this.id, required this.persona, required this.text});
+  const Request({
+    required this.id,
+    required this.persona,
+    required this.text,
+    this.form,
+    this.about = const [],
+    this.link,
+  });
 
   final String id;
   final Persona persona;
   final String text;
+
+  /// Null when Didi answers it outside the app.
+  final AnswerForm? form;
+
+  /// What to read before answering.
+  final List<({String title, String text})> about;
+
+  /// Where to look at the work itself.
+  final ({String title, Uri page})? link;
 }
 
 /// Something only Didi can answer.
@@ -85,11 +133,13 @@ class DesignPick extends Need {
   final List<String> options;
 }
 
-/// Open requests that Didi answers outside the app for now.
+/// Open requests of Foreman's.
 class OpenRequests extends Need {
   const OpenRequests(this.requests, {required this.answerPage});
 
   final List<Request> requests;
+
+  /// Where Didi answers the ones that the app cannot take.
   final String answerPage;
 }
 
@@ -139,6 +189,7 @@ class Work {
     required this.settled,
     required this.steps,
     required this.need,
+    this.hasNewAnswer = false,
     this.working,
     this.plan,
     this.chatCostUsd,
@@ -159,6 +210,9 @@ class Work {
   /// Empty until it is built.
   final List<Step> steps;
   final Need? need;
+
+  /// Didi has just answered a request of it, and Foreman is about to go on.
+  final bool hasNewAnswer;
 
   /// Whether someone is on it right now, for real work. The sample leaves it out, since there a
   /// stage alone says so.
@@ -188,6 +242,7 @@ class Work {
     settled: settled ?? this.settled,
     steps: steps ?? this.steps,
     need: need == null ? this.need : need(),
+    hasNewAnswer: hasNewAnswer,
     working: working,
     plan: plan,
     chatCostUsd: chatCostUsd,

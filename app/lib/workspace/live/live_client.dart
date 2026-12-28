@@ -270,7 +270,11 @@ class LiveClient implements ForemanClient, Account {
     'id': newMessageId(),
   });
 
-  Future<void> _post(String path, Map<String, Object> body) async {
+  Future<void> _post(
+    String path,
+    Map<String, Object> body, {
+    Problem outdated = _planChanged,
+  }) async {
     final answer = await _http
         .post(
           _service.resolve(path),
@@ -278,7 +282,7 @@ class LiveClient implements ForemanClient, Account {
           body: jsonEncode(body),
         )
         .timeout(_giveUpAfter);
-    if (answer.statusCode == 409) throw _planChanged;
+    if (answer.statusCode == 409) throw outdated;
     if (answer.statusCode != 204) {
       throw Exception('$path answered ${answer.statusCode}');
     }
@@ -319,6 +323,28 @@ class LiveClient implements ForemanClient, Account {
 
   static const _planChanged = Problem(
     'The plan has changed. Look at the new one first.',
+  );
+
+  // Answering
+
+  static const _choices = {
+    AnswerChoice.approve: 'approve',
+    AnswerChoice.requestChanges: 'changes_requested',
+    AnswerChoice.reject: 'reject',
+  };
+
+  @override
+  Future<void> answerRequest(String requestId, Answer answer) => _post(
+    'requests/answer',
+    {
+      'requestId': requestId,
+      'choice': _choices[answer.choice]!,
+      'options': answer.options,
+      'words': answer.words,
+    },
+    outdated: const Problem(
+      'This request was answered or replaced in the meantime.',
+    ),
   );
 
   // Settings

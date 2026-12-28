@@ -90,16 +90,122 @@ void main() {
     expect(find.text('Sign in with Google'), findsOneWidget);
   });
 
-  testWidgets('opens an empty chat on what needs Didi, and on where to answer '
-      'it', (tester) async {
-    service.workspace = {...serviceExample, 'conversations': _conversations()};
+  /// The example with an empty main chat, which opens on what needs Didi, and with its design
+  /// request changed by [change].
+  Map<String, dynamic> asking([
+    Map<String, dynamic> Function(Map<String, dynamic>)? change,
+  ]) => {
+    ...serviceExample,
+    'conversations': _conversations(),
+    'works': [
+      for (final work
+          in (serviceExample['works'] as List).cast<Map<String, dynamic>>())
+        {
+          ...work,
+          'needs': [
+            for (final need
+                in (work['needs'] as List).cast<Map<String, dynamic>>())
+              if (need['id'] == 'r1' && change != null)
+                change({...need})
+              else
+                need,
+          ],
+        },
+    ],
+  };
+
+  Map<String, dynamic> withRequest(
+    Map<String, dynamic> need,
+    Map<String, Object?> over,
+  ) => {
+    ...need,
+    'request': {...need['request'] as Map, ...over},
+  };
+
+  testWidgets('opens an empty chat on what needs Didi, without what Didi has '
+      'just answered', (tester) async {
+    service.workspace = asking();
     final opened = <Uri>[];
     await open(tester, openPage: (page) async => opened.add(page));
-    expect(find.textContaining('3 waiting for you'), findsOneWidget);
-    expect(find.text('Which design do you want?'), findsOneWidget);
-    await tester.tap(find.text('Answer in Windmill').hitTestable().last);
-    await tester.pumpAndSettle();
-    expect(opened, [Uri.parse('https://windmill.example.com/answer')]);
+    expect(find.textContaining('2 waiting for you'), findsOneWidget);
+    expect(find.textContaining('Which design do you want?'), findsOneWidget);
+    expect(find.text('Answer in Windmill'), findsNothing);
+    await tap(tester, 'Open on GitHub');
+    expect(opened.single.host, 'github.com');
+  });
+
+  testWidgets('sends Didi to Windmill for a request the app cannot take', (
+    tester,
+  ) async {
+    final opened = <Uri>[];
+    for (final change in <Map<String, dynamic> Function(Map<String, dynamic>)>[
+      (need) => withRequest(need, {'answer': null}),
+      // A service that is older than the app.
+      (need) => need..remove('request'),
+    ]) {
+      opened.clear();
+      service.workspace = asking(change);
+      await open(tester, openPage: (page) async => opened.add(page));
+      expect(control('Approve'), findsNothing);
+      await tap(tester, 'Answer in Windmill');
+      expect(opened, [Uri.parse('https://windmill.example.com/answer')]);
+    }
+  });
+
+  testWidgets('sends the answer Didi gives on the card, and shows that '
+      'Foreman has it', (tester) async {
+    service.workspace = asking();
+    await open(tester);
+    await tap(tester, 'Approve');
+    // Approving a design names one.
+    await tap(tester, 'Send answer');
+    expect(_sentTo(service, 'requests/answer'), isEmpty);
+    await tap(tester, 'cards');
+    await tap(tester, 'rows');
+    await tap(tester, 'Send answer');
+    expect(_sentTo(service, 'requests/answer'), [
+      {
+        'requestId': 'r1',
+        'choice': 'approve',
+        'options': ['rows'],
+        'words': '',
+      },
+    ]);
+    expect(find.text('Answer sent'), findsOneWidget);
+
+    service.workspace = asking((need) => withRequest(need, {'answered': true}));
+    await wait(tester);
+    expect(find.textContaining('1 waiting for you'), findsOneWidget);
+    await open(tester, at: '/dashboard');
+    await tap(tester, 'List');
+    expect(find.text('Foreman has your answer'), findsWidgets);
+  });
+
+  testWidgets('asks why before it sends a no, and keeps what Didi wrote when '
+      'it does not go through', (tester) async {
+    service
+      ..workspace = asking()
+      ..answer = (request) async => request.method == 'POST'
+          ? http.Response('{"error":"already answered"}', 409)
+          : service.holdsUntilChanged(request);
+    await open(tester);
+    await tap(tester, 'Reject');
+    await tap(tester, 'Send answer');
+    expect(_sentTo(service, 'requests/answer'), isEmpty);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Say why'),
+      'Too busy',
+    );
+    await tester.pump();
+    await tap(tester, 'Send answer');
+    expect(_sentTo(service, 'requests/answer').single, {
+      'requestId': 'r1',
+      'choice': 'reject',
+      'options': <String>[],
+      'words': 'Too busy',
+    });
+    expect(find.textContaining('answered or replaced'), findsOneWidget);
+    expect(find.text('Too busy'), findsOneWidget);
   });
 
   testWidgets('shows a thread as the team left it, with its plan', (
@@ -464,6 +570,38 @@ void main() {
       service.answer = (_) async => FakeService.refuses();
       await open(tester, brightness: brightness);
       await expectScreen(tester, 'sign-in-${brightness.name}');
+    });
+
+    testWidgets('a request looks right in ${brightness.name}', (tester) async {
+      service.workspace = asking(
+        (need) => withRequest(
+          {
+            ...need,
+            'persona': 'product',
+            'text':
+                'The Council wrote this plan and says Didi is needed. Approve '
+                'to start it, or send it back with feedback.',
+          },
+          {
+            'answer': {'options': <String>[], 'approveNeedsWords': false},
+            'about': [
+              {
+                'title': 'The plan',
+                'text': 'Define the missing colours in tokens.css.',
+              },
+              {'title': 'Why', 'text': 'Costs must be readable in the dark.'},
+            ],
+            'link': null,
+          },
+        ),
+      );
+      await open(tester, brightness: brightness, at: '/dashboard');
+      await tap(tester, 'Read first');
+      await tester.ensureVisible(control('Request changes'));
+      await tester.pumpAndSettle();
+      await tap(tester, 'Request changes');
+      await expectTappable(tester);
+      await expectScreen(tester, 'request-${brightness.name}');
     });
   }
 }
