@@ -53,8 +53,8 @@ Avoid:
   A work card's edge and progress take the colour of whoever is on it now. Didi's own messages and
   the main buttons are near black in light and near white in dark.
 
-- Charts have colours of their own, so no column looks like a persona: blue, then green, and grey
-  for the rest (`chartColors` in `tokens.dart`). They were checked for colour blindness, and each
+- Charts have colours of their own, so no column looks like a persona: blue, then green,
+  then orange, and grey for the rest (`chartColors` in `tokens.dart`). They were checked for colour blindness, and each
   is at least 3:1 on a card. The list under a chart names them.
 - Characters: Locked. Each persona is a blob character with one accessory: Foreman's hard hat,
   Product's leaf, the Designer's beret, the Developer's headphones and Quality's glasses. A thread
@@ -140,15 +140,19 @@ faster while they work. Reduced motion is always respected and stops all of it.
   - What closes or archives says so for a few seconds in a pill over the end of the page, with
     "Undo".
   - Insights is its own section. Each part says what it does not cover.
-  - Insights opens with one card of all costs, by day and by part. Each part can open a page of
-    its own. Didi approved this on 2026-12-28.
-  - "Models" opens graphs of spending, requests and tokens. Didi picked these on the same day over
-    cards that answer a question first, which can come back later. A touch on a column shows its
-    amount.
-  - "DigitalOcean" opens a card for each server: its price, its size and what runs on it. Didi asked
-    for this on 2026-12-28.
+  - Insights opens with one card of all costs, by day and by part. Didi approved this on
+    2026-12-28.
+  - Everything in Insights opens in place, never on a page of its own. What has several graphs shows
+    them as a carousel: a swipe or an arrow shows the next. Didi asked for this on 2026-12-28.
+  - "Models" opens graphs of spending, requests and tokens. The projects are filters above them, and
+    none switched on means everything. A touch on a column shows its amount. A model keeps its
+    colour when a filter changes.
+  - "DigitalOcean" opens its servers: the price, the size and what runs on each.
   - Team Insights answers one question, "Is the team set up well?", and says what its numbers cannot
-    tell. The daily report shows how long work waits for Didi. Didi approved both on 2026-12-28.
+    tell. The reason for the answer shows before the card opens. Didi approved it on 2026-12-28.
+  - The daily report is a line for each measure over the days, each on its own scale because their
+    units differ. A touch on a day shows its details, and the newest day is chosen at first. The
+    number that waits for Didi is the live one.
   - A setting whose alert is not built says so.
 - Network states are part of the design: offline, a message waiting to send, and the chat catching
   up. They come with the real service.

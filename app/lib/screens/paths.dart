@@ -23,9 +23,6 @@ abstract final class Paths {
 
   static const passkeys = '/settings/passkeys';
   static const insights = '/insights';
-  static const modelInsights = '/insights/models';
-  static const serverInsights = '/insights/servers';
-  static const teamInsights = '/insights/team';
   static const settings = '/settings';
   static const log = '/settings/log';
 

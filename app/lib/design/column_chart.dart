@@ -125,8 +125,6 @@ class _ColumnChartState extends State<ColumnChart> {
                 excludeFromSemantics: true,
                 behavior: HitTestBehavior.opaque,
                 onTapDown: (details) => touch(details.localPosition),
-                onHorizontalDragUpdate: (details) =>
-                    touch(details.localPosition),
                 child: CustomPaint(
                   size: Size(
                     constraints.maxWidth,

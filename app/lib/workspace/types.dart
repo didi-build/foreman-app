@@ -511,6 +511,23 @@ class ModelUse {
   final int outputTokens;
 }
 
+/// What one project used of one model on one day.
+class ProjectModelUse extends ModelUse {
+  const ProjectModelUse({
+    required this.projectId,
+    required super.day,
+    required super.model,
+    required super.usd,
+    required super.requests,
+    required super.inputTokens,
+    required super.cachedTokens,
+    required super.outputTokens,
+  });
+
+  /// Null for the main chat, which belongs to no project.
+  final String? projectId;
+}
+
 /// A cost that is the same every month.
 class FixedBill {
   const FixedBill({
@@ -538,6 +555,7 @@ class Usage {
     this.bills = const [],
     this.billedThrough,
     this.servers = const [],
+    this.byProject = const [],
   });
 
   /// The last thirty days.
@@ -552,6 +570,10 @@ class Usage {
 
   /// What DigitalOcean's bill pays for. Empty from a service that does not send them yet.
   final List<Server> servers;
+
+  /// The agents' and the chat's part of [models], by project. Always Foreman's own count, because
+  /// the bill names no project. Empty from a service that does not send it yet.
+  final List<ProjectModelUse> byProject;
 }
 
 /// One of the computers Foreman runs on.
@@ -755,6 +777,13 @@ class Workspace {
     ...projects,
     for (final project in archived)
       if (costs.any((entry) => entry.projectId == project.id)) project,
+  ];
+
+  /// The projects that used a model lately, archived ones included.
+  List<Project> get projectsWithUse => [
+    for (final project in [...projects, ...archived])
+      if (usage?.byProject.any((use) => use.projectId == project.id) ?? false)
+        project,
   ];
 
   Workspace copyWith({

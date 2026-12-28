@@ -51,6 +51,15 @@ List<String> daysEnding(String today, int count) {
   ];
 }
 
+/// Every day from [first] to [last], both included.
+List<String> daysBetween(String first, String last) => daysEnding(
+  last,
+  DateTime.parse('${last}T00:00:00Z')
+          .difference(DateTime.parse('${first}T00:00:00Z'))
+          .inDays +
+      1,
+);
+
 /// The seven days that end [today], oldest first.
 List<String> weekEnding(String today) => daysEnding(today, 7);
 

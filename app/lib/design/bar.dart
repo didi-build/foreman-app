@@ -1,4 +1,5 @@
 import 'package:foreman_app/design/column_chart.dart';
+import 'package:foreman_app/design/fold.dart';
 import 'package:foreman_app/design/line_icon.dart';
 import 'package:foreman_app/design/persona_avatar.dart';
 import 'package:foreman_app/design/tappable.dart';
@@ -46,7 +47,7 @@ class Bar {
     this.persona,
     this.color,
     this.detail,
-    this.onOpen,
+    this.inside,
   });
 
   final String label;
@@ -62,8 +63,8 @@ class Bar {
   /// Its colour in the chart above, if there is one.
   final Color? color;
 
-  /// Opens the page behind the amount, if there is one.
-  final VoidCallback? onOpen;
+  /// What opens under the amount, if there is more to show.
+  final Widget? inside;
 }
 
 /// Amounts side by side, each bar measured against the largest, or against [full].
@@ -83,20 +84,22 @@ class BarList extends StatelessWidget {
           0,
           (most, bar) => bar.value > most ? bar.value : most,
         );
-    // Amounts line up when only some of them open a page.
-    final someOpen = bars.any((bar) => bar.onOpen != null);
+    // Amounts line up when only some of them open.
+    final someOpen = bars.any((bar) => bar.inside != null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.s3,
       children: [
         for (final bar in bars)
-          switch (bar.onOpen) {
+          switch (bar.inside) {
             null => MergeSemantics(
               child: _BarLine(bar, largest: largest, leavesRoom: someOpen),
             ),
-            final onOpen => Tappable(
-              onTap: onOpen,
-              child: _BarLine(bar, largest: largest, leavesRoom: true),
+            final inside => _OpeningBar(
+              bar,
+              largest: largest,
+              inside: inside,
+              key: ValueKey(bar.label),
             ),
           },
       ],
@@ -104,14 +107,65 @@ class BarList extends StatelessWidget {
   }
 }
 
+/// An amount that opens in place.
+class _OpeningBar extends StatefulWidget {
+  const _OpeningBar(
+    this.bar, {
+    required this.largest,
+    required this.inside,
+    super.key,
+  });
+
+  final Bar bar;
+  final double largest;
+  final Widget inside;
+
+  @override
+  State<_OpeningBar> createState() => _OpeningBarState();
+}
+
+class _OpeningBarState extends State<_OpeningBar> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Tappable(
+        onTap: () => setState(() => _open = !_open),
+        expanded: _open,
+        child: _BarLine(
+          widget.bar,
+          largest: widget.largest,
+          leavesRoom: true,
+          isOpen: _open,
+        ),
+      ),
+      Fold(
+        isOpen: _open,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.s4),
+          child: widget.inside,
+        ),
+      ),
+    ],
+  );
+}
+
 class _BarLine extends StatelessWidget {
-  const _BarLine(this.bar, {required this.largest, required this.leavesRoom});
+  const _BarLine(
+    this.bar, {
+    required this.largest,
+    required this.leavesRoom,
+    this.isOpen = false,
+  });
 
   final Bar bar;
   final double largest;
 
   /// Whether the amount leaves room for an arrow after it.
   final bool leavesRoom;
+  final bool isOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -144,9 +198,13 @@ class _BarLine extends StatelessWidget {
             if (leavesRoom)
               SizedBox(
                 width: 22,
-                child: bar.onOpen == null
+                child: bar.inside == null
                     ? null
-                    : LineIcon(LineIcons.forward, color: muted),
+                    : LineIcon(
+                        LineIcons.chevron,
+                        flipped: isOpen,
+                        color: muted,
+                      ),
               ),
           ],
         ),

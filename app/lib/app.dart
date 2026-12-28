@@ -9,14 +9,11 @@ import 'package:foreman_app/screens/appearance.dart';
 import 'package:foreman_app/screens/chat_screen.dart';
 import 'package:foreman_app/screens/drafts.dart';
 import 'package:foreman_app/screens/insights_page.dart';
-import 'package:foreman_app/screens/models_page.dart';
-import 'package:foreman_app/screens/team_page.dart';
 import 'package:foreman_app/screens/log_page.dart';
 import 'package:foreman_app/screens/missing_page.dart';
 import 'package:foreman_app/screens/opening_page.dart';
 import 'package:foreman_app/screens/passkeys_screen.dart';
 import 'package:foreman_app/screens/paths.dart';
-import 'package:foreman_app/screens/servers_page.dart';
 import 'package:foreman_app/screens/settings_screen.dart';
 import 'package:foreman_app/screens/sign_in_page.dart';
 import 'package:foreman_app/screens/update_notice.dart';
@@ -106,35 +103,6 @@ class _ForemanAppState extends State<ForemanApp> {
           GoRoute(
             path: 'insights',
             builder: (_, _) => _withWorkspace(InsightsPage.new),
-            routes: [
-              GoRoute(
-                path: 'models',
-                builder: (_, _) => _withWorkspace(
-                  (workspace) => switch (workspace.usage) {
-                    null => const MissingPage(),
-                    final usage => ModelsPage(usage, today: workspace.today),
-                  },
-                ),
-              ),
-              GoRoute(
-                path: 'servers',
-                builder: (_, _) => _withWorkspace(
-                  (workspace) => switch (workspace.usage?.servers) {
-                    null || [] => const MissingPage(),
-                    final servers => ServersPage(servers),
-                  },
-                ),
-              ),
-              GoRoute(
-                path: 'team',
-                builder: (_, _) => _withWorkspace(
-                  (workspace) => switch (workspace.team) {
-                    null => const MissingPage(),
-                    final team => TeamPage(team),
-                  },
-                ),
-              ),
-            ],
           ),
           GoRoute(
             path: 'settings',

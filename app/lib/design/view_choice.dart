@@ -112,6 +112,51 @@ class FilterRow<T> extends StatelessWidget {
   }
 }
 
+/// Filters of which any number can be on, on as many lines as they need.
+class FilterToggles<T> extends StatelessWidget {
+  const FilterToggles({
+    required this.label,
+    required this.options,
+    required this.on,
+    required this.onToggle,
+    super.key,
+  });
+
+  final String label;
+  final List<ViewOption<T>> options;
+  final Set<T> on;
+  final ValueChanged<T> onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: label,
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final option in options)
+            _Option(
+              option,
+              isChosen: on.contains(option.value),
+              onChanged: onToggle,
+              chosenColor: colors.soft,
+              border: BorderSide(
+                color: on.contains(option.value) ? colors.text : colors.line,
+              ),
+              corners: Corners.pill,
+              padding: 14,
+              style: context.text.labelMedium!,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Option<T> extends StatelessWidget {
   const _Option(
     this.option, {
@@ -121,6 +166,7 @@ class _Option<T> extends StatelessWidget {
     required this.corners,
     required this.padding,
     required this.style,
+    this.border = BorderSide.none,
   });
 
   final ViewOption<T> option;
@@ -130,6 +176,7 @@ class _Option<T> extends StatelessWidget {
   final BorderRadius corners;
   final double padding;
   final TextStyle style;
+  final BorderSide border;
 
   @override
   Widget build(BuildContext context) {
@@ -138,6 +185,7 @@ class _Option<T> extends StatelessWidget {
       selected: isChosen,
       color: isChosen ? chosenColor : null,
       corners: corners,
+      border: border,
       child: Container(
         constraints: const BoxConstraints(minHeight: touchTarget),
         padding: EdgeInsets.symmetric(horizontal: padding),

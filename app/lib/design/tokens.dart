@@ -42,7 +42,7 @@ class ForemanColors extends ThemeExtension<ForemanColors> {
     switchOn: Color(0xFF13733A),
     warning: Color(0xFF8A4B00),
     problem: Color(0xFFB3261E),
-    chartColors: [Color(0xFF257DE0), Color(0xFF00907A)],
+    chartColors: [Color(0xFF257DE0), Color(0xFF00907A), Color(0xFFD9560F)],
     bubbleTint: 0.3,
     inks: {
       Persona.foreman: Color(0xFF7A5200),
@@ -69,7 +69,7 @@ class ForemanColors extends ThemeExtension<ForemanColors> {
     switchOn: Color(0xFF2F9E5B),
     warning: Color(0xFFFFC163),
     problem: Color(0xFFFF9B93),
-    chartColors: [Color(0xFF338CED), Color(0xFF00A888)],
+    chartColors: [Color(0xFF338CED), Color(0xFF00A888), Color(0xFFE76624)],
     bubbleTint: 0.2,
     inks: {
       Persona.foreman: Color(0xFFFFC848),

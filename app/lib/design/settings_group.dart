@@ -1,3 +1,4 @@
+import 'package:foreman_app/design/column_chart.dart';
 import 'package:foreman_app/design/line_icon.dart';
 import 'package:foreman_app/design/tappable.dart';
 import 'package:foreman_app/design/tokens.dart';
@@ -51,11 +52,14 @@ class SettingsGroup extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.label, required this.hint, this.end});
+  const _Row({required this.label, required this.hint, this.end, this.mark});
 
   final String label;
   final String? hint;
   final Widget? end;
+
+  /// Its colour in a chart, if it has a line there.
+  final Color? mark;
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +70,7 @@ class _Row extends StatelessWidget {
         builder: (context, row) => Row(
           spacing: 14,
           children: [
+            if (mark case final mark?) ColourMark(mark),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,11 +100,14 @@ class _Row extends StatelessWidget {
 
 /// Something Didi can read but not change here.
 class ValueRow extends StatelessWidget {
-  const ValueRow(this.label, this.value, {this.hint, super.key});
+  const ValueRow(this.label, this.value, {this.hint, this.mark, super.key});
 
   final String label;
   final String value;
   final String? hint;
+
+  /// Its colour in the chart above, if it has a line there.
+  final Color? mark;
 
   @override
   Widget build(BuildContext context) {
@@ -107,6 +115,7 @@ class ValueRow extends StatelessWidget {
       child: _Row(
         label: label,
         hint: hint,
+        mark: mark,
         end: value.isEmpty
             ? null
             : Text(

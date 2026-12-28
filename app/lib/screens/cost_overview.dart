@@ -3,19 +3,27 @@ import 'package:foreman_app/design/bar.dart';
 import 'package:foreman_app/design/column_chart.dart';
 import 'package:foreman_app/design/quiet_note.dart';
 import 'package:foreman_app/design/tokens.dart';
-import 'package:foreman_app/screens/paths.dart';
+import 'package:foreman_app/screens/models_section.dart';
+import 'package:foreman_app/screens/servers_section.dart';
 import 'package:foreman_app/workspace/costs.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:foreman_app/workspace/usage.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// What everything costs, by day and by part (Foreman's ADR 0132, D-616). A part with more to show
-/// opens its own page.
+/// opens in place (D-646).
 class CostOverview extends StatelessWidget {
-  const CostOverview(this.usage, {required this.today, super.key});
+  const CostOverview(
+    this.usage, {
+    required this.projects,
+    required this.today,
+    super.key,
+  });
 
   final Usage usage;
+
+  /// Those that used a model.
+  final List<Project> projects;
   final String today;
 
   @override
@@ -37,8 +45,8 @@ class CostOverview extends StatelessWidget {
           value: bill.usdPerMonth,
           text: formatUsd(bill.usdPerMonth),
           color: billColor(index),
-          onOpen: bill.id == digitalOcean && servers.isNotEmpty
-              ? () => context.push(Paths.serverInsights)
+          inside: bill.id == digitalOcean && servers.isNotEmpty
+              ? ServersSection(servers)
               : null,
         ),
       Bar(
@@ -47,7 +55,7 @@ class CostOverview extends StatelessWidget {
         value: modelsUsd,
         text: formatUsd(modelsUsd),
         color: modelsColor,
-        onOpen: () => context.push(Paths.modelInsights),
+        inside: ModelsSection(usage, projects: projects, today: today),
       ),
     ]..sort((a, b) => b.value.compareTo(a.value));
 
