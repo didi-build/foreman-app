@@ -2,6 +2,7 @@ import 'package:foreman_app/design/count_badge.dart';
 import 'package:foreman_app/design/fold.dart';
 import 'package:foreman_app/design/line_icon.dart';
 import 'package:foreman_app/design/persona_avatar.dart';
+import 'package:foreman_app/design/sliding_text.dart';
 import 'package:foreman_app/design/tappable.dart';
 import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/workspace/personas.dart';
@@ -29,15 +30,15 @@ class MenuItem {
 class MenuThread {
   const MenuThread(
     this.title, {
-    required this.persona,
+    required this.personas,
     required this.needsDidi,
     required this.onOpen,
   });
 
   final String title;
 
-  /// Who is on it now.
-  final Persona persona;
+  /// Everyone who waits for Didi there, or who is on it now when nobody does.
+  final List<Persona> personas;
   final bool needsDidi;
   final VoidCallback onOpen;
 }
@@ -189,7 +190,7 @@ class _Tile extends StatelessWidget {
       corners: Corners.card,
       child: Container(
         constraints: BoxConstraints(minHeight: minHeight),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: child,
       ),
     );
@@ -303,7 +304,7 @@ class _ThreadRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final MenuThread(:title, :persona, :needsDidi, :onOpen) = thread;
+    final MenuThread(:title, :personas, :needsDidi, :onOpen) = thread;
     return Tappable(
       onTap: onOpen,
       label: 'Open thread: $title${needsDidi ? ', needs you' : ''}',
@@ -313,15 +314,8 @@ class _ThreadRow extends StatelessWidget {
         child: Row(
           spacing: 10,
           children: [
-            PersonaAvatar(persona, size: PersonaAvatarSize.small),
-            Expanded(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.text.labelMedium,
-              ),
-            ),
+            PersonaStack(personas, edge: context.colors.soft),
+            Expanded(child: SlidingText(title)),
             if (needsDidi)
               Container(
                 width: 8,
@@ -417,6 +411,7 @@ class _NeedingTile extends StatelessWidget {
         children: [
           Text(label, style: context.text.labelLarge),
           Row(
+            spacing: Space.s1,
             children: [
               Expanded(
                 child: Text(
@@ -426,8 +421,11 @@ class _NeedingTile extends StatelessWidget {
                   ),
                 ),
               ),
-              if (waiting.isNotEmpty)
-                PersonaAvatar(waiting.first, size: PersonaAvatarSize.tiny),
+              PersonaStack(
+                waiting.take(2).toList(),
+                edge: context.colors.card,
+                size: PersonaAvatarSize.tiny,
+              ),
             ],
           ),
         ],

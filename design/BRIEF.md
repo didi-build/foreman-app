@@ -113,7 +113,8 @@ faster while they work. Reduced motion is always respected and stops all of it.
     installs it, the pill fills as it downloads, and its cross hides it.
   - The menu is tiles, as Didi picked on 2026-12-28. The Chat tile opens in place to its open
     threads. A project that needs Didi is a short tile, with who waits, and the quiet projects fold
-    under them. Settings stays at the bottom. With large text, each tile takes a whole row.
+    under them. A thread shows every persona who waits, and a title that is too long slides to its
+    end and back once and can be swiped. Settings stays at the bottom. With large text, each tile takes a whole row.
   - Insights is its own section. Each part says what it does not cover.
   - Insights opens with one card of all costs, by day and by part. Each part can open a page of
     its own. Didi approved this on 2026-12-28.

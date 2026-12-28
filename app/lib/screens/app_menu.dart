@@ -12,8 +12,9 @@ class AppMenu extends StatelessWidget {
 
   final Workspace workspace;
 
-  Persona _personaOn(Work work) =>
-      statusOf(work, paused: isPaused(workspace, work)).persona;
+  List<Persona> _personasOn(Work work) => work.need == null
+      ? [statusOf(work, paused: isPaused(workspace, work)).persona]
+      : personasWaiting(work);
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +28,7 @@ class AppMenu extends StatelessWidget {
       return MenuItem(
         label,
         count: works.length,
-        waiting: {for (final work in works) _personaOn(work)}.toList(),
+        waiting: {for (final work in works) ...personasWaiting(work)}.toList(),
         onOpen: open(Paths.dashboard(projectId)),
       );
     }
@@ -38,7 +39,7 @@ class AppMenu extends StatelessWidget {
         for (final work in openThreads(workspace))
           MenuThread(
             work.title,
-            persona: _personaOn(work),
+            personas: _personasOn(work),
             needsDidi: work.need != null,
             onOpen: open(Paths.thread(work.id)),
           ),
