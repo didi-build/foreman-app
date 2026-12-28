@@ -233,8 +233,18 @@ CostEntry _cost(_Json entry) => CostEntry(
   usd: (entry['usd'] as num).toDouble(),
 );
 
-Usage? _usage(_Json? usage) =>
-    usage == null ? null : Usage(models: _each(usage['models'], _modelUse));
+Usage? _usage(_Json? usage) => usage == null
+    ? null
+    : Usage(
+        models: _each(usage['models'], _modelUse),
+        bills: _each(usage['bills'] ?? const [], _fixedBill),
+      );
+
+FixedBill _fixedBill(_Json bill) => FixedBill(
+  name: bill['name'] as String,
+  detail: bill['detail'] as String,
+  usdPerMonth: (bill['usdPerMonth'] as num).toDouble(),
+);
 
 ModelUse _modelUse(_Json use) => ModelUse(
   day: use['day'] as String,

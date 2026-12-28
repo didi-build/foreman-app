@@ -1,7 +1,7 @@
+import 'package:foreman_app/design/amount_card.dart';
 import 'package:foreman_app/design/bar.dart';
 import 'package:foreman_app/design/column_chart.dart';
 import 'package:foreman_app/design/quiet_note.dart';
-import 'package:foreman_app/design/surface_card.dart';
 import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/workspace/costs.dart';
 import 'package:foreman_app/workspace/types.dart';
@@ -33,50 +33,6 @@ class UsageCards extends StatelessWidget {
   }
 }
 
-class _UsageCard extends StatelessWidget {
-  const _UsageCard({
-    required this.title,
-    required this.headline,
-    required this.detail,
-    required this.children,
-  });
-
-  final String title;
-  final String headline;
-  final String detail;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => SurfaceCard(
-    children: [
-      MergeSemantics(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: Space.s1,
-          children: [
-            Text(title, style: context.text.titleMedium),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 10,
-              children: [
-                Text(headline, style: context.text.headlineSmall),
-                Text(
-                  detail,
-                  style: context.text.bodySmall!.copyWith(
-                    color: context.colors.textMuted,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-      ...children,
-    ],
-  );
-}
-
 class _SpendingCard extends StatelessWidget {
   const _SpendingCard(this.uses, {required this.today});
 
@@ -100,7 +56,7 @@ class _SpendingCard extends StatelessWidget {
     final others = totals.skip(_namedModels);
     final othersUsd = others.fold<double>(0, (sum, total) => sum + total.usd);
 
-    return _UsageCard(
+    return AmountCard(
       title: 'Spending',
       headline: formatUsd(totals.fold<double>(0, (sum, one) => sum + one.usd)),
       detail: 'last $usageDays days',
@@ -108,7 +64,7 @@ class _SpendingCard extends StatelessWidget {
         ColumnChart(
           name: 'Spending by day',
           format: formatUsd,
-          formatAxis: _axisUsd,
+          formatAxis: formatAxisUsd,
           columns: [
             for (final day in usageDaysEnding(today))
               ChartColumn(
@@ -150,9 +106,6 @@ class _SpendingCard extends StatelessWidget {
       ],
     );
   }
-
-  static String _axisUsd(double usd) =>
-      usd == usd.roundToDouble() ? '\$${usd.round()}' : formatUsd(usd);
 }
 
 class _RequestsCard extends StatelessWidget {
@@ -177,7 +130,7 @@ class _RequestsCard extends StatelessWidget {
       text: formatCount(requests),
       color: color,
     );
-    return _UsageCard(
+    return AmountCard(
       title: 'Requests',
       headline: formatCount(sum(uses)),
       detail: 'last $usageDays days',
@@ -222,7 +175,7 @@ class _TokensCard extends StatelessWidget {
   Widget build(BuildContext context) {
     int sum(int Function(ModelUse) field) =>
         uses.fold(0, (total, use) => total + field(use));
-    return _UsageCard(
+    return AmountCard(
       title: 'Tokens',
       headline: formatCompact(
         sum((use) => use.inputTokens) + sum((use) => use.outputTokens),
