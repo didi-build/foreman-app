@@ -5,6 +5,7 @@ import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/screens/appearance.dart';
 import 'package:foreman_app/screens/page_frame.dart';
 import 'package:foreman_app/screens/paths.dart';
+import 'package:foreman_app/screens/project_archiving.dart';
 import 'package:foreman_app/screens/runs_commands.dart';
 import 'package:foreman_app/screens/undo_pill.dart';
 import 'package:foreman_app/workspace/client.dart';
@@ -55,6 +56,7 @@ class SettingsScreen extends StatefulWidget {
     required this.workspace,
     required this.client,
     required this.appearance,
+    required this.archiving,
     this.account,
     super.key,
   });
@@ -62,6 +64,7 @@ class SettingsScreen extends StatefulWidget {
   final Workspace workspace;
   final ForemanClient client;
   final Appearance appearance;
+  final ProjectArchiving archiving;
 
   /// Null when there is nothing to sign out of.
   final Account? account;
@@ -71,6 +74,43 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> with RunsCommands {
+  /// The archived projects whose repository is still open on GitHub.
+  Set<String> _stillOpen = const {};
+
+  @override
+  void initState() {
+    super.initState();
+    _lookAtRepositories();
+  }
+
+  @override
+  void didUpdateWidget(SettingsScreen old) {
+    super.didUpdateWidget(old);
+    final archived = {for (final Project(:id) in widget.workspace.archived) id};
+    if (archived.length != old.workspace.archived.length ||
+        !old.workspace.archived.every(
+          (project) => archived.contains(project.id),
+        )) {
+      _lookAtRepositories();
+    }
+  }
+
+  Future<void> _lookAtRepositories() async {
+    final open = await widget.archiving.stillOpen(widget.workspace.archived);
+    if (mounted) setState(() => _stillOpen = open);
+  }
+
+  Future<void> _archiveRepository(Project project) async {
+    final ProjectArchiving(:isReady, :archiveRepository, :repositoryOf) =
+        widget.archiving;
+    if (await isReady) {
+      await archiveRepository(repositoryOf(project)!);
+      await _lookAtRepositories();
+    } else if (mounted) {
+      context.go(Paths.repositories);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final Workspace(:settings, :projects, :archived, :today) = widget.workspace;
@@ -187,6 +227,12 @@ class _SettingsScreenState extends State<SettingsScreen> with RunsCommands {
                 hint: 'Sign in with your fingerprint or face',
                 onOpen: () => context.go(Paths.passkeys),
               ),
+            if (widget.archiving.canHoldKey)
+              LinkRow(
+                'Repositories on GitHub',
+                hint: 'Archive them along with their project',
+                onOpen: () => context.go(Paths.repositories),
+              ),
             if (widget.account case final account?)
               LinkRow('Sign out', onOpen: () => run(account.signOut())),
           ],
@@ -215,14 +261,28 @@ class _SettingsScreenState extends State<SettingsScreen> with RunsCommands {
           SettingsGroup(
             title: 'Archived',
             rows: [
-              for (final Project(:id, :name, :archivedOn!) in archived)
+              for (final project in archived) ...[
                 ActionRow(
-                  name,
-                  hint: 'Archived ${dateLabel(archivedOn, today)}',
+                  project.name,
+                  hint: 'Archived ${dateLabel(project.archivedOn!, today)}',
                   action: 'Restore',
-                  onAction: () =>
-                      run(widget.client.archiveProject(id, archived: false)),
+                  onAction: () => run(widget.archiving.restore(project)),
                 ),
+                if (_stillOpen.contains(project.id))
+                  if (widget.archiving.canHoldKey)
+                    ActionRow(
+                      'Repository of ${project.name}',
+                      hint: 'Still open on GitHub',
+                      action: 'Archive',
+                      onAction: () => run(_archiveRepository(project)),
+                    )
+                  else
+                    ValueRow(
+                      'Repository of ${project.name}',
+                      '',
+                      hint: 'Still open on GitHub. Your phone can archive it',
+                    ),
+              ],
             ],
           ),
       ]),
@@ -236,12 +296,14 @@ class ProjectSettingsScreen extends StatefulWidget {
     required this.workspace,
     required this.project,
     required this.client,
+    required this.archiving,
     super.key,
   });
 
   final Workspace workspace;
   final Project project;
   final ForemanClient client;
+  final ProjectArchiving archiving;
 
   @override
   State<ProjectSettingsScreen> createState() => _ProjectSettingsScreenState();
@@ -250,15 +312,19 @@ class ProjectSettingsScreen extends StatefulWidget {
 class _ProjectSettingsScreenState extends State<ProjectSettingsScreen>
     with RunsCommands {
   Future<void> _archive() async {
-    final ProjectSettingsScreen(:client, :project) = widget;
-    final Project(:id, :name) = project;
-    final taken = await run(client.archiveProject(id, archived: true));
+    final ProjectSettingsScreen(:archiving, :project) = widget;
+    var repositoryToo = true;
+    final taken = await run(() async {
+      repositoryToo = await archiving.archive(project);
+    }());
     if (!taken || !mounted) return;
     context.go(Paths.settings);
     showUndoPill(
       context,
-      '$name archived',
-      undo: () => client.archiveProject(id, archived: false),
+      repositoryToo
+          ? '${project.name} archived'
+          : '${project.name} archived. Its repository is still open',
+      undo: () => archiving.restore(project),
     );
   }
 
@@ -351,13 +417,20 @@ class _ProjectSettingsScreenState extends State<ProjectSettingsScreen>
                 'This project is archived',
                 hint: 'Since ${dateLabel(archivedOn, workspace.today)}',
                 action: 'Restore',
-                onAction: () =>
-                    run(client.archiveProject(project.id, archived: false)),
+                onAction: () => run(widget.archiving.restore(project)),
               ),
             ],
           )
         else if (project.canArchive)
-          SettingsGroup(title: 'Archive', rows: [_Archive(_archive)]),
+          SettingsGroup(
+            title: 'Archive',
+            rows: [
+              _Archive(
+                _archive,
+                hasRepository: widget.archiving.repositoryOf(project) != null,
+              ),
+            ],
+          ),
       ]),
     );
   }
@@ -442,9 +515,12 @@ class _Memory extends StatelessWidget {
 }
 
 class _Archive extends StatelessWidget {
-  const _Archive(this.onArchive);
+  const _Archive(this.onArchive, {required this.hasRepository});
 
   final VoidCallback onArchive;
+
+  /// Whether its repository on GitHub goes along.
+  final bool hasRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -458,6 +534,7 @@ class _Archive extends StatelessWidget {
             'Hides this project and its plans everywhere, and stops its work.',
           ),
           Text(
+            '${hasRepository ? 'Your phone also archives its repository on GitHub, with your fingerprint. ' : ''}'
             'Nothing is deleted: its code, its site and its past costs stay. You can restore it '
             'any time.',
             style: context.text.bodySmall!.copyWith(

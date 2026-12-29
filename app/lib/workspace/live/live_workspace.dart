@@ -75,6 +75,7 @@ Project _project(_Json project) => Project(
   hosting: project['hosting'] as String,
   hasFileStorage: project['hasFileStorage'] as bool,
   packageRegistries: (project['packageRegistries'] as List).cast(),
+  repository: project['repository'] as String?,
   // A service that is older than the app does not send the name at all.
   canArchive: project.containsKey('archivedAt'),
   archivedOn: _dayOf(project['archivedAt']),

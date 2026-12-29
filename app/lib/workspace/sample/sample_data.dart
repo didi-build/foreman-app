@@ -10,6 +10,7 @@ const _projects = [
   Project(
     id: 'foreman-app',
     name: 'foreman-app',
+    repository: 'didi-build/foreman-app',
     holdsPersonalData: true,
     packageRegistries: ['npm'],
     hosting: 'Cloudflare',
@@ -20,6 +21,7 @@ const _projects = [
   Project(
     id: 'form-trial',
     name: 'form-trial',
+    repository: 'didi-build/form-trial',
     holdsPersonalData: true,
     packageRegistries: ['npm'],
     hosting: 'Cloudflare',
@@ -30,6 +32,7 @@ const _projects = [
   Project(
     id: 'launchpad',
     name: 'launchpad',
+    repository: 'didi-build/launchpad',
     holdsPersonalData: false,
     packageRegistries: [],
     hosting: 'Cloudflare',

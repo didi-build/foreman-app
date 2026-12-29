@@ -15,12 +15,15 @@ import 'package:foreman_app/screens/missing_page.dart';
 import 'package:foreman_app/screens/opening_page.dart';
 import 'package:foreman_app/screens/passkeys_screen.dart';
 import 'package:foreman_app/screens/paths.dart';
+import 'package:foreman_app/screens/project_archiving.dart';
+import 'package:foreman_app/screens/repositories_screen.dart';
 import 'package:foreman_app/screens/settings_screen.dart';
 import 'package:foreman_app/screens/sign_in_page.dart';
 import 'package:foreman_app/screens/team_page.dart';
 import 'package:foreman_app/screens/update_notice.dart';
 import 'package:foreman_app/screens/works_screen.dart';
 import 'package:foreman_app/screens/workspace_feed.dart';
+import 'package:foreman_app/workspace/archiver.dart';
 import 'package:foreman_app/workspace/client.dart';
 import 'package:foreman_app/workspace/live/account.dart';
 import 'package:foreman_app/workspace/types.dart';
@@ -33,6 +36,7 @@ class ForemanApp extends StatefulWidget {
     required this.storage,
     required this.openPage,
     this.account,
+    this.archiver,
     this.updates,
     this.notice,
     this.startsAt,
@@ -47,6 +51,9 @@ class ForemanApp extends StatefulWidget {
 
   /// Null when there is nothing to sign in to, as on sample data.
   final Account? account;
+
+  /// Null on sample data, whose projects have no repositories.
+  final Archiver? archiver;
 
   /// Null where the app does not install its own new versions, such as on the web.
   final AppUpdates? updates;
@@ -67,6 +74,7 @@ class _ForemanAppState extends State<ForemanApp> {
 
   late final _updates = UpdateController(widget.updates);
   late final _feed = WorkspaceFeed(widget.client);
+  late final _archiving = ProjectArchiving(widget.client, widget.archiver);
   late final _drafts = Drafts(widget.storage);
   late final _appearance = Appearance(widget.storage);
   late final _router = GoRouter(
@@ -114,6 +122,7 @@ class _ForemanAppState extends State<ForemanApp> {
               (workspace) => SettingsScreen(
                 workspace: workspace,
                 client: widget.client,
+                archiving: _archiving,
                 account: widget.account,
                 appearance: _appearance,
               ),
@@ -130,6 +139,16 @@ class _ForemanAppState extends State<ForemanApp> {
                   (_) => switch (widget.account?.passkeys) {
                     null => const MissingPage(),
                     final passkeys => PasskeysScreen(passkeys),
+                  },
+                ),
+              ),
+              GoRoute(
+                path: 'repositories',
+                builder: (_, _) => _withWorkspace(
+                  (_) => switch (widget.archiver) {
+                    final archiver? when archiver.canHoldKey =>
+                      RepositoriesScreen(archiver, openPage: widget.openPage),
+                    _ => const MissingPage(),
                   },
                 ),
               ),
@@ -186,6 +205,7 @@ class _ForemanAppState extends State<ForemanApp> {
             workspace: workspace,
             project: project,
             client: widget.client,
+            archiving: _archiving,
           );
   });
 

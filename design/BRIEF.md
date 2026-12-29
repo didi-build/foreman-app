@@ -148,6 +148,8 @@ faster while they work. Reduced motion is always respected and stops all of it.
     under Closed in Work with "Reopen", and in a chat its card stays where it is.
   - A project is archived from its own settings, with no second question, since nothing is lost. It
     waits at the end of Settings with "Restore".
+  - Its repository on GitHub goes along, from the phone and with a fingerprint (ADR 0010). Under an
+    archived project, a second row says when its repository is still open.
   - What closes or archives says so for a few seconds in a pill over the end of the page, with
     "Undo".
   - Team is its own section, for reading only (foreman ADR 0137). Didi picked "The path" from three

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:foreman_app/app.dart';
+import 'package:foreman_app/platform/github/create_archiver.dart';
 import 'package:foreman_app/platform/phone/open_page.dart';
 import 'package:foreman_app/platform/phone/saved_storage.dart';
 import 'package:foreman_app/platform/sign_in/connect_live.dart';
@@ -20,11 +21,14 @@ Future<void> main() async {
   // On the web Flutter builds the tree screen readers use only when asked to.
   if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
   final live = await connectLive();
+  final storage = await openPhoneStorage();
   runApp(
     ForemanApp(
       client: live ?? SampleClient(),
       account: live,
-      storage: await openPhoneStorage(),
+      // Never on sample data: its projects are named after real ones.
+      archiver: live == null ? null : createArchiver(storage),
+      storage: storage,
       openPage: openPage,
       updates: createAppUpdates(),
       notice: live == null ? _sampleNotice : null,

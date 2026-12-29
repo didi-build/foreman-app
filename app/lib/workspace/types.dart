@@ -12,6 +12,7 @@ class Project {
     required this.hasFileStorage,
     this.holdsPersonalData,
     this.memory,
+    this.repository,
     this.canArchive = false,
     this.archivedOn,
   });
@@ -27,6 +28,9 @@ class Project {
 
   /// Short notes the team keeps from past chats, or null when there are none.
   final String? memory;
+
+  /// Its repository on GitHub, as owner/name. Null from a service that does not say yet.
+  final String? repository;
 
   /// False from a service that cannot do it yet.
   final bool canArchive;
@@ -46,6 +50,7 @@ class Project {
     hasFileStorage: hasFileStorage,
     holdsPersonalData: holdsPersonalData,
     memory: memory == null ? this.memory : memory(),
+    repository: repository,
     canArchive: canArchive,
     archivedOn: archivedOn == null ? this.archivedOn : archivedOn(),
   );
