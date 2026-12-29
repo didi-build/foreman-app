@@ -433,26 +433,40 @@ void main() {
     tester,
   ) async {
     await open(tester, at: '/insights');
-    expect(find.text(r'$69.88'), findsOneWidget, reason: 'with the bills');
+    expect(
+      find.textContaining(r'You spent $69.88 in 30 days'),
+      findsOneWidget,
+      reason: 'with the bills',
+    );
+    await tap(tester, RegExp('^Foreman\n'));
     expect(find.text(r'$1.47'), findsOneWidget, reason: 'the models');
     await tester.drag(find.byType(ListView).last, const Offset(0, -900));
     await tester.pumpAndSettle();
-    expect(find.text('Too early to say'), findsOneWidget);
+    expect(
+      find.text('It is too early to say how the team does.'),
+      findsOneWidget,
+    );
     // Two wait now. This morning's report counted one.
-    await tap(tester, RegExp('^Daily report\n2 wait for you'));
+    await tap(tester, RegExp('^Product\n2 things wait for you'));
     await tester.drag(find.byType(ListView).last, const Offset(0, -900));
     await tester.pumpAndSettle();
     expect(find.text('2 days'), findsOneWidget);
 
     await open(tester, at: '/insights');
+    await tap(tester, RegExp('^Foreman\n'));
     await tap(tester, RegExp(r'^Models\n'));
     expect(find.textContaining('own bill up to Dec 21.'), findsOneWidget);
     await tap(tester, 'Notes');
     expect(find.text(r'$0.42'), findsWidgets, reason: 'only this project');
 
     await open(tester, at: '/insights');
+    await tap(tester, RegExp('^Foreman\n'));
     await tap(tester, RegExp(r'^DigitalOcean\n'));
     expect(find.text(r'$42.50'), findsOneWidget, reason: "DigitalOcean's bill");
+
+    await open(tester, at: '/insights');
+    await scrollTo(tester, control(RegExp('^Servers\n')));
+    await tap(tester, RegExp('^Servers\n'));
     expect(find.text('1.9 of 4 GB'), findsOneWidget);
     expect(find.text('github-receiver'), findsOneWidget);
 
@@ -464,15 +478,16 @@ void main() {
   });
 
   testWidgets(
-    'shows Insights without graphs or Team Insights from a service that sends neither',
+    'shows only the daily report in Insights from a service that sends no use and no team',
     (tester) async {
       service.workspace = {...service.workspace}
         ..remove('usage')
         ..remove('team');
       await open(tester, at: '/insights');
-      expect(find.text('All costs'), findsNothing);
-      expect(find.text('Team Insights'), findsNothing);
-      expect(control(RegExp('^Daily report')), findsOneWidget);
+      for (final other in ['Foreman', 'Quality', 'Servers']) {
+        expect(control(RegExp('^$other\n')), findsNothing);
+      }
+      expect(control(RegExp('^Product\n')), findsOneWidget);
     },
   );
 
@@ -483,6 +498,7 @@ void main() {
       ..remove('byProject');
     service.workspace = {...service.workspace, 'usage': usage};
     await open(tester, at: '/insights');
+    await tap(tester, RegExp('^Foreman\n'));
     await tap(tester, RegExp(r'^Models\n'));
     expect(find.text('Spending'), findsOneWidget);
     expect(control('Notes'), findsNothing);
@@ -496,23 +512,23 @@ void main() {
         ..remove('serverUse');
       service.workspace = {...service.workspace, 'usage': usage};
       await open(tester, at: '/insights');
-      await tap(tester, RegExp(r'^DigitalOcean\n'));
+      expect(find.textContaining('You spent about'), findsOneWidget);
+      await scrollTo(tester, control(RegExp('^Servers\n')));
+      expect(find.textContaining('Foreman.'), findsWidgets);
+      await tap(tester, RegExp('^Servers\n'));
       expect(find.text('github-receiver'), findsOneWidget);
       expect(find.text('Memory'), findsNothing);
       expect(find.text('Idle time'), findsNothing);
     },
   );
 
-  testWidgets('opens nothing behind DigitalOcean when no servers are sent', (
-    tester,
-  ) async {
+  testWidgets('has no card about servers when none are sent', (tester) async {
     final usage = {...service.workspace['usage']! as Map<String, dynamic>}
       ..remove('servers');
     service.workspace = {...service.workspace, 'usage': usage};
     await open(tester, at: '/insights');
-    await tester.tap(find.text('DigitalOcean'));
-    await tester.pumpAndSettle();
-    expect(find.text('All costs'), findsOneWidget);
+    expect(control(RegExp('^Foreman\n')), findsOneWidget);
+    expect(control(RegExp('^Servers\n')), findsNothing);
   });
 
   testWidgets('counts only the models when a service sends no bills', (
@@ -522,7 +538,8 @@ void main() {
       ..remove('bills');
     service.workspace = {...service.workspace, 'usage': usage};
     await open(tester, at: '/insights');
-    expect(find.text(r'$1.47'), findsNWidgets(2), reason: 'total and models');
+    expect(find.text(r'You spent $1.47 in 30 days on models.'), findsOneWidget);
+    await tap(tester, RegExp('^Foreman\n'));
     expect(find.text('Hosting is not counted yet.'), findsOneWidget);
   });
 

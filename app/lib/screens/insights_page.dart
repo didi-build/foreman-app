@@ -3,13 +3,14 @@ import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/screens/cost_overview.dart';
 import 'package:foreman_app/screens/page_frame.dart';
 import 'package:foreman_app/screens/reports_card.dart';
+import 'package:foreman_app/screens/servers_card.dart';
 import 'package:foreman_app/screens/team_card.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:foreman_app/workspace/work.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// What everything costs, how the team does, and the daily report (Foreman's ADR 0132). Each card
-/// opens in place.
+/// What everything costs, how the team and the servers do, and the daily report (Foreman's
+/// ADR 0132). Each card is told by a persona and opens in place.
 class InsightsPage extends StatelessWidget {
   const InsightsPage(this.workspace, {super.key});
 
@@ -32,6 +33,7 @@ class InsightsPage extends StatelessWidget {
               if (usage != null)
                 CostOverview(usage, projects: projectsWithUse, today: today),
               if (team != null) TeamCard(team),
+              if (usage != null && usage.servers.isNotEmpty) ServersCard(usage),
               ReportsCard(
                 reports,
                 waitingNow: needingDidi(workspace).length,

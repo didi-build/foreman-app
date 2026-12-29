@@ -108,6 +108,45 @@ class LineChart extends StatelessWidget {
   }
 }
 
+/// The shape of a [LineChart] in little room: no dates and nothing to touch. The lines share one
+/// scale, up to the highest of them, and a dot marks the newest amounts.
+class MiniLineChart extends StatelessWidget {
+  const MiniLineChart({required this.name, required this.lines, super.key});
+
+  static const _height = 72.0;
+
+  /// What the chart shows, for a screen reader.
+  final String name;
+  final List<ChartLine> lines;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: name,
+    child: SizedBox(
+      height: _height,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final count = lines.first.values.length;
+          return CustomPaint(
+            size: constraints.biggest,
+            painter: _LinesPainter(
+              lines: lines,
+              top: lines.map((line) => line.highest).reduce(math.max),
+              dates: const [],
+              scale: _DayScale(constraints.maxWidth, count),
+              chosen: count - 1,
+              plotHeight: _height,
+              bandColor: Colors.transparent,
+              gridColor: Colors.transparent,
+              surface: context.colors.card,
+            ),
+          );
+        },
+      ),
+    ),
+  );
+}
+
 /// Where each day is from left to right. When the days are close together, the first and the last
 /// keep room for a whole dot beside them.
 class _DayScale {
@@ -185,7 +224,7 @@ class _LinesPainter extends CustomPainter {
     for (final line in lines) {
       _paintLine(canvas, line, middleOf);
     }
-    _paintDates(canvas, size.width, middleOf);
+    if (dates.isNotEmpty) _paintDates(canvas, size.width, middleOf);
   }
 
   void _paintLine(

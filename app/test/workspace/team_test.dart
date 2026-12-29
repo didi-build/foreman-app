@@ -29,31 +29,46 @@ Team _team({
 void main() {
   test('gives no answer from a few reviews and runs', () {
     final verdict = teamVerdict(_team(sentBack: 9, runs: [(0, 19)]));
-    expect(verdict.answer, 'Too early to say');
+    expect(verdict.sentence, 'It is too early to say how the team does.');
   });
 
   test('says yes when little comes back and most runs finish', () {
     final verdict = teamVerdict(
       _team(passed: 8, sentBack: 2, runs: [(15, 20)]),
     );
-    expect(verdict.answer, 'So far, yes');
+    expect(
+      verdict.sentence,
+      'I sent back 1 in 5 reviews. The team is set up well so far.',
+    );
   });
 
   test('names what comes back and the persona that finishes least', () {
     final verdict = teamVerdict(
       _team(passed: 17, sentBack: 30, runs: [(14, 20), (63, 107)]),
     );
-    expect(verdict.answer, 'Not yet');
+    expect(
+      verdict.sentence,
+      'I sent back 30 of 47 reviews. The team is not set up well yet.',
+    );
     expect(
       verdict.why,
-      'Most work comes back from Quality, and 44 of 107 Designer runs ended '
+      '30 of 47 reviews came back, and 44 of 107 Designer runs ended '
       'without a result.',
     );
   });
 
   test('leaves out a persona with too few runs', () {
     final verdict = teamVerdict(_team(passed: 10, runs: [(1, 19)]));
-    expect(verdict.answer, 'So far, yes');
+    expect(
+      verdict.sentence,
+      'I sent back none of 10 reviews. The team is set up well so far.',
+    );
+  });
+
+  test('leaves out reviews when there are too few', () {
+    final verdict = teamVerdict(_team(sentBack: 9, runs: [(10, 20)]));
+    expect(verdict.sentence, 'The team is not set up well yet.');
+    expect(verdict.why, '10 of 20 Product runs ended without a result.');
   });
 
   test('says how long something waited in its largest unit', () {

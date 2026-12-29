@@ -1,16 +1,18 @@
-import 'package:foreman_app/design/expand_card.dart';
 import 'package:foreman_app/design/line_chart.dart';
 import 'package:foreman_app/design/quiet_note.dart';
 import 'package:foreman_app/design/settings_group.dart';
 import 'package:foreman_app/design/tokens.dart';
+import 'package:foreman_app/design/told_card.dart';
 import 'package:foreman_app/workspace/costs.dart';
+import 'package:foreman_app/workspace/personas.dart';
+import 'package:foreman_app/workspace/sentences.dart';
 import 'package:foreman_app/workspace/team.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:foreman_app/workspace/usage.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The daily reports as lines over time, with the details of the day Didi picks (Foreman's
-/// ADR 0132, D-646).
+/// ADR 0132, D-646), told by Product.
 class ReportsCard extends StatefulWidget {
   const ReportsCard(
     this.reports, {
@@ -37,18 +39,15 @@ class _ReportsCardState extends State<ReportsCard> {
   @override
   Widget build(BuildContext context) {
     final ReportsCard(:reports, :waitingNow, :today) = widget;
-    final headline = switch (waitingNow) {
-      0 => 'Nothing waits for you',
-      1 => '1 waits for you',
-      _ => '$waitingNow wait for you',
-    };
-    return ExpandCard(
-      title: 'Daily report',
-      headline: headline,
-      detail: 'now, all projects',
-      children: reports.isEmpty
-          ? const [QuietNote('The first report comes at 6:00 AM.')]
-          : _chartAndDay(context),
+    const none = QuietNote('The first report comes at 6:00 AM.');
+    return ToldCard(
+      persona: Persona.product,
+      sentence: waitingSentence(waitingNow),
+      preview: switch (reports.firstOrNull) {
+        null => none,
+        final newest => _Newest(newest, title: _titleOf(newest.day, today)),
+      },
+      details: reports.isEmpty ? const [none] : _chartAndDay(context),
     );
   }
 
@@ -89,7 +88,7 @@ class _ReportsCardState extends State<ReportsCard> {
         null => QuietNote('No report on ${shortDate(picked)}.'),
         final report => _Report(
           report,
-          title: picked == today ? 'Today' : shortDate(picked),
+          title: _titleOf(picked, today),
           movedColor: movedColor,
           waitingColor: waitingColor,
           waitColor: waitColor,
@@ -101,6 +100,60 @@ class _ReportsCardState extends State<ReportsCard> {
         'shapes, not the heights.',
       ),
     ];
+  }
+}
+
+/// "Today, 6:00 AM", when a day's report was made.
+String _titleOf(String day, String today) =>
+    '${day == today ? 'Today' : shortDate(day)}, 6:00 AM';
+
+/// "2 days", or why there is no longest wait.
+String _waitOf(DailyReport report) => switch (report.longestWait) {
+  null => 'not counted yet',
+  _ when report.waitingForDidi == 0 => 'none',
+  final wait => waitLabel(wait),
+};
+
+/// The newest report in three numbers.
+class _Newest extends StatelessWidget {
+  const _Newest(this.report, {required this.title});
+
+  final DailyReport report;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final quiet = context.text.bodySmall!.copyWith(
+      color: context.colors.textMuted,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.s1,
+      children: [
+        Text(title, style: quiet),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: Space.s4,
+          runSpacing: Space.s2,
+          children: [
+            for (final (amount, label) in [
+              ('${report.movedForward}', 'moved forward'),
+              (formatUsd(report.spentUsd), 'spent'),
+              if (report.longestWait != null) (_waitOf(report), 'longest wait'),
+            ])
+              MergeSemantics(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(amount, style: context.text.titleMedium),
+                    Text(label, style: quiet),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
   }
 }
 
@@ -123,9 +176,9 @@ class _Report extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final DailyReport(:waitingForDidi, :blockingForDidi, :longestWait) = report;
+    final DailyReport(:waitingForDidi, :blockingForDidi) = report;
     return SettingsGroup(
-      title: '$title, 6:00 AM',
+      title: title,
       rows: [
         ValueRow('Moved forward', '${report.movedForward}', mark: movedColor),
         ValueRow(
@@ -139,11 +192,7 @@ class _Report extends StatelessWidget {
           },
         ),
         ValueRow('Spent', formatUsd(report.spentUsd), mark: spentColor),
-        ValueRow('Longest wait', switch (longestWait) {
-          null => 'not counted yet',
-          _ when waitingForDidi == 0 => 'none',
-          final wait => waitLabel(wait),
-        }, mark: waitColor),
+        ValueRow('Longest wait', _waitOf(report), mark: waitColor),
         ValueRow('Scan', report.scan),
       ],
     );

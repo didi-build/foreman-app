@@ -150,6 +150,7 @@ abstract final class Space {
 }
 
 abstract final class Corners {
+  static const large = BorderRadius.all(Radius.circular(24));
   static const card = BorderRadius.all(Radius.circular(18));
   static const small = BorderRadius.all(Radius.circular(14));
   static const pill = BorderRadius.all(Radius.circular(22));

@@ -1,4 +1,4 @@
-import 'package:foreman_app/design/amount_card.dart';
+import 'package:foreman_app/design/amount_section.dart';
 import 'package:foreman_app/design/bar.dart';
 import 'package:foreman_app/design/carousel.dart';
 import 'package:foreman_app/design/column_chart.dart';

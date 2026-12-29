@@ -1,32 +1,7 @@
-import 'package:foreman_app/design/surface_card.dart';
 import 'package:foreman_app/design/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A card that leads with one amount, with its graph or details below.
-class AmountCard extends StatelessWidget {
-  const AmountCard({
-    required this.title,
-    required this.headline,
-    required this.detail,
-    required this.children,
-    super.key,
-  });
-
-  final String title;
-  final String headline;
-  final String detail;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => SurfaceCard(
-    children: [
-      _AmountHeader(title: title, headline: headline, detail: detail),
-      ...children,
-    ],
-  );
-}
-
-/// What an [AmountCard] holds, without the card: for a part of a card that is one already.
+/// A part of a card that leads with one amount, with its graph or details below.
 class AmountSection extends StatelessWidget {
   const AmountSection({
     required this.title,

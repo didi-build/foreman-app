@@ -2,7 +2,7 @@
 // client together.
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:foreman_app/design/amount_card.dart';
+import 'package:foreman_app/design/amount_section.dart';
 import 'package:foreman_app/design/column_chart.dart';
 import 'package:foreman_app/design/line_chart.dart';
 import 'package:foreman_app/platform/phone/phone_storage.dart';
@@ -15,22 +15,6 @@ import '../support/open_app.dart';
 import '../support/screen_images.dart';
 
 final _sample = createSampleWorkspace(DateTime.utc(2026, 12, 22, 15));
-
-/// Scrolls a page until [found] is on it.
-Future<void> scrollTo(WidgetTester tester, Finder found) async {
-  await tester.scrollUntilVisible(
-    found,
-    200,
-    scrollable: find
-        .byWidgetPredicate(
-          (widget) =>
-              widget is Scrollable &&
-              widget.axisDirection == AxisDirection.down,
-        )
-        .first,
-  );
-  await tester.pumpAndSettle();
-}
 
 Future<void> scrollBackTo(WidgetTester tester, Finder found) async {
   await tester.ensureVisible(found);
@@ -62,7 +46,13 @@ void main() {
     await tap(tester, RegExp('^Menu'));
     await tap(tester, 'Insights');
     // The sample's models cost $42.60, DigitalOcean $54.24 and Cloudflare $5.
-    expect(find.text(r'$101.84'), findsOneWidget);
+    expect(
+      find.text(r'You spent $101.84 in 30 days, half of it on servers.'),
+      findsOneWidget,
+    );
+    expect(find.text(r'Servers $54'), findsOneWidget);
+    await tap(tester, RegExp('^Foreman\n'));
+    expect(find.text(r'Servers $54'), findsNothing, reason: 'opened');
     expect(find.text(r'Most on Nov 26: $4.87'), findsOneWidget);
     expect(find.text(r'$54.24'), findsOneWidget);
     expect(find.text('Spending'), findsNothing);
@@ -75,7 +65,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('All costs'), findsOneWidget, reason: 'the same page');
+    expect(find.textContaining('You spent'), findsOneWidget);
     await tap(tester, RegExp(r'^Models\n'));
     expect(find.text('Spending'), findsNothing);
   });
@@ -84,6 +74,7 @@ void main() {
     tester,
   ) async {
     await openApp(tester, at: '/insights');
+    await tap(tester, RegExp('^Foreman\n'));
     await tap(tester, RegExp(r'^Models\n'));
     double spent() => _amount(tester, 'Spending');
     final all = spent();
@@ -102,11 +93,14 @@ void main() {
     expect(spent(), all);
   });
 
-  testWidgets('opens the servers that the DigitalOcean bill pays for', (
-    tester,
-  ) async {
+  testWidgets('opens the servers and what runs on each', (tester) async {
     await openApp(tester, at: '/insights');
-    await tap(tester, RegExp(r'^DigitalOcean\n'));
+    await scrollTo(tester, control(RegExp('^Servers\n')));
+    expect(
+      find.text('The servers are idle 9 hours out of 10.'),
+      findsOneWidget,
+    );
+    await tap(tester, RegExp('^Servers\n'));
     await scrollTo(tester, find.text('chat-proxy'));
     expect(
       find.text('Always on. It runs Foreman\'s own services.'),
@@ -121,12 +115,13 @@ void main() {
     "shows DigitalOcean's bill, and the memory at the hours Didi picks",
     (tester) async {
       await openApp(tester, at: '/insights');
+      await tap(tester, RegExp('^Foreman\n'));
       await tap(tester, RegExp(r'^DigitalOcean\n'));
       expect(find.text('Bill for December'), findsOneWidget);
       expect(find.text(r'$38.42'), findsOneWidget);
       expect(find.text(r'$4.42'), findsOneWidget);
-      await scrollTo(tester, control('Next: Memory'));
-      await tap(tester, 'Next: Memory');
+      await scrollTo(tester, control(RegExp('^Servers\n')));
+      await tap(tester, RegExp('^Servers\n'));
       expect(find.text('1.6 of 4 GB'), findsOneWidget);
       final chart = find.byType(LineChart);
       await tester.ensureVisible(chart);
@@ -152,16 +147,20 @@ void main() {
     tester,
   ) async {
     await openApp(tester, at: '/insights');
-    await scrollTo(tester, find.text('Team Insights'));
+    await scrollTo(tester, control(RegExp('^Quality\nI sent back')));
+    expect(
+      find.text('I sent back 1 in 3 reviews. The team is not set up well yet.'),
+      findsOneWidget,
+    );
     // The reason is there before the card opens.
     expect(
       find.text(
-        'Quality sent back 23 of 69 reviews, and 25 of 90 Developer runs '
-        'ended without a result.',
+        '23 of 69 reviews came back, and 25 of 90 Developer runs ended without '
+        'a result.',
       ),
       findsOneWidget,
     );
-    await tap(tester, RegExp('^Team Insights\n'));
+    await tap(tester, RegExp('^Quality\nI sent back'));
     expect(find.text('33%'), findsOneWidget);
     for (final title in [
       'Runs that finish, by model',
@@ -172,6 +171,7 @@ void main() {
       await tap(tester, 'Next: $title');
     }
     expect(control(RegExp('^Next: ')), findsNothing);
+    await scrollBackTo(tester, find.text(r'$0.18 a run'));
     expect(find.text(r'$0.18 a run').hitTestable(), findsOneWidget);
   });
 
@@ -179,6 +179,7 @@ void main() {
     tester,
   ) async {
     await openApp(tester, at: '/insights');
+    await tap(tester, RegExp('^Foreman\n'));
     await tap(tester, RegExp(r'^Models\n'));
     expect(find.text(r'Most on Nov 26: $2.90'), findsOneWidget);
     final chart = find.byType(ColumnChart).at(1);
@@ -193,8 +194,8 @@ void main() {
     tester,
   ) async {
     await openApp(tester, at: '/insights');
-    await scrollTo(tester, control(RegExp('^Daily report')));
-    await tap(tester, RegExp('^Daily report\n1 waits for you'));
+    await scrollTo(tester, control(RegExp('^Product\n')));
+    await tap(tester, RegExp('^Product\n1 thing waits for you'));
     await scrollTo(tester, find.text('Longest wait'));
     expect(find.text('Today, 6:00 AM'), findsOneWidget);
     expect(find.text('1 finding, already on the list'), findsOneWidget);
@@ -348,6 +349,7 @@ void main() {
     await openApp(tester, client: client, at: '/thread/how-it-works');
     expect(control('Thread'), findsNothing);
     await openApp(tester, client: client, at: '/insights');
+    await tap(tester, RegExp('^Foreman\n'));
     await tap(tester, RegExp(r'^Models\n'));
     expect(find.text('form-trial'), findsOneWidget);
     await openApp(tester, client: client, at: '/settings');
@@ -389,14 +391,15 @@ void main() {
       await expectTappable(tester);
     }
     await openApp(tester, at: '/insights');
-    for (final part in ['Models', 'DigitalOcean', 'Team Insights']) {
-      await scrollTo(tester, control(RegExp('^$part\n')));
-      await tap(tester, RegExp('^$part\n'));
+    await tap(tester, RegExp('^Foreman\n'));
+    for (final part in ['Models\n', 'Quality\nI sent back', 'Servers\n']) {
+      await scrollTo(tester, control(RegExp('^$part')));
+      await tap(tester, RegExp('^$part'));
       await expectTappable(tester);
       await scrollTo(tester, control(RegExp('^Next: ')).first);
       await expectTappable(tester);
-      await scrollBackTo(tester, control(RegExp('^$part\n')));
-      await tap(tester, RegExp('^$part\n'));
+      await scrollBackTo(tester, control(RegExp('^$part')));
+      await tap(tester, RegExp('^$part'));
     }
     semantics.dispose();
   });
@@ -409,27 +412,36 @@ void main() {
 
       await open('/insights');
       await expectScreen(tester, 'insights-$look');
+      await scrollTo(tester, find.text('Scans come next.'));
+      await expectScreen(tester, 'insights-end-$look');
+      await open('/insights');
+      await tap(tester, RegExp('^Foreman\n'));
+      await tap(tester, RegExp(r'^DigitalOcean\n'));
+      await expectScreen(tester, 'insights-costs-$look');
+      await open('/insights');
+      await tap(tester, RegExp('^Foreman\n'));
       await tap(tester, RegExp(r'^Models\n'));
       await tap(tester, 'foreman-app');
       await showAtTop(tester, control(RegExp(r'^Models\n')));
       await expectScreen(tester, 'insights-models-$look');
       await open('/insights');
-      await tap(tester, RegExp(r'^DigitalOcean\n'));
-      await showAtTop(tester, control(RegExp(r'^DigitalOcean\n')));
-      await expectScreen(tester, 'insights-servers-$look');
-      await tap(tester, 'Next: Memory');
+      await scrollTo(tester, control(RegExp('^Servers\n')));
+      await tap(tester, RegExp('^Servers\n'));
+      await showAtTop(tester, control(RegExp('^Servers\n')));
       await expectScreen(tester, 'insights-memory-$look');
       await tap(tester, 'Next: Idle time');
       await expectScreen(tester, 'insights-idle-$look');
+      await showAtTop(tester, control('Next: Agents server'));
+      await expectScreen(tester, 'insights-servers-$look');
       await open('/insights');
-      await scrollTo(tester, control(RegExp('^Team Insights\n')));
-      await tap(tester, RegExp('^Team Insights\n'));
-      await showAtTop(tester, control(RegExp('^Team Insights\n')));
+      await scrollTo(tester, control(RegExp('^Quality\nI sent back')));
+      await tap(tester, RegExp('^Quality\nI sent back'));
+      await showAtTop(tester, control(RegExp('^Quality\nI sent back')));
       await expectScreen(tester, 'insights-team-$look');
       await open('/insights');
-      await scrollTo(tester, control(RegExp('^Daily report\n')));
-      await tap(tester, RegExp('^Daily report\n'));
-      await showAtTop(tester, control(RegExp('^Daily report\n')));
+      await scrollTo(tester, control(RegExp('^Product\n')));
+      await tap(tester, RegExp('^Product\n'));
+      await showAtTop(tester, control(RegExp('^Product\n')));
       await expectScreen(tester, 'insights-reports-$look');
       await open('/settings');
       await expectScreen(tester, 'settings-$look');

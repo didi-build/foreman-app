@@ -34,6 +34,10 @@ List<ModelTotal> modelTotals(List<ModelUse> uses) {
 String formatAxisUsd(double usd) =>
     usd == usd.roundToDouble() ? '\$${usd.round()}' : formatUsd(usd);
 
+/// An amount in little room: "$54", or "$1.47" under ten dollars when it is not whole.
+String formatShortUsd(double usd) =>
+    usd >= 10 ? '\$${usd.round()}' : formatAxisUsd(usd);
+
 /// A model's name without its maker: "DeepSeek-V4-Pro" for "deepseek-ai/DeepSeek-V4-Pro".
 String modelName(String model) => model.substring(model.lastIndexOf('/') + 1);
 
