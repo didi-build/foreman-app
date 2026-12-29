@@ -23,7 +23,6 @@ Team _team({
         usd: 1,
       ),
   ],
-  modelTest: const [],
 );
 
 void main() {

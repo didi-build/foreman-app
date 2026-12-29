@@ -1,6 +1,7 @@
 import 'package:foreman_app/design/quiet_note.dart';
 import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/screens/cost_overview.dart';
+import 'package:foreman_app/screens/model_tests_card.dart';
 import 'package:foreman_app/screens/page_frame.dart';
 import 'package:foreman_app/screens/reports_card.dart';
 import 'package:foreman_app/screens/servers_card.dart';
@@ -33,6 +34,7 @@ class InsightsPage extends StatelessWidget {
               if (usage != null)
                 CostOverview(usage, projects: projectsWithUse, today: today),
               if (team != null) TeamCard(team),
+              if (team?.modelTests case final tests?) ModelTestsCard(tests),
               if (usage != null && usage.servers.isNotEmpty) ServersCard(usage),
               ReportsCard(
                 reports,

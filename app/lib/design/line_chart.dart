@@ -59,6 +59,10 @@ class LineChart extends StatelessWidget {
       for (final (index, day) in days.indexed)
         label(day, isChosen: index == chosen),
     ];
+    final topLabel = switch (top) {
+      null => null,
+      (value: _, label: final words) => label(words, isChosen: false),
+    };
     final last = days.length - 1;
     return Semantics(
       container: true,
@@ -71,7 +75,12 @@ class LineChart extends StatelessWidget {
       onDecrease: chosen > 0 ? () => onChoose(chosen - 1) : null,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final scale = _DayScale(constraints.maxWidth, days.length);
+          // The days start after the words at the top, so no line runs through them.
+          final scale = _DayScale(
+            constraints.maxWidth,
+            days.length,
+            start: topLabel == null ? 0 : topLabel.width + Space.s1,
+          );
           return GestureDetector(
             excludeFromSemantics: true,
             behavior: HitTestBehavior.opaque,
@@ -85,13 +94,7 @@ class LineChart extends StatelessWidget {
               painter: _LinesPainter(
                 lines: lines,
                 top: top?.value,
-                topLabel: switch (top) {
-                  null => null,
-                  (value: _, label: final words) => label(
-                    words,
-                    isChosen: false,
-                  ),
-                },
+                topLabel: topLabel,
                 dates: dates,
                 scale: scale,
                 chosen: chosen,
@@ -150,9 +153,16 @@ class MiniLineChart extends StatelessWidget {
 /// Where each day is from left to right. When the days are close together, the first and the last
 /// keep room for a whole dot beside them.
 class _DayScale {
-  _DayScale(double width, this.count)
-    : inset = math.max(0, _LinesPainter.dotRadius - width / count / 2),
-      _width = width;
+  _DayScale(double width, this.count, {double start = 0})
+    : _start = start,
+      _width = width - start,
+      inset = math.max(
+        0,
+        _LinesPainter.dotRadius - (width - start) / count / 2,
+      );
+
+  /// The room to the left of the first day.
+  final double _start;
 
   final double _width;
   final int count;
@@ -160,9 +170,10 @@ class _DayScale {
 
   double get slot => (_width - 2 * inset) / count;
 
-  double middleOf(int index) => inset + slot * (index + 0.5);
+  double middleOf(int index) => _start + inset + slot * (index + 0.5);
 
-  int indexAt(double x) => ((x - inset) / slot).floor().clamp(0, count - 1);
+  int indexAt(double x) =>
+      ((x - _start - inset) / slot).floor().clamp(0, count - 1);
 }
 
 class _LinesPainter extends CustomPainter {

@@ -47,6 +47,7 @@ class Bar {
     this.persona,
     this.color,
     this.detail,
+    this.tag,
     this.inside,
   });
 
@@ -54,6 +55,9 @@ class Bar {
 
   /// What the amount is for, in a few words.
   final String? detail;
+
+  /// A word that sets this one apart, such as "in use".
+  final String? tag;
   final double value;
 
   /// The value as Didi reads it, such as "$1.52".
@@ -169,7 +173,7 @@ class _BarLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Bar(:label, :detail, :value, :text, :persona, :color) = bar;
+    final Bar(:label, :detail, :tag, :value, :text, :persona, :color) = bar;
     final muted = context.colors.textMuted;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -185,7 +189,20 @@ class _BarLine extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label),
+                  if (tag == null)
+                    Text(label)
+                  else
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: Space.s2,
+                      children: [
+                        Text(
+                          label,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        _Tag(tag),
+                      ],
+                    ),
                   if (detail != null)
                     Text(
                       detail,
@@ -215,4 +232,26 @@ class _BarLine extends StatelessWidget {
       ],
     );
   }
+}
+
+class _Tag extends StatelessWidget {
+  const _Tag(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: Space.s2, vertical: 1),
+    decoration: BoxDecoration(
+      color: context.colors.action,
+      borderRadius: Corners.pill,
+    ),
+    child: Text(
+      text,
+      style: context.text.labelSmall!.copyWith(
+        color: context.colors.onAction,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
 }

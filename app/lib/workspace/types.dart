@@ -697,35 +697,67 @@ class PersonaRuns {
   final double usd;
 }
 
-/// How one model did in the latest weekly test.
-class ModelTest {
-  const ModelTest({
+/// What the weekly test tests a model on, and who does that job.
+enum TestedJob {
+  reviews('Checking work', Persona.quality),
+  plans('Splitting plans', Persona.product),
+  decisions('Deciding together', Persona.team);
+
+  const TestedJob(this.title, this.persona);
+
+  final String title;
+  final Persona persona;
+}
+
+/// How one model did at one job in one week's test.
+class ModelTestResult {
+  const ModelTestResult({
+    required this.job,
     required this.model,
     required this.correct,
     required this.total,
     required this.usd,
+    this.isBaseline = false,
   });
 
+  final TestedJob job;
   final String model;
   final int correct;
   final int total;
   final double usd;
+
+  /// Claude, which is tested once a month to compare with.
+  final bool isBaseline;
+}
+
+/// One week's test. It has no results when the test failed.
+class TestWeek {
+  const TestWeek({required this.week, required this.results});
+
+  /// Its Sunday, as YYYY-MM-DD.
+  final String week;
+  final List<ModelTestResult> results;
+}
+
+/// The weekly model tests, and the model each job uses now.
+class ModelTests {
+  const ModelTests({required this.weeks, required this.inUse});
+
+  /// Oldest first.
+  final List<TestWeek> weeks;
+  final Map<TestedJob, String> inUse;
 }
 
 /// How well the team works, over the last twelve weeks.
 class Team {
-  const Team({
-    required this.reviews,
-    required this.runs,
-    required this.modelTest,
-  });
+  const Team({required this.reviews, required this.runs, this.modelTests});
 
   /// Oldest first.
   final List<WeekReviews> reviews;
   final List<PersonaRuns> runs;
 
-  /// The best first.
-  final List<ModelTest> modelTest;
+  /// Null from a service that does not send them yet.
+  final ModelTests? modelTests;
 }
 
 class DailyReport {

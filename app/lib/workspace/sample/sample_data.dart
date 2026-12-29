@@ -279,16 +279,94 @@ Team _team(String today) => Team(
       usd: 8.6,
     ),
   ],
-  modelTest: const [
-    ModelTest(model: 'moonshotai/Kimi-K2.6', correct: 11, total: 12, usd: 0.34),
-    ModelTest(
-      model: 'deepseek-ai/DeepSeek-V4-Pro',
-      correct: 9,
-      total: 12,
-      usd: 0.81,
-    ),
-  ],
+  modelTests: _modelTests(today),
 );
+
+const _deepSeekPro = 'deepseek-ai/DeepSeek-V4-Pro-0813';
+const _deepSeekFlash = 'deepseek-ai/DeepSeek-V4.1-Flash-1017';
+const _kimi = 'moonshotai/Kimi-K2.6';
+
+/// The right answers of each week's test, of 7 reviews, 3 plans and 2 decisions a round. The
+/// newest week has 2 rounds. The null is a test that failed.
+const _testWeeks = [
+  (rounds: 1, pro: (5, 2, 2), flash: (5, 2, 2), kimi: (6, 3, 1), claude: true),
+  (rounds: 1, pro: (6, 2, 2), flash: (5, 2, 2), kimi: (7, 3, 1), claude: false),
+  (rounds: 1, pro: (5, 2, 2), flash: (5, 2, 2), kimi: (6, 3, 1), claude: false),
+  (rounds: 1, pro: (4, 2, 1), flash: (7, 2, 2), kimi: (6, 3, 1), claude: true),
+  null,
+  (
+    rounds: 3,
+    pro: (11, 5, 4),
+    flash: (19, 6, 5),
+    kimi: (16, 8, 3),
+    claude: false,
+  ),
+  (
+    rounds: 2,
+    pro: (7, 4, 3),
+    flash: (14, 5, 3),
+    kimi: (13, 6, 2),
+    claude: false,
+  ),
+];
+
+ModelTests _modelTests(String today) => ModelTests(
+  weeks: [
+    for (final (index, test) in _testWeeks.indexed)
+      TestWeek(
+        week: weeksEnding(today, _testWeeks.length)[index],
+        results: [
+          if (test case (
+            :final rounds,
+            :final pro,
+            :final flash,
+            :final kimi,
+            :final claude,
+          )) ...[
+            ..._tested(_deepSeekPro, pro, rounds: rounds, usd: 0.79),
+            ..._tested(_deepSeekFlash, flash, rounds: rounds, usd: 0.02),
+            ..._tested(_kimi, kimi, rounds: rounds, usd: 0.28),
+            if (claude)
+              ..._tested(
+                'claude-opus-5-5',
+                (7, 3, 2),
+                rounds: 1,
+                usd: 2.1,
+                isBaseline: true,
+              ),
+          ],
+        ],
+      ),
+  ],
+  inUse: const {
+    TestedJob.reviews: _deepSeekPro,
+    TestedJob.plans: _kimi,
+    TestedJob.decisions: _deepSeekPro,
+  },
+);
+
+/// One model's results, with [usd] for a round spread over the answers.
+List<ModelTestResult> _tested(
+  String model,
+  (int, int, int) correct, {
+  required int rounds,
+  required double usd,
+  bool isBaseline = false,
+}) => [
+  for (final (job, right, cases) in [
+    (TestedJob.reviews, correct.$1, 7),
+    (TestedJob.plans, correct.$2, 3),
+    (TestedJob.decisions, correct.$3, 2),
+  ])
+    ModelTestResult(
+      job: job,
+      model: model,
+      correct: right,
+      total: cases * rounds,
+      usd: usd * rounds * cases / 12,
+      isBaseline: isBaseline,
+    ),
+];
 
 /// One sample work, with the first two messages of its thread.
 class _Sample {

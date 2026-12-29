@@ -126,9 +126,13 @@ void main() {
       final chart = find.byType(LineChart);
       await tester.ensureVisible(chart);
       await tester.pumpAndSettle();
-      // The agents worked at the fifth of the 56 points of the second day.
+      // The agents worked at the fifth of the 56 points of the second day. The points start after
+      // the words "4 GB".
+      const words = 32.0;
       final area = tester.getRect(chart);
-      await tester.tapAt(area.centerLeft + Offset(area.width * 12.5 / 56, 0));
+      await tester.tapAt(
+        area.centerLeft + Offset(words + (area.width - words) * 12.5 / 56, 0),
+      );
       await tester.pumpAndSettle();
       expect(find.text('2.9 of 4 GB'), findsOneWidget);
       expect(
@@ -162,17 +166,41 @@ void main() {
     );
     await tap(tester, RegExp('^Quality\nI sent back'));
     expect(find.text('33%'), findsOneWidget);
-    for (final title in [
-      'Runs that finish, by model',
-      'Weekly model test',
-      'Cost per persona',
-    ]) {
+    for (final title in ['Runs that finish, by model', 'Cost per persona']) {
       await scrollTo(tester, control('Next: $title'));
       await tap(tester, 'Next: $title');
     }
     expect(control(RegExp('^Next: ')), findsNothing);
     await scrollBackTo(tester, find.text(r'$0.18 a run'));
     expect(find.text(r'$0.18 a run').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('says which model is best for which job, week by week', (
+    tester,
+  ) async {
+    await openApp(tester, at: '/insights');
+    await scrollTo(tester, control(RegExp('^The team\n')));
+    // The answer is there before the card opens.
+    expect(find.text('DeepSeek Flash got 14 of 14'), findsOneWidget);
+    await tap(tester, RegExp('^The team\n'));
+    for (final title in ['Score and price', 'Week by week']) {
+      await scrollTo(tester, control('Next: $title'));
+      await tap(tester, 'Next: $title');
+    }
+    final chart = find.bySemanticsLabel('Right answers by week');
+    await showAtTop(tester, chart);
+    expect(find.text('Claude'), findsNothing);
+    // The fifth week's test failed.
+    await tester.tapAt(
+      tester.getTopRight(chart) +
+          Offset(-tester.getSize(chart).width * 0.3, 40),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('This week has no results.'), findsOneWidget);
+    await tester.tapAt(tester.getTopLeft(chart) + const Offset(50, 40));
+    await tester.pumpAndSettle();
+    expect(find.text('Claude'), findsOneWidget);
+    expect(find.text('12 of 12'), findsOneWidget);
   });
 
   testWidgets('shows what a day cost when Didi touches its column', (
@@ -392,7 +420,12 @@ void main() {
     }
     await openApp(tester, at: '/insights');
     await tap(tester, RegExp('^Foreman\n'));
-    for (final part in ['Models\n', 'Quality\nI sent back', 'Platform\n']) {
+    for (final part in [
+      'Models\n',
+      'Quality\nI sent back',
+      'The team\n',
+      'Platform\n',
+    ]) {
       await scrollTo(tester, control(RegExp('^$part')));
       await tap(tester, RegExp('^$part'));
       await expectTappable(tester);
@@ -438,6 +471,21 @@ void main() {
       await tap(tester, RegExp('^Quality\nI sent back'));
       await showAtTop(tester, control(RegExp('^Quality\nI sent back')));
       await expectScreen(tester, 'insights-team-$look');
+      await open('/insights');
+      await scrollTo(tester, control(RegExp('^The team\n')));
+      await showAtTop(tester, control(RegExp('^The team\n')));
+      await expectScreen(tester, 'insights-model-tests-$look');
+      await tap(tester, RegExp('^The team\n'));
+      await showAtTop(tester, control(RegExp('^The team\n')));
+      await expectScreen(tester, 'insights-model-jobs-$look');
+      await scrollTo(tester, control('Next: Score and price'));
+      await tap(tester, 'Next: Score and price');
+      await showAtTop(tester, control(RegExp('^The team\n')));
+      await expectScreen(tester, 'insights-model-scores-$look');
+      await scrollTo(tester, control('Next: Week by week'));
+      await tap(tester, 'Next: Week by week');
+      await showAtTop(tester, control(RegExp('^The team\n')));
+      await expectScreen(tester, 'insights-model-weeks-$look');
       await open('/insights');
       await scrollTo(tester, control(RegExp('^Product\n')));
       await tap(tester, RegExp('^Product\n'));

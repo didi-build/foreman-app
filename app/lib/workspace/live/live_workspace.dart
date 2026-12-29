@@ -370,16 +370,40 @@ Team? _team(_Json? team) => team == null
             usd: (runs['usd'] as num).toDouble(),
           ),
         ),
-        modelTest: _each(
-          team['modelTest'],
-          (test) => ModelTest(
-            model: test['model'] as String,
-            correct: test['correct'] as int,
-            total: test['total'] as int,
-            usd: (test['usd'] as num).toDouble(),
-          ),
-        ),
+        modelTests: team['modelTestWeeks'] == null ? null : _modelTests(team),
       );
+
+const _testedJobs = {
+  'qa': TestedJob.reviews,
+  'triage': TestedJob.plans,
+  'council': TestedJob.decisions,
+};
+
+ModelTests _modelTests(_Json team) => ModelTests(
+  weeks: _each(
+    team['modelTestWeeks'],
+    (week) => TestWeek(
+      week: week['week'] as String,
+      results: [
+        for (final result in _each(week['results'], (result) => result))
+          // A job this version does not know yet is left out.
+          if (_testedJobs[result['job']] case final job?)
+            ModelTestResult(
+              job: job,
+              model: result['model'] as String,
+              isBaseline: result['baseline'] as bool,
+              correct: result['correct'] as int,
+              total: result['total'] as int,
+              usd: (result['usd'] as num).toDouble(),
+            ),
+      ],
+    ),
+  ),
+  inUse: {
+    for (final used in _each(team['modelsInUse'], (used) => used))
+      ?_testedJobs[used['job']]: used['model'] as String,
+  },
+);
 
 ProjectModelUse _projectUse(_Json use) {
   final ModelUse(
