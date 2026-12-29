@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:foreman_app/app.dart';
 import 'package:foreman_app/platform/phone/phone_storage.dart';
 import 'package:foreman_app/platform/updates/app_updates.dart';
+import 'package:foreman_app/workspace/archiver.dart';
 import 'package:foreman_app/workspace/client.dart';
 import 'package:foreman_app/workspace/live/account.dart';
 import 'package:foreman_app/workspace/sample/sample_client.dart';
@@ -23,6 +24,7 @@ Future<void> openApp(
   Account? account,
   PhoneStorage? storage,
   AppUpdates? updates,
+  Archiver? archiver,
   Future<void> Function(Uri)? openPage,
   Brightness brightness = Brightness.light,
   double textScale = 1,
@@ -37,6 +39,7 @@ Future<void> openApp(
       storage: storage ?? MemoryStorage(),
       openPage: openPage ?? (_) async {},
       updates: updates,
+      archiver: archiver,
     ),
   );
   await tester.pumpAndSettle();
