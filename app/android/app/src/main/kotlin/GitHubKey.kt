@@ -111,7 +111,7 @@ class GitHubKey(private val activity: Activity) {
         val key = readGitHubKey(text)
         store.setEntry(
             ALIAS,
-            KeyStore.PrivateKeyEntry(key, arrayOf(selfSigned(key))),
+            KeyStore.PrivateKeyEntry(key.private, arrayOf(selfSigned(key))),
             KeyProtection.Builder(KeyProperties.PURPOSE_SIGN)
                 .setDigests(KeyProperties.DIGEST_SHA256)
                 .setSignaturePaddings(KeyProperties.SIGNATURE_PADDING_RSA_PKCS1)
