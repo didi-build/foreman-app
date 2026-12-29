@@ -12,8 +12,8 @@ written here as Locked.
   screen and opens with no network.
 - Didi comes to do three things: talk an idea through with the team, see what needs them, and
   follow the work through to staging.
-- Sections, in the menu: Chat with its open threads, Needs me, Plans, Insights, each project, and
-  Settings.
+- Sections, in the menu: Chat with its open threads, Needs me, Plans, Insights, Team, each
+  project, and Settings.
 
 ## 2. Personality
 
@@ -143,6 +143,15 @@ faster while they work. Reduced motion is always respected and stops all of it.
     waits at the end of Settings with "Restore".
   - What closes or archives says so for a few seconds in a pill over the end of the page, with
     "Undo".
+  - Team is its own section, for reading only (foreman ADR 0137). Didi picked "The path" from three
+    drawings on 2026-12-29. Its tile in the menu shows the characters in place of an icon.
+  - On Team, everyone's face is at the top. A tap opens that member in place, in their colour: what
+    they do, care about and never do and their limits in plain words, then the full instructions,
+    folded, word for word as the model gets them.
+  - Under the faces is how a plan gets built: a path from character to character. Didi's own steps
+    have a "You" mark, steps that a plan may skip sit on a soft band that says when they happen,
+    and a step opens in place to what it starts with, what it hands over and what happens when it
+    goes wrong. All of it comes from Foreman, so a new persona or step shows by itself.
   - Insights is its own section. Each part says what it does not cover.
   - Insights is told by the team, which Didi picked from four looks on 2026-12-29. Each card is in a
     persona's colour, with their character, one sentence in their words and a small graph. The

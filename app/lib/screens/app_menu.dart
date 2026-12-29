@@ -70,6 +70,7 @@ class AppMenu extends StatelessWidget {
       ),
       plans: MenuItem('Plans', onOpen: open(Paths.plans())),
       insights: MenuItem('Insights', onOpen: open(Paths.insights)),
+      team: MenuItem('Team', onOpen: open(Paths.team)),
       settings: MenuItem('Settings', onOpen: open(Paths.settings)),
       projects: [
         for (final Project(:id, :name) in workspace.projects)

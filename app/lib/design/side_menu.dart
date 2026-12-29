@@ -69,6 +69,7 @@ class SideMenu extends StatelessWidget {
     required this.needsMe,
     required this.plans,
     required this.insights,
+    required this.team,
     required this.settings,
     required this.projects,
     super.key,
@@ -79,6 +80,7 @@ class SideMenu extends StatelessWidget {
   final MenuItem needsMe;
   final MenuItem plans;
   final MenuItem insights;
+  final MenuItem team;
   final MenuItem settings;
   final List<MenuItem> projects;
 
@@ -111,11 +113,20 @@ class SideMenu extends StatelessWidget {
                   _ChatTile(onChat: onChat, threads: threads),
                   const SizedBox(height: _gap),
                   _TileGrid(
-                    columns: 3,
                     tiles: [
-                      _SectionTile(needsMe, icon: LineIcons.needsMe),
-                      _SectionTile(plans, icon: LineIcons.plans),
-                      _SectionTile(insights, icon: LineIcons.insights),
+                      _SectionTile(
+                        needsMe,
+                        mark: const LineIcon(LineIcons.needsMe),
+                      ),
+                      _SectionTile(
+                        plans,
+                        mark: const LineIcon(LineIcons.plans),
+                      ),
+                      _SectionTile(
+                        insights,
+                        mark: const LineIcon(LineIcons.insights),
+                      ),
+                      _SectionTile(team, mark: const _TeamFaces()),
                     ],
                   ),
                   if (needing.isEmpty)
@@ -149,10 +160,9 @@ const double _gap = Space.s2;
 /// Tiles in rows, each row as tall as its tallest. A last row with fewer tiles shares the width
 /// among them, and each tile takes a whole row when Didi's text is large.
 class _TileGrid extends StatelessWidget {
-  const _TileGrid({required this.tiles, this.columns = 2});
+  const _TileGrid({required this.tiles});
 
   final List<Widget> tiles;
-  final int columns;
 
   static const double _largestTextForColumns = 1.3;
 
@@ -160,7 +170,7 @@ class _TileGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final textScale =
         MediaQuery.textScalerOf(context).scale(FontSizes.body) / FontSizes.body;
-    final perRow = textScale > _largestTextForColumns ? 1 : columns;
+    final perRow = textScale > _largestTextForColumns ? 1 : 2;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: _gap,
@@ -443,10 +453,10 @@ class _TurnMark extends StatelessWidget {
 
 /// One of the app's sections, three to a row.
 class _SectionTile extends StatelessWidget {
-  const _SectionTile(this.item, {required this.icon});
+  const _SectionTile(this.item, {required this.mark});
 
   final MenuItem item;
-  final LineIcons icon;
+  final Widget mark;
 
   @override
   Widget build(BuildContext context) {
@@ -461,7 +471,7 @@ class _SectionTile extends StatelessWidget {
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [LineIcon(icon), CountBadge(count, isLarge: true)],
+            children: [mark, CountBadge(count, isLarge: true)],
           ),
           Text(
             label,
@@ -473,6 +483,25 @@ class _SectionTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Everyone who does the work. Foreman is on the Chat tile.
+class _TeamFaces extends StatelessWidget {
+  const _TeamFaces();
+
+  @override
+  Widget build(BuildContext context) => PersonaStack(
+    const [
+      Persona.product,
+      Persona.designer,
+      Persona.developer,
+      Persona.quality,
+      Persona.platform,
+    ],
+    edge: context.colors.card,
+    size: PersonaAvatarSize.tiny,
+    overlap: 8,
+  );
 }
 
 class _ProjectsHeading extends StatelessWidget {

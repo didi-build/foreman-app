@@ -16,6 +16,7 @@ import 'package:foreman_app/screens/passkeys_screen.dart';
 import 'package:foreman_app/screens/paths.dart';
 import 'package:foreman_app/screens/settings_screen.dart';
 import 'package:foreman_app/screens/sign_in_page.dart';
+import 'package:foreman_app/screens/team_page.dart';
 import 'package:foreman_app/screens/update_notice.dart';
 import 'package:foreman_app/screens/works_screen.dart';
 import 'package:foreman_app/screens/workspace_feed.dart';
@@ -103,6 +104,12 @@ class _ForemanAppState extends State<ForemanApp> {
           GoRoute(
             path: 'insights',
             builder: (_, _) => _withWorkspace(InsightsPage.new),
+          ),
+          GoRoute(
+            path: 'team',
+            builder: (_, _) => _withWorkspace(
+              (workspace) => TeamPage(workspace, client: widget.client),
+            ),
           ),
           GoRoute(
             path: 'settings',

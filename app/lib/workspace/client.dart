@@ -1,3 +1,4 @@
+import 'package:foreman_app/workspace/team_guide.dart';
 import 'package:foreman_app/workspace/types.dart';
 
 /// What to change; what is left out stays as it is.
@@ -46,6 +47,10 @@ abstract interface class ForemanClient {
     void Function(Workspace) onUpdate, {
     void Function(Trouble?)? onTrouble,
   });
+
+  /// Who is on the team and how it works. It changes only when Foreman does, so it is no part of
+  /// [follow].
+  Future<TeamGuide> readTeamGuide();
 
   Future<void> sendMessage(String conversationId, String text);
 

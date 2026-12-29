@@ -98,6 +98,7 @@ class PersonaStack extends StatelessWidget {
     this.personas, {
     required this.edge,
     this.size = PersonaAvatarSize.small,
+    this.overlap = 11,
     super.key,
   });
 
@@ -105,12 +106,14 @@ class PersonaStack extends StatelessWidget {
   final Color edge;
   final PersonaAvatarSize size;
 
-  static const double _overlap = 11;
+  /// How much of each the next one covers.
+  final double overlap;
+
   static const double _edgeWidth = 1.5;
 
   @override
   Widget build(BuildContext context) {
-    final step = size.pixels - _overlap;
+    final step = size.pixels - overlap;
     return SizedBox(
       width: personas.isEmpty ? 0 : size.pixels + step * (personas.length - 1),
       height: size.pixels,

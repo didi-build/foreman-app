@@ -5,8 +5,10 @@ import 'package:foreman_app/workspace/client.dart';
 import 'package:foreman_app/workspace/live/account.dart';
 import 'package:foreman_app/workspace/live/chat_history.dart';
 import 'package:foreman_app/workspace/live/live_passkeys.dart';
+import 'package:foreman_app/workspace/live/live_team_guide.dart';
 import 'package:foreman_app/workspace/live/live_workspace.dart';
 import 'package:foreman_app/workspace/live/message_id.dart';
+import 'package:foreman_app/workspace/team_guide.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:http/http.dart' as http;
 
@@ -305,6 +307,17 @@ class LiveClient implements ForemanClient, Account {
     if (_history.firstOf(conversationId) != before || round != _round) return;
     _history.addOlder(conversationId, readOlderMessages(_json(answer)));
     _show();
+  }
+
+  // The team
+
+  @override
+  Future<TeamGuide> readTeamGuide() async {
+    final answer = await _get('team-guide', giveUpAfter: _giveUpAfter);
+    if (answer.statusCode != 200) {
+      throw Exception('The team guide answered ${answer.statusCode}');
+    }
+    return readTeamGuideAnswer(_json(answer));
   }
 
   // Building

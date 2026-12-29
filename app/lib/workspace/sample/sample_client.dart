@@ -4,8 +4,10 @@ import 'dart:developer' as developer;
 import 'package:foreman_app/workspace/client.dart';
 import 'package:foreman_app/workspace/personas.dart';
 import 'package:foreman_app/workspace/sample/sample_data.dart';
+import 'package:foreman_app/workspace/sample/sample_team_guide.dart';
 import 'package:foreman_app/workspace/sample/script.dart';
 import 'package:foreman_app/workspace/standing_answers.dart';
+import 'package:foreman_app/workspace/team_guide.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:foreman_app/workspace/work.dart';
 
@@ -76,6 +78,9 @@ class SampleClient implements ForemanClient {
       _ticking = null;
     };
   }
+
+  @override
+  Future<TeamGuide> readTeamGuide() async => sampleTeamGuide;
 
   /// Nothing fails in the sample.
   @override

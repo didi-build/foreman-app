@@ -11,6 +11,11 @@ final serviceExample = jsonDecode(
   File('test/fixtures/service-workspace.json').readAsStringSync(),
 ) as Map<String, dynamic>;
 
+/// What Foreman's service sends about the team, from its real contracts of 2026-12-29.
+final serviceTeamGuide = jsonDecode(
+  File('test/fixtures/service-team-guide.json').readAsStringSync(),
+) as Map<String, dynamic>;
+
 /// Stands in for Foreman's service. It holds a question until [workspace] changes, as the real one
 /// does. A test can replace what it answers.
 class FakeService {
@@ -19,6 +24,9 @@ class FakeService {
 
   Map<String, dynamic> _workspace = serviceExample;
   int _version = 1;
+
+  /// Null for a Foreman that does not send it yet.
+  Map<String, dynamic>? teamGuide = serviceTeamGuide;
 
   /// Made when a question is held, so it lives in the test's own time.
   Completer<void>? _changed;
@@ -38,6 +46,10 @@ class FakeService {
 
   Future<http.Response> holdsUntilChanged(http.Request request) async {
     if (request.method == 'POST') return http.Response('', 204);
+    if (request.url.path.endsWith('/team-guide')) {
+      final guide = teamGuide;
+      return guide == null ? http.Response('{}', 404) : sends(guide);
+    }
     final waits = request.url.queryParameters['wait'] == '1';
     if (waits && request.headers['if-none-match'] == '"$_version"') {
       await (_changed ??= Completer()).future;

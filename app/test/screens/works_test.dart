@@ -165,7 +165,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(title).dx, lessThan(start));
-    expect(find.text('Projects').hitTestable(), findsOneWidget);
+    expect(find.text('Settings').hitTestable(), findsOneWidget);
   });
 
   testWidgets('folds every project, without a heading, once none needs Didi', (
