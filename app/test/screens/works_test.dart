@@ -1,9 +1,8 @@
-// Seam: the menu, Needs me and Plans in the whole app (widget): the router, the pages and the
+// Seam: the menu and the Work page in the whole app (widget): the router, the pages and the
 // client together.
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foreman_app/design/sliding_text.dart';
-import 'package:foreman_app/design/work_card.dart';
 import 'package:foreman_app/workspace/sample/sample_data.dart';
 import 'package:material_ui/material_ui.dart' hide Step;
 
@@ -27,7 +26,7 @@ Future<void> scrollTo(WidgetTester tester, String text) async {
   await tester.pumpAndSettle();
 }
 
-/// Scrolls Plans to a folded group and opens it.
+/// Scrolls the Work page to a folded group and opens it.
 Future<void> openGroup(WidgetTester tester, String title) async {
   await tester.dragUntilVisible(
     find.text(title),
@@ -54,32 +53,39 @@ Future<void> openCloseForm(WidgetTester tester, String title) async {
   await tap(tester, 'Close this plan');
 }
 
+/// Opens the one plan that needs Didi.
+Future<void> openWaiting(WidgetTester tester) =>
+    tap(tester, RegExp('^Add a How it works section, needs you'));
+
 void main() {
   testWidgets('reaches every section and project from the menu', (
     tester,
   ) async {
-    for (final (label, page, isQuiet) in [
-      ('Needs me, 1 waiting for you', 'Needs me', false),
-      ('Plans', 'Plans', false),
-      ('form-trial\n1 needs you', 'Plans', false),
-      ('launchpad', 'Plans', true),
+    for (final (label, isQuiet) in [
+      ('Work, 1 waiting for you', false),
+      ('form-trial\n1 needs you', false),
+      ('launchpad', true),
     ]) {
       await openApp(tester);
       await tap(tester, 'Menu, 1 waiting for you');
       if (isQuiet) await tap(tester, '2 quiet projects');
       await tap(tester, label);
-      expect(control(page).hitTestable(), findsOneWidget);
+      expect(control('Work').hitTestable(), findsOneWidget);
       expect(control('All projects').hitTestable(), findsOneWidget);
     }
   });
 
-  testWidgets('opens a thread from the Chat tile', (tester) async {
-    final thread = RegExp('^Open thread: Dark theme');
+  testWidgets('opens a thread in place in the Chat tile, then its chat', (
+    tester,
+  ) async {
+    final thread = RegExp('^Dark theme\\. ');
     await openApp(tester);
     await tap(tester, RegExp('^Menu'));
     expect(control(thread).hitTestable(), findsNothing);
     await tap(tester, 'Open threads');
     await tap(tester, thread);
+    expect(control('Thread'), findsNothing);
+    await tap(tester, 'Talk about it');
     expect(control('Thread'), findsOneWidget);
     expect(find.text('Dark theme'), findsWidgets);
   });
@@ -87,11 +93,15 @@ void main() {
   testWidgets(
     'opens the same menu from every section, which back leaves for the chat',
     (tester) async {
-      for (final page in ['/needs-me', '/plans', '/insights', '/settings']) {
+      for (final page in ['/work', '/insights', '/settings']) {
         await openApp(tester, at: page);
         expect(control(RegExp('^Back')), findsNothing, reason: page);
         await tap(tester, 'Menu, 1 waiting for you');
-        expect(control('Plans').hitTestable(), findsWidgets, reason: page);
+        expect(
+          control(RegExp('^Work, 1')).hitTestable(),
+          findsWidgets,
+          reason: page,
+        );
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         await tester.binding.handlePopRoute();
@@ -108,13 +118,13 @@ void main() {
     await tap(tester, 'Open threads');
     for (final label in [
       'Waiting for you\n4',
-      'Open thread: $longTitle, needs you. 2 answers needed',
+      '$longTitle, needs you. 2 answers needed',
       'The team is on it\n1',
-      'Open thread: Insights graphs. Holds up 1 plan. Step 1 of 2',
+      'Insights graphs. Holds up 1 plan. Step 1 of 2',
       'Blocked\n1',
-      'Open thread: Export the graphs. Waits for Insights graphs',
+      'Export the graphs. Waits for Insights graphs',
       'Not moving now\n1',
-      'Open thread: Weekly summary. Waiting. Next: Build it',
+      'Weekly summary. Waiting. Next: Build it',
     ]) {
       expect(control(label), findsOneWidget, reason: label);
     }
@@ -165,13 +175,14 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(title).dx, lessThan(start));
-    expect(find.text('Projects').hitTestable(), findsOneWidget);
+    expect(find.text('Waiting for you').hitTestable(), findsOneWidget);
   });
 
   testWidgets('folds every project, without a heading, once none needs Didi', (
     tester,
   ) async {
-    await openApp(tester, at: '/needs-me');
+    await openApp(tester, at: '/work');
+    await openWaiting(tester);
     await tap(tester, 'Three in a row');
     await tap(tester, 'Menu');
     expect(find.text('Projects'), findsNothing);
@@ -204,15 +215,16 @@ void main() {
   testWidgets('clears what needs Didi everywhere once the design is picked', (
     tester,
   ) async {
-    await openApp(tester, at: '/needs-me');
+    await openApp(tester, at: '/work');
     expect(control('form-trial\n1 waiting for you'), findsOneWidget);
+    await openWaiting(tester);
     await tap(tester, 'Three in a row');
-    expect(find.text('Nothing needs you'), findsOneWidget);
+    expect(find.textContaining('Needs you'), findsNothing);
     expect(control(RegExp('waiting for you')), findsNothing);
   });
 
   testWidgets('filters by project and keeps the view', (tester) async {
-    await openApp(tester, at: '/plans');
+    await openApp(tester, at: '/work');
     expect(find.text('Add a How it works section'), findsOneWidget);
     await tap(tester, 'foreman-app');
     expect(find.text('Add a How it works section'), findsNothing);
@@ -220,7 +232,7 @@ void main() {
   });
 
   testWidgets('opens one project on its list', (tester) async {
-    await openApp(tester, at: '/plans?project=form-trial');
+    await openApp(tester, at: '/work?project=form-trial');
     expect(find.text('Add a How it works section'), findsOneWidget);
     expect(find.text('Thank you page'), findsNothing);
     await tap(tester, 'Done 1');
@@ -228,22 +240,25 @@ void main() {
     expect(find.text('Weekly cost summary'), findsNothing);
   });
 
-  testWidgets('still opens the address of the old Dashboard', (tester) async {
-    await openApp(tester, at: '/dashboard');
-    expect(find.text('Needs me'), findsOneWidget);
-    await openApp(tester, at: '/dashboard?project=form-trial');
-    expect(find.text('Plans'), findsOneWidget);
-  });
-
-  testWidgets('goes back from a thread to Plans, then to the chat', (
+  testWidgets('still opens the addresses of the pages it replaced', (
     tester,
   ) async {
-    await openApp(tester, at: '/plans');
+    for (final old in ['/needs-me', '/plans', '/dashboard']) {
+      await openApp(tester, at: '$old?project=form-trial');
+      expect(find.text('Work'), findsOneWidget, reason: old);
+      expect(find.text('Weekly cost summary'), findsNothing, reason: old);
+    }
+  });
+
+  testWidgets('goes back from a thread to Work, then to the chat', (
+    tester,
+  ) async {
+    await openApp(tester, at: '/work');
     await tester.tap(find.text('Dark theme').first);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Open the thread'));
+    await tester.ensureVisible(find.text('Talk about it'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Open the thread'));
+    await tester.tap(find.text('Talk about it'));
     await tester.pumpAndSettle();
     expect(control('Thread'), findsOneWidget);
     await tap(tester, RegExp('^Back'));
@@ -253,56 +268,72 @@ void main() {
     expect(control('Main chat'), findsOneWidget);
   });
 
-  testWidgets('the board has a column for each stage and none that is empty', (
-    tester,
-  ) async {
-    await openApp(tester, at: '/plans');
-    await tap(tester, 'Board');
-    expect(find.text('Active 4'), findsOneWidget);
-    await tester.drag(find.byType(PageView), const Offset(-300, 0));
-    await tester.pumpAndSettle();
-    expect(find.text('Done 2').hitTestable(), findsOneWidget);
-    expect(find.text('Proposed 0'), findsNothing);
+  testWidgets('shows each plan once, what needs Didi first', (tester) async {
+    await openApp(tester, at: '/work');
+    expect(control('Needs you 1'), findsOneWidget);
+    expect(control('Active 3\nYou said "Build it"'), findsOneWidget);
+    expect(find.text('Add a How it works section'), findsOneWidget);
+    expect(find.textContaining('Proposed'), findsNothing);
+    expect(find.textContaining('Closed'), findsNothing);
   });
 
-  testWidgets('a blocked plan and the one that holds it up name each other', (
+  testWidgets('a blocked plan opens in place, with what it waits for', (
     tester,
   ) async {
-    await openApp(tester, at: '/plans?project=launchpad');
-    expect(find.text('Holds up'), findsOneWidget);
-    expect(find.text('Waits for Dark theme'), findsOneWidget);
-    await tap(tester, 'Open thread: Theme switch in the header');
-    expect(control('Thread'), findsOneWidget);
-    expect(find.text('Blocked'), findsOneWidget);
+    await openApp(tester, at: '/work?project=launchpad');
+    await tap(tester, RegExp('^Theme switch in the header'));
+    expect(find.text('Waits for'), findsOneWidget);
+    expect(
+      find.text('It starts by itself once Dark theme is done.'),
+      findsOneWidget,
+    );
+    await tap(tester, 'Dark theme. Holds up 1 plan. Step 4 of 6');
+    expect(find.text('Talk about it'), findsNWidgets(2));
+    expect(find.text('Work'), findsOneWidget, reason: 'still the same page');
+    await scrollTo(tester, 'Start it anyway');
     await tap(tester, 'Start it anyway');
-    expect(find.text('Blocked'), findsNothing);
+    expect(find.text('Waits for'), findsNothing);
+  });
+
+  testWidgets('what holds up a plan names it', (tester) async {
+    await openApp(tester, at: '/work?project=launchpad');
+    await tap(tester, RegExp('^Dark theme'));
+    expect(find.text('Holds up'), findsOneWidget);
+    expect(find.text('Theme switch in the header'), findsWidgets);
   });
 
   testWidgets("asks what to do when a plan waits for one that won't be done", (
     tester,
   ) async {
     final client = stillSample();
-    await openApp(tester, client: client, at: '/plans?project=launchpad');
+    await openApp(tester, client: client, at: '/work?project=launchpad');
     await openCloseForm(tester, 'Dark theme');
     await tap(tester, 'Close it');
-    await openApp(tester, client: client, at: '/needs-me');
-    expect(find.text('Not started. Dark theme was stopped'), findsOneWidget);
+    await openApp(tester, client: client, at: '/work');
+    expect(
+      find.text('launchpad. Not started. Dark theme was stopped'),
+      findsOneWidget,
+    );
+    await tap(tester, RegExp('^Theme switch in the header'));
     await scrollTo(tester, 'Start it anyway');
     await tap(tester, 'Start it anyway');
-    expect(find.text('Not started. Dark theme was stopped'), findsNothing);
+    expect(
+      find.text('launchpad. Not started. Dark theme was stopped'),
+      findsNothing,
+    );
   });
 
   testWidgets(
-    'closes a plan as done, and opens it again from the end of Plans',
+    'closes a plan as done, and opens it again from the end of Work',
     (tester) async {
-      await openApp(tester, at: '/plans');
+      await openApp(tester, at: '/work');
       await openCloseForm(tester, 'Dark theme');
       expect(find.textContaining('open steps stop'), findsOneWidget);
       await tap(tester, RegExp('^Already done'));
       await tester.enterText(find.byType(TextField), 'Built it by hand');
       await tap(tester, 'Close it');
       await backToTop(tester);
-      expect(find.text('Active 3'), findsOneWidget);
+      expect(control(RegExp('^Active 2')), findsOneWidget);
       expect(find.text('Dark theme'), findsNothing);
       await openGroup(tester, 'Closed 1');
       expect(find.text('Already done, today'), findsOneWidget);
@@ -311,29 +342,29 @@ void main() {
       await tester.pumpAndSettle();
       await tap(tester, 'Reopen');
       await backToTop(tester);
-      expect(find.text('Active 4'), findsOneWidget);
+      expect(control(RegExp('^Active 3')), findsOneWidget);
       expect(find.textContaining('Closed'), findsNothing);
     },
   );
 
   testWidgets('takes a closed plan back with Undo, as it was', (tester) async {
-    await openApp(tester, at: '/needs-me');
+    await openApp(tester, at: '/work');
     await openCloseForm(tester, 'Add a How it works section');
     await tap(tester, 'Close it');
-    expect(find.text('Nothing needs you'), findsOneWidget);
+    expect(control('Needs you 1'), findsNothing);
     await tap(tester, 'Undo');
-    expect(control('Three in a row'), findsOneWidget);
+    expect(control('Needs you 1'), findsOneWidget);
   });
 
   testWidgets('keeps the plan, and forgets the form, with "Keep it"', (
     tester,
   ) async {
-    await openApp(tester, at: '/plans');
+    await openApp(tester, at: '/work');
     await openCloseForm(tester, 'Dark theme');
     await tap(tester, 'Keep it');
     expect(find.text('Close this plan as'), findsNothing);
     expect(find.text('Closed 1'), findsNothing);
-    expect(find.text('Open the thread'), findsOneWidget);
+    expect(find.text('Talk about it'), findsOneWidget);
   });
 
   testWidgets('a closed plan leaves the open threads and says so in its own', (
@@ -350,11 +381,11 @@ void main() {
   });
 
   testWidgets('offers no way to close what is done', (tester) async {
-    await openApp(tester, at: '/plans?project=form-trial');
+    await openApp(tester, at: '/work?project=form-trial');
     await tap(tester, 'Done 1');
     await tester.tap(find.text('Thank you page'));
     await tester.pumpAndSettle();
-    expect(find.text('Open the thread'), findsOneWidget);
+    expect(find.text('Talk about it'), findsOneWidget);
     expect(find.text('Close this plan'), findsNothing);
   });
 
@@ -365,7 +396,7 @@ void main() {
       workspace: createSampleWorkspace(DateTime.utc(2026, 12, 22, 15)),
       refuses: true,
     );
-    await openApp(tester, client: client, at: '/plans');
+    await openApp(tester, client: client, at: '/work');
     await openCloseForm(tester, 'Dark theme');
     await tester.enterText(find.byType(TextField), 'Not now');
     await tap(tester, 'Close it');
@@ -374,18 +405,17 @@ void main() {
     expect(find.text('Not now'), findsOneWidget);
   });
 
-  testWidgets('says so in Needs me when a pick does not go through', (
-    tester,
-  ) async {
+  testWidgets('says so when a pick does not go through', (tester) async {
     final client = HandClient(
       workspace: createSampleWorkspace(DateTime.utc(2026, 12, 22, 15)),
       refuses: true,
     );
-    await openApp(tester, client: client, at: '/needs-me');
+    await openApp(tester, client: client, at: '/work');
+    await openWaiting(tester);
     await tap(tester, 'Three in a row');
     expect(client.commands, ['pick how-it-works: Three in a row']);
     expect(find.textContaining('Try again'), findsOneWidget);
-    expect(find.byType(WorkCard), findsOneWidget);
+    expect(control('Three in a row'), findsOneWidget);
   });
 
   testWidgets('everything Didi can tap is big enough and has a label', (
@@ -395,14 +425,12 @@ void main() {
     await openApp(tester);
     await openWholeMenu(tester);
     await expectTappable(tester);
-    await openApp(tester, at: '/needs-me');
+    await openApp(tester, at: '/work');
     await expectTappable(tester);
-    for (final view in ['List', 'Board']) {
-      await openApp(tester, at: '/plans');
-      await tap(tester, view);
-      await expectTappable(tester);
-    }
-    await openApp(tester, at: '/plans');
+    await openApp(tester, at: '/work?project=launchpad');
+    await tap(tester, RegExp('^Theme switch in the header'));
+    await expectTappable(tester);
+    await openApp(tester, at: '/work');
     await openCloseForm(tester, 'Dark theme');
     await expectTappable(tester);
     await tap(tester, 'Close it');
@@ -429,20 +457,27 @@ void main() {
       await expectScreen(tester, 'menu-busy-$look');
       await tap(tester, 'Open threads');
       await expectScreen(tester, 'menu-busy-open-$look');
-      await openApp(tester, brightness: brightness, at: '/needs-me');
-      await expectScreen(tester, 'needs-me-$look');
-      await openApp(tester, brightness: brightness, at: '/plans');
-      await expectScreen(tester, 'plans-list-$look');
-      await tap(tester, 'Board');
-      await expectScreen(tester, 'plans-board-$look');
-      await openApp(tester, brightness: brightness, at: '/plans');
+      await tap(tester, RegExp('^Export the graphs'));
+      await expectScreen(tester, 'menu-item-open-$look');
+      await openApp(tester, brightness: brightness, at: '/work');
+      await expectScreen(tester, 'work-$look');
+      await openWaiting(tester);
+      await expectScreen(tester, 'work-needs-me-$look');
+      await openApp(
+        tester,
+        brightness: brightness,
+        at: '/work?project=launchpad',
+      );
+      await tap(tester, RegExp('^Theme switch in the header'));
+      await expectScreen(tester, 'work-blocked-$look');
+      await openApp(tester, brightness: brightness, at: '/work');
       await openCloseForm(tester, 'Dark theme');
-      await expectScreen(tester, 'plans-closing-$look');
+      await expectScreen(tester, 'work-closing-$look');
       await tap(tester, 'Close it');
       await openGroup(tester, 'Closed 1');
       await tester.drag(find.byType(ListView).last, const Offset(0, -600));
       await tester.pumpAndSettle();
-      await expectScreen(tester, 'plans-closed-$look');
+      await expectScreen(tester, 'work-closed-$look');
     });
   }
 
@@ -450,10 +485,10 @@ void main() {
     await openApp(tester, textScale: 2);
     await openWholeMenu(tester);
     await expectScreen(tester, 'menu-large-text');
-    await openApp(tester, textScale: 2, at: '/needs-me');
-    await expectScreen(tester, 'needs-me-large-text');
-    await openApp(tester, textScale: 2, at: '/plans?project=launchpad');
+    await openApp(tester, textScale: 2, at: '/work');
+    await expectScreen(tester, 'work-large-text');
+    await openApp(tester, textScale: 2, at: '/work?project=launchpad');
     await openCloseForm(tester, 'Dark theme');
-    await expectScreen(tester, 'plans-closing-large-text');
+    await expectScreen(tester, 'work-closing-large-text');
   });
 }

@@ -157,6 +157,12 @@ bool isBlocked(Work work) =>
     work.waitsOn.isNotEmpty &&
     work.need == null;
 
+/// When a blocked plan starts.
+String startsOnceDone(Work work) => switch (work.waitsOn) {
+  [Blocker(:final title)] => 'It starts by itself once $title is done.',
+  _ => 'It starts by itself once all of these are done.',
+};
+
 /// The approved plans that cannot start before [work] is done.
 List<Work> heldUpBy(Workspace workspace, Work work) => [
   for (final other in workspace.works)
@@ -177,12 +183,34 @@ List<Persona> personasWaiting(Work work) => switch (work.need) {
   PlanApproval() || StoppedBlocker() => const [Persona.foreman],
 };
 
+/// One line under the title of [work]: what it waits for, or how far it is. That it holds up other
+/// plans is worth knowing before Didi opens it.
+String lineOf(Work work, WorkStatus status, {required int holdsUp}) {
+  final line = switch (work.need) {
+    OpenRequests(requests: [_]) => '1 answer needed',
+    OpenRequests(:final requests) => '${requests.length} answers needed',
+    null when status.active && status.progress != null => status.phase,
+    _ => status.text,
+  };
+  return switch (holdsUp) {
+    0 => line,
+    1 => 'Holds up 1 plan. $line',
+    _ => 'Holds up $holdsUp plans. $line',
+  };
+}
+
 /// The works that wait for Didi, in one project or in all.
 List<Work> needingDidi(Workspace workspace, [String? projectId]) => [
   for (final work in workspace.works)
     if (work.need != null && (projectId == null || work.projectId == projectId))
       work,
 ];
+
+/// Everyone who waits for Didi, each once, in one project or in all.
+List<Persona> everyoneWaiting(Workspace workspace, [String? projectId]) => {
+  for (final work in needingDidi(workspace, projectId))
+    ...personasWaiting(work),
+}.toList();
 
 /// Who moves an open piece of work next.
 enum Turn { didi, team, otherWork, nobody }

@@ -2,7 +2,6 @@ import 'package:foreman_app/design/count_badge.dart';
 import 'package:foreman_app/design/fold.dart';
 import 'package:foreman_app/design/line_icon.dart';
 import 'package:foreman_app/design/persona_avatar.dart';
-import 'package:foreman_app/design/sliding_text.dart';
 import 'package:foreman_app/design/tappable.dart';
 import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/workspace/personas.dart';
@@ -34,29 +33,9 @@ class MenuThreads {
 
   final String title;
   final Turn turn;
-  final List<MenuThread> threads;
-}
 
-class MenuThread {
-  const MenuThread(
-    this.title, {
-    required this.detail,
-    required this.personas,
-    required this.onOpen,
-    this.progress,
-  });
-
-  final String title;
-
-  /// What it waits for, or how far it is.
-  final String detail;
-
-  /// Everyone who waits for Didi there, or who is on it now when nobody does.
-  final List<Persona> personas;
-
-  /// 0 to 1, or null when it is not being built.
-  final double? progress;
-  final VoidCallback onOpen;
+  /// A row for each, which opens in place.
+  final List<Widget> threads;
 }
 
 /// The menu that slides over the page. Back, Escape or a tap beside it closes it.
@@ -66,21 +45,23 @@ class SideMenu extends StatelessWidget {
   const SideMenu({
     required this.onChat,
     required this.threads,
-    required this.needsMe,
-    required this.plans,
+    required this.work,
     required this.insights,
     required this.settings,
     required this.projects,
+    this.error,
     super.key,
   });
 
   final VoidCallback onChat;
   final List<MenuThreads> threads;
-  final MenuItem needsMe;
-  final MenuItem plans;
+  final MenuItem work;
   final MenuItem insights;
   final MenuItem settings;
   final List<MenuItem> projects;
+
+  /// Why Didi's last tap in the menu did nothing.
+  final Widget? error;
 
   @override
   Widget build(BuildContext context) {
@@ -110,14 +91,9 @@ class SideMenu extends StatelessWidget {
                 children: [
                   _ChatTile(onChat: onChat, threads: threads),
                   const SizedBox(height: _gap),
-                  _TileGrid(
-                    columns: 3,
-                    tiles: [
-                      _SectionTile(needsMe, icon: LineIcons.needsMe),
-                      _SectionTile(plans, icon: LineIcons.plans),
-                      _SectionTile(insights, icon: LineIcons.insights),
-                    ],
-                  ),
+                  _SectionTile(work, icon: LineIcons.work),
+                  const SizedBox(height: _gap),
+                  _SectionTile(insights, icon: LineIcons.insights),
                   if (needing.isEmpty)
                     const SizedBox(height: _gap)
                   else ...[
@@ -133,6 +109,7 @@ class SideMenu extends StatelessWidget {
                 ],
               ),
             ),
+            ?error,
             Padding(
               padding: const EdgeInsets.fromLTRB(Space.s3, 0, Space.s3, 14),
               child: _SettingsRow(settings),
@@ -149,10 +126,9 @@ const double _gap = Space.s2;
 /// Tiles in rows, each row as tall as its tallest. A last row with fewer tiles shares the width
 /// among them, and each tile takes a whole row when Didi's text is large.
 class _TileGrid extends StatelessWidget {
-  const _TileGrid({required this.tiles, this.columns = 2});
+  const _TileGrid({required this.tiles});
 
   final List<Widget> tiles;
-  final int columns;
 
   static const double _largestTextForColumns = 1.3;
 
@@ -160,7 +136,7 @@ class _TileGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final textScale =
         MediaQuery.textScalerOf(context).scale(FontSizes.body) / FontSizes.body;
-    final perRow = textScale > _largestTextForColumns ? 1 : columns;
+    final perRow = textScale > _largestTextForColumns ? 1 : 2;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: _gap,
@@ -314,8 +290,7 @@ class _ChatTileState extends State<_ChatTile> {
                 children: [
                   for (final group in threads) ...[
                     _ThreadsHeading(group),
-                    for (final thread in group.threads)
-                      _ThreadRow(thread, turn: group.turn),
+                    ...group.threads,
                   ],
                 ],
               ),
@@ -353,95 +328,7 @@ class _ThreadsHeading extends StatelessWidget {
   }
 }
 
-class _ThreadRow extends StatelessWidget {
-  const _ThreadRow(this.thread, {required this.turn});
-
-  final MenuThread thread;
-  final Turn turn;
-
-  @override
-  Widget build(BuildContext context) {
-    final MenuThread(:title, :detail, :personas, :progress, :onOpen) = thread;
-    final needsYou = turn == Turn.didi ? ', needs you' : '';
-    return Tappable(
-      onTap: onOpen,
-      label: 'Open thread: $title$needsYou. $detail',
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 54),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-        child: Row(
-          spacing: 10,
-          children: [
-            PersonaStack(personas, edge: context.colors.soft),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SlidingText(title),
-                  Text(
-                    detail,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.text.labelSmall!.copyWith(
-                      color: context.colors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(
-              width: 18,
-              child: Center(child: _TurnMark(turn, progress: progress)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A dot when it waits for Didi, a ring while the team is on it, a barred circle when other work
-/// comes first, and a pause when nobody is on it.
-/// Decorative: the row says the same in words.
-class _TurnMark extends StatelessWidget {
-  const _TurnMark(this.turn, {required this.progress});
-
-  final Turn turn;
-  final double? progress;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return switch (turn) {
-      Turn.didi => Container(
-        width: 8,
-        height: 8,
-        decoration: BoxDecoration(color: colors.action, shape: BoxShape.circle),
-      ),
-      Turn.team => SizedBox.square(
-        dimension: 15,
-        child: CircularProgressIndicator(
-          value: progress ?? 0,
-          strokeWidth: 2.5,
-          color: colors.textMuted,
-          backgroundColor: colors.line,
-        ),
-      ),
-      Turn.otherWork => LineIcon(
-        LineIcons.blocked,
-        size: 17,
-        color: colors.textMuted,
-      ),
-      Turn.nobody => LineIcon(
-        LineIcons.pause,
-        size: 16,
-        color: colors.textMuted,
-      ),
-    };
-  }
-}
-
-/// One of the app's sections, three to a row.
+/// One of the app's sections.
 class _SectionTile extends StatelessWidget {
   const _SectionTile(this.item, {required this.icon});
 
@@ -450,7 +337,7 @@ class _SectionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final MenuItem(:label, :onOpen, :count) = item;
+    final MenuItem(:label, :onOpen, :count, :waiting) = item;
     return _Tile(
       onTap: onOpen,
       label: count == 0 ? label : '$label, $count waiting for you',
@@ -460,8 +347,13 @@ class _SectionTile extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [LineIcon(icon), CountBadge(count, isLarge: true)],
+            spacing: Space.s2,
+            children: [
+              LineIcon(icon),
+              const Spacer(),
+              PersonaStack(waiting, edge: context.colors.card),
+              CountBadge(count, isLarge: true),
+            ],
           ),
           Text(
             label,

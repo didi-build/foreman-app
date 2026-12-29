@@ -21,7 +21,7 @@ class MessageLog extends StatefulWidget {
     required this.onSay,
     required this.onTryAgain,
     required this.onLoadOlder,
-    required this.belowThreads,
+    required this.belowNeeds,
     this.notice,
     super.key,
   });
@@ -33,8 +33,8 @@ class MessageLog extends StatefulWidget {
   final VoidCallback onTryAgain;
   final VoidCallback onLoadOlder;
 
-  /// Whether the open threads float over the top.
-  final bool belowThreads;
+  /// Whether what needs Didi floats over the top.
+  final bool belowNeeds;
   final String? notice;
 
   @override
@@ -125,7 +125,7 @@ class _MessageLogState extends State<MessageLog> {
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: EdgeInsets.fromLTRB(
               Space.s3,
-              widget.belowThreads ? FloatingPills.height : Space.s3,
+              widget.belowNeeds ? FloatingPills.height : Space.s3,
               Space.s3,
               FloatingPills.height + Space.s2,
             ),

@@ -27,16 +27,33 @@ final _longChat = _mainChatWith([
     PersonaMessage('m$index', Persona.values[index % 5], text: 'Note $index'),
 ]);
 
+/// Opens the bar over the chat, the row of [title] in it, and its thread.
+Future<void> talkAbout(WidgetTester tester, String title) async {
+  await tap(tester, RegExp(r'^\d+ needs? you$'));
+  await tap(tester, RegExp('^$title, needs you'));
+  final toThread = find.textContaining(
+    RegExp('Talk about it|Answer in the thread'),
+  );
+  await tester.ensureVisible(toThread.first);
+  await tester.pumpAndSettle();
+  await tester.tap(toThread.first);
+  await tester.pumpAndSettle();
+}
+
+Future<void> openThreadFromMenu(WidgetTester tester, String title) async {
+  await tap(tester, RegExp('^Menu'));
+  await tap(tester, 'Open threads');
+  await tap(tester, RegExp('^$title'));
+  await tap(tester, 'Talk about it');
+}
+
 void main() {
   testWidgets('takes an idea from the main chat to a running build', (
     tester,
   ) async {
     await openApp(tester);
     await send(tester, 'Add a search page to form-trial');
-    await tap(
-      tester,
-      'Open thread: Add a search page to form-trial, needs you',
-    );
+    await talkAbout(tester, 'Add a search page to form-trial');
     await tap(tester, 'The smallest slice I can try');
     expect(
       find.textContaining('joined to look at the screen', findRichText: true),
@@ -81,7 +98,7 @@ void main() {
     final storage = MemoryStorage();
     await openApp(tester, storage: storage);
     await tester.enterText(find.byType(TextField), 'Half a thought');
-    await tap(tester, 'Open thread: Dark theme');
+    await openThreadFromMenu(tester, 'Dark theme');
     expect(messageBox(tester), isEmpty);
     await tap(tester, RegExp('^Back'));
     expect(messageBox(tester), 'Half a thought');
@@ -97,7 +114,7 @@ void main() {
     tester,
   ) async {
     await openApp(tester);
-    await tap(tester, 'Open thread: Dark theme');
+    await openThreadFromMenu(tester, 'Dark theme');
     expect(control('Thread'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
@@ -304,10 +321,14 @@ void main() {
     testWidgets('looks right in $look', (tester) async {
       await openApp(tester, brightness: brightness);
       await expectScreen(tester, 'chat-main-$look');
+      await tap(tester, '1 needs you');
+      await tap(tester, RegExp('^Add a How it works section, needs you'));
+      await expectScreen(tester, 'chat-needs-open-$look');
+      await openApp(tester, brightness: brightness);
       await tester.ensureVisible(control('What did it cost?'));
       await tap(tester, 'What did it cost?');
       await expectScreen(tester, 'chat-cost-$look');
-      await tap(tester, RegExp('^Open thread: Add a How'));
+      await talkAbout(tester, 'Add a How it works section');
       await expectScreen(tester, 'chat-thread-$look');
     });
 
@@ -316,7 +337,7 @@ void main() {
     ) async {
       await openApp(tester, brightness: brightness);
       await send(tester, 'Add a search page to form-trial');
-      await tap(tester, RegExp('^Open thread: Add a search page'));
+      await talkAbout(tester, 'Add a search page to form-trial');
       await expectScreen(tester, 'chat-question-$look');
       await tap(tester, 'The smallest slice I can try');
       await tap(tester, 'On its own screen');

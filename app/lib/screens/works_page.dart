@@ -2,7 +2,7 @@ import 'package:foreman_app/design/empty_card.dart';
 import 'package:foreman_app/design/line_icon.dart';
 import 'package:foreman_app/design/tappable.dart';
 import 'package:foreman_app/design/tokens.dart';
-import 'package:foreman_app/design/view_choice.dart';
+import 'package:foreman_app/design/work_card.dart';
 import 'package:foreman_app/screens/page_frame.dart';
 import 'package:foreman_app/screens/project_filter.dart';
 import 'package:foreman_app/screens/undo_pill.dart';
@@ -10,29 +10,16 @@ import 'package:foreman_app/screens/work_actions.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Pieces of work as cards, in every project or in one.
+/// Every plan once, in every project or in one: what needs Didi first, then by how far it is.
 class WorksPage extends StatelessWidget {
-  /// Only what waits for Didi.
-  const WorksPage.needsMe({
+  const WorksPage({
     required this.workspace,
     required this.projectId,
     required this.actions,
     required this.onFilter,
     this.error,
     super.key,
-  }) : _title = 'Needs me',
-       _body = _NeedsMe.new;
-
-  /// Everything, by how far it is.
-  const WorksPage.plans({
-    required this.workspace,
-    required this.projectId,
-    required this.actions,
-    required this.onFilter,
-    this.error,
-    super.key,
-  }) : _title = 'Plans',
-       _body = _Plans.new;
+  });
 
   final Workspace workspace;
 
@@ -41,13 +28,15 @@ class WorksPage extends StatelessWidget {
   final WorkActions actions;
   final ValueChanged<String?> onFilter;
   final String? error;
-  final String _title;
-  final Widget Function(List<Work> works, _CardOf card) _body;
 
   @override
   Widget build(BuildContext context) {
+    final works = [
+      for (final work in workspace.works)
+        if (projectId == null || work.projectId == projectId) work,
+    ];
     return PageFrame.section(
-      title: _title,
+      title: 'Work',
       workspace: workspace,
       error: error,
       body: Column(
@@ -62,10 +51,17 @@ class WorksPage extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: _body([
-              for (final work in workspace.works)
-                if (projectId == null || work.projectId == projectId) work,
-            ], _card),
+            child: works.isEmpty
+                ? ListView(
+                    padding: _belowFilter,
+                    children: const [
+                      EmptyCard(
+                        title: 'No plans yet',
+                        text: 'Tell Foreman an idea in the chat, and its plan shows here.',
+                      ),
+                    ],
+                  )
+                : _List(_groupsOf(works), _card),
           ),
         ],
       ),
@@ -77,10 +73,9 @@ class WorksPage extends StatelessWidget {
     key: ValueKey(work.id),
     workspace: workspace,
     actions: actions,
+    look: WorkCardLook.row,
   );
 }
-
-typedef _CardOf = Widget Function(Work work);
 
 const _belowFilter = EdgeInsets.fromLTRB(
   Space.s4,
@@ -89,124 +84,44 @@ const _belowFilter = EdgeInsets.fromLTRB(
   undoPillRoom,
 );
 
-typedef _Group = ({String title, List<Work> works});
+enum _Group {
+  needsYou('Needs you'),
+  proposed('Proposed', hint: 'Still being planned'),
+  active('Active', hint: 'You said "Build it"'),
+  done('Done', folds: true),
+  closed('Closed', folds: true);
 
-/// Works by how far they are, what needs Didi first, without the groups that are empty.
-List<_Group> _groups(List<Work> works) {
-  List<Work> among(Set<WorkStage> stages) {
-    final inStage = works.where(
-      (work) => work.closed == null && stages.contains(work.stage),
-    );
-    return [
-      ...inStage.where((work) => work.need != null),
-      ...inStage.where((work) => work.need == null),
-    ];
-  }
+  const _Group(this.title, {this.hint, this.folds = false});
 
-  return [
-    (title: 'Proposed', works: among({WorkStage.planning, WorkStage.ready})),
-    (title: 'Active', works: among({WorkStage.building})),
-    (title: _done, works: among({WorkStage.done})),
-    (
-      title: _closed,
-      works: works.where((work) => work.closed != null).toList(),
-    ),
-  ].where((group) => group.works.isNotEmpty).toList();
+  final String title;
+  final String? hint;
+
+  /// What is over stays folded until Didi opens it.
+  final bool folds;
+
+  static _Group of(Work work) => switch (work) {
+    Work(closed: _?) => closed,
+    Work(need: _?) => needsYou,
+    Work(stage: WorkStage.planning || WorkStage.ready) => proposed,
+    Work(stage: WorkStage.building) => active,
+    Work(stage: WorkStage.done) => done,
+  };
 }
 
-const _done = 'Done';
-const _closed = 'Closed';
+/// Without the groups that are empty.
+Map<_Group, List<Work>> _groupsOf(List<Work> works) => {
+  for (final group in _Group.values)
+    if (works.where((work) => _Group.of(work) == group).toList()
+        case final inGroup when inGroup.isNotEmpty)
+      group: inGroup,
+};
 
-enum _View { list, board }
-
-class _Plans extends StatefulWidget {
-  const _Plans(this.works, this.card);
-
-  final List<Work> works;
-  final _CardOf card;
-
-  @override
-  State<_Plans> createState() => _PlansState();
-}
-
-class _PlansState extends State<_Plans> {
-  _View _view = _View.list;
-
-  @override
-  Widget build(BuildContext context) {
-    final _Plans(:works, :card) = widget;
-    if (works.isEmpty) {
-      return ListView(
-        padding: _belowFilter,
-        children: const [
-          EmptyCard(
-            title: 'No plans yet',
-            text: 'Tell Foreman an idea in the chat, and its plan shows here.',
-          ),
-        ],
-      );
-    }
-    final groups = _groups(works);
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(Space.s4, Space.s3, Space.s4, 0),
-          child: TabSwitch(
-            label: 'View',
-            options: const [
-              ViewOption(_View.list, 'List'),
-              ViewOption(_View.board, 'Board'),
-            ],
-            value: _view,
-            onChanged: (view) => setState(() => _view = view),
-          ),
-        ),
-        Expanded(
-          child: switch (_view) {
-            _View.list => _List(groups, card),
-            _View.board => _Board(groups, card),
-          },
-        ),
-      ],
-    );
-  }
-}
-
-class _NeedsMe extends StatelessWidget {
-  const _NeedsMe(this.works, this.card);
-
-  final List<Work> works;
-  final _CardOf card;
-
-  @override
-  Widget build(BuildContext context) {
-    final waiting = works.where((work) => work.need != null).toList();
-    if (waiting.isEmpty) {
-      return ListView(
-        padding: _belowFilter,
-        children: const [
-          EmptyCard(
-            title: 'Nothing needs you',
-            text: 'When something does, it shows here and in the chat.',
-          ),
-        ],
-      );
-    }
-    return ListView.separated(
-      padding: _belowFilter,
-      itemCount: waiting.length,
-      separatorBuilder: (_, _) => const SizedBox(height: Space.s3),
-      itemBuilder: (_, index) => card(waiting[index]),
-    );
-  }
-}
-
-/// One group under the other. What is over stays folded until Didi opens it.
+/// One group under the other.
 class _List extends StatefulWidget {
   const _List(this.groups, this.card);
 
-  final List<_Group> groups;
-  final _CardOf card;
+  final Map<_Group, List<Work>> groups;
+  final Widget Function(Work work) card;
 
   @override
   State<_List> createState() => _ListState();
@@ -214,30 +129,29 @@ class _List extends StatefulWidget {
 
 class _ListState extends State<_List> {
   /// The groups that start folded and that Didi opened.
-  final _unfolded = <String>{};
+  final _unfolded = <_Group>{};
 
-  static bool _folds(String title) => title == _done || title == _closed;
-
-  void _toggle(String title) => setState(() {
-    if (!_unfolded.remove(title)) _unfolded.add(title);
+  void _toggle(_Group group) => setState(() {
+    if (!_unfolded.remove(group)) _unfolded.add(group);
   });
 
   @override
   Widget build(BuildContext context) {
     final rows = [
-      for (final (:title, :works) in widget.groups) ...[
-        if (_folds(title))
+      for (final MapEntry(key: group, value: works)
+          in widget.groups.entries) ...[
+        if (group.folds)
           Tappable(
-            onTap: () => _toggle(title),
-            expanded: _unfolded.contains(title),
+            onTap: () => _toggle(group),
+            expanded: _unfolded.contains(group),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: touchTarget),
               child: Row(
                 children: [
-                  Expanded(child: _GroupTitle('$title ${works.length}')),
+                  Expanded(child: _GroupTitle(group, works.length)),
                   LineIcon(
                     LineIcons.chevron,
-                    flipped: _unfolded.contains(title),
+                    flipped: _unfolded.contains(group),
                     color: context.colors.textMuted,
                   ),
                 ],
@@ -245,86 +159,52 @@ class _ListState extends State<_List> {
             ),
           )
         else
-          _GroupTitle('$title ${works.length}'),
-        if (!_folds(title) || _unfolded.contains(title))
+          Padding(
+            padding: const EdgeInsets.only(top: Space.s2),
+            child: _GroupTitle(group, works.length),
+          ),
+        if (!group.folds || _unfolded.contains(group))
           ...works.map(widget.card),
       ],
     ];
     return ListView.separated(
       padding: _belowFilter,
       itemCount: rows.length,
-      separatorBuilder: (_, _) => const SizedBox(height: Space.s3),
+      separatorBuilder: (_, _) => const SizedBox(height: Space.s2),
       itemBuilder: (_, index) => rows[index],
     );
   }
 }
 
-/// One column per group, the next one peeking in. Each column scrolls by itself.
-class _Board extends StatefulWidget {
-  const _Board(this.groups, this.card);
-
-  final List<_Group> groups;
-  final _CardOf card;
-
-  @override
-  State<_Board> createState() => _BoardState();
-}
-
-class _BoardState extends State<_Board> {
-  final _columns = PageController(viewportFraction: 0.84);
-
-  @override
-  void dispose() {
-    _columns.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return PageView(
-      controller: _columns,
-      padEnds: false,
-      allowImplicitScrolling: true,
-      children: [
-        for (final (:title, :works) in widget.groups)
-          Padding(
-            key: ValueKey(title),
-            padding: const EdgeInsets.fromLTRB(Space.s4, Space.s3, 0, Space.s4),
-            child: Material(
-              color: context.colors.soft,
-              borderRadius: Corners.card,
-              clipBehavior: Clip.antiAlias,
-              child: ListView.separated(
-                primary: false,
-                padding: const EdgeInsets.all(Space.s3),
-                itemCount: works.length + 1,
-                separatorBuilder: (_, _) => const SizedBox(height: Space.s2),
-                itemBuilder: (_, index) => index == 0
-                    ? _GroupTitle('$title ${works.length}')
-                    : widget.card(works[index - 1]),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
 class _GroupTitle extends StatelessWidget {
-  const _GroupTitle(this.text);
+  const _GroupTitle(this.group, this.count);
 
-  final String text;
+  final _Group group;
+  final int count;
 
   @override
   Widget build(BuildContext context) {
+    final _Group(:title, :hint) = group;
+    final muted = context.text.bodySmall!.copyWith(
+      color: context.colors.textMuted,
+    );
     return Semantics(
       header: true,
-      child: Text(
-        text,
-        style: context.text.labelMedium!.copyWith(
-          color: context.colors.textMuted,
-          fontWeight: FontWeight.w700,
-        ),
+      child: Row(
+        spacing: Space.s2,
+        children: [
+          Text.rich(
+            TextSpan(
+              text: title,
+              style: context.text.labelLarge,
+              children: [TextSpan(text: ' $count', style: muted)],
+            ),
+          ),
+          if (hint != null)
+            Expanded(
+              child: Text(hint, textAlign: TextAlign.end, style: muted),
+            ),
+        ],
       ),
     );
   }

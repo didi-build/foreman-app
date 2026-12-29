@@ -180,8 +180,8 @@ void main() {
     service.workspace = asking((need) => withRequest(need, {'answered': true}));
     await wait(tester);
     expect(find.textContaining('1 waiting for you'), findsOneWidget);
-    await open(tester, at: '/plans');
-    expect(find.text('Foreman has your answer'), findsWidgets);
+    await open(tester, at: '/work');
+    expect(find.textContaining('Foreman has your answer'), findsWidgets);
   });
 
   testWidgets(
@@ -259,7 +259,7 @@ void main() {
             },
       ],
     };
-    await open(tester, at: '/plans');
+    await open(tester, at: '/work');
     expect(find.text('Clock'), findsNothing);
     await tester.drag(find.byType(ListView), const Offset(0, -2000));
     await tester.pumpAndSettle();
@@ -578,7 +578,7 @@ void main() {
   testWidgets('keeps one question open, and shows a change at once', (
     tester,
   ) async {
-    await open(tester, at: '/needs-me');
+    await open(tester, at: '/work');
     await wait(tester, 5);
     expect(service.questions, hasLength(2));
     expect(service.questions.last.url.queryParameters, {'wait': '1'});
@@ -586,7 +586,7 @@ void main() {
     expect(find.text('Weekly summary'), findsOneWidget);
     service.workspace = {...serviceExample, 'works': <Object>[]};
     await wait(tester);
-    expect(find.text('Nothing needs you'), findsOneWidget);
+    expect(find.text('No plans yet'), findsOneWidget);
   });
 
   testWidgets('does not hurry a service that does not hold the question', (
@@ -627,7 +627,7 @@ void main() {
 
   testWidgets('says when Foreman does not answer, keeps what it had, and '
       'recovers', (tester) async {
-    await open(tester, at: '/needs-me');
+    await open(tester, at: '/work');
     service.answer = (_) async => throw http.ClientException('offline');
     await wait(tester);
     expect(find.textContaining('does not answer'), findsOneWidget);
@@ -665,7 +665,7 @@ void main() {
         },
       ],
     });
-    await open(tester, at: '/plans');
+    await open(tester, at: '/work');
     expect(find.text('Export a note'), findsOneWidget);
   });
 
@@ -700,7 +700,8 @@ void main() {
       asked.add(jsonDecode(request.body));
       return http.Response('', isNewest ? 204 : 409);
     };
-    await open(tester, at: '/needs-me');
+    await open(tester, at: '/work');
+    await tap(tester, RegExp(', needs you'));
     await tap(tester, 'Build it');
     expect(find.textContaining('The plan has changed'), findsOneWidget);
 
@@ -737,12 +738,16 @@ void main() {
       ],
     };
     service.workspace = offline(ended: false);
-    await open(tester, at: '/plans');
-    expect(find.text('Waits for Search in the notes'), findsOneWidget);
+    await open(tester, at: '/work');
+    expect(
+      find.textContaining('Waits for Search in the notes'),
+      findsOneWidget,
+    );
     expect(find.text('Start it anyway'), findsNothing);
 
     service.workspace = offline(ended: true);
-    await open(tester, at: '/needs-me');
+    await open(tester, at: '/work');
+    await tap(tester, RegExp(', needs you.*Search in the notes'));
     expect(find.text('Search in the notes (stopped)'), findsOneWidget);
     await tap(tester, 'Start it anyway');
     final sent = service.requests.singleWhere(
@@ -799,7 +804,8 @@ void main() {
 
     testWidgets('a request looks right in ${brightness.name}', (tester) async {
       service.workspace = asking((need) => withRequest(need, _stuck));
-      await open(tester, brightness: brightness, at: '/needs-me');
+      await open(tester, brightness: brightness, at: '/work');
+      await tap(tester, RegExp('^Weekly summary, needs you'));
       await expectScreen(tester, 'request-${brightness.name}');
       await tester.ensureVisible(control('What the team wrote'));
       await tester.pumpAndSettle();
