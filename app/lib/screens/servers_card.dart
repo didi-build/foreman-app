@@ -9,13 +9,14 @@ import 'package:foreman_app/design/quiet_note.dart';
 import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/design/told_card.dart';
 import 'package:foreman_app/workspace/costs.dart';
+import 'package:foreman_app/workspace/personas.dart';
 import 'package:foreman_app/workspace/sentences.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:foreman_app/workspace/usage.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// How busy the servers are and what runs on each (Foreman's ADR 0132, D-639, D-649). No persona
-/// looks after the servers yet.
+/// How busy the servers are and what runs on each (Foreman's ADR 0132, D-639, D-649), told by
+/// Platform.
 class ServersCard extends StatelessWidget {
   const ServersCard(this.usage, {super.key});
 
@@ -36,7 +37,7 @@ class ServersCard extends StatelessWidget {
           ),
     ];
     return ToldCard(
-      title: 'Servers',
+      persona: Persona.platform,
       sentence: serversSentence(usage),
       preview: measured.isEmpty
           ? Text([for (final server in servers) server.name].join('\n'))

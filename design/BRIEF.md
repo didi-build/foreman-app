@@ -158,11 +158,9 @@ faster while they work. Reduced motion is always respected and stops all of it.
     tax (foreman D-649).
   - Quality tells how the team does, which answers one question, "Is the team set up well?", and
     says what its numbers cannot tell. The reason for the answer shows before the card opens.
-  - The servers have a card with the memory in use and the idle time of each server over 7 days (a
-    tap picks other hours), with each server's highest memory in those days as a share and its time.
-    Below it is a carousel of the servers: the price, the size and what runs on each. The card has no
-    character until the persona who looks after the servers is in the app. Didi does not want
-    Developer to tell it (2026-12-29).
+  - Platform tells how the servers do: the memory in use and the idle time of each over 7 days (a tap
+    picks other hours), with each server's highest memory in those days as a share and its time.
+    Below it is a carousel of the servers: the price, the size and what runs on each.
   - Product tells how much waits for Didi, which is the live number. Opened, the daily report is a
     line for each measure over the days, each on its own scale because their units differ. A touch on
     a day shows its details, and the newest day is chosen at first.

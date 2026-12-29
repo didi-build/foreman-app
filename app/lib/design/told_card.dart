@@ -6,20 +6,17 @@ import 'package:foreman_app/workspace/personas.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// What a persona has to say, in one sentence, with a small graph under it. It opens in place, and
-/// the details take the place of the small graph. A subject that no persona looks after yet has its
-/// [title] instead of a character.
+/// the details take the place of the small graph.
 class ToldCard extends StatefulWidget {
   const ToldCard({
+    required this.persona,
     required this.sentence,
     required this.preview,
     required this.details,
-    this.persona,
-    this.title,
     super.key,
-  }) : assert((persona == null) != (title == null), 'One of them tells it');
+  });
 
-  final Persona? persona;
-  final String? title;
+  final Persona persona;
 
   /// The one thing to know without opening it, in the persona's words.
   final String sentence;
@@ -37,13 +34,13 @@ class _ToldCardState extends State<ToldCard> {
 
   @override
   Widget build(BuildContext context) {
-    final ToldCard(:persona, :title, :sentence, :preview, :details) = widget;
+    final ToldCard(:persona, :sentence, :preview, :details) = widget;
     final colors = context.colors;
-    final ink = persona == null ? colors.textMuted : colors.ink(persona);
+    final ink = colors.ink(persona);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: persona == null ? colors.soft : colors.bubble(persona),
+        color: colors.bubble(persona),
         borderRadius: Corners.large,
       ),
       child: Column(
@@ -57,8 +54,7 @@ class _ToldCardState extends State<ToldCard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: Space.s3,
               children: [
-                if (persona != null)
-                  PersonaAvatar(persona, size: PersonaAvatarSize.large),
+                PersonaAvatar(persona, size: PersonaAvatarSize.large),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -67,7 +63,7 @@ class _ToldCardState extends State<ToldCard> {
                         children: [
                           Expanded(
                             child: Text(
-                              persona?.displayName ?? title!,
+                              persona.displayName,
                               style: context.text.bodySmall!.copyWith(
                                 color: ink,
                                 fontWeight: FontWeight.w700,
