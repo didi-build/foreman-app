@@ -120,7 +120,8 @@ faster while they work. Reduced motion is always respected and stops all of it.
     one project's settings, has the way back in place of the menu.
   - The menu is tiles, as Didi picked on 2026-12-28. The Chat tile opens in place to its open
     threads. A project that needs Didi is a short tile, with who waits, and the quiet projects fold
-    under them. A thread shows every persona who waits, and a title that is too long slides to its
+    under them. When no project needs Didi there is no "Projects" heading, only the folded row, as
+    Didi asked on 2026-12-29. A thread shows every persona who waits, and a title that is too long slides to its
     end and back once and can be swiped. Settings stays at the
     bottom. With large text, each tile takes a whole row.
   - The threads in the menu are sorted by whose turn it is: "Waiting for you" with a dot, "The team

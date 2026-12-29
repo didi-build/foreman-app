@@ -118,13 +118,16 @@ class SideMenu extends StatelessWidget {
                       _SectionTile(insights, icon: LineIcons.insights),
                     ],
                   ),
-                  const _ProjectsHeading(),
-                  if (needing.isNotEmpty)
+                  if (needing.isEmpty)
+                    const SizedBox(height: _gap)
+                  else ...[
+                    const _ProjectsHeading(),
                     _TileGrid(
                       tiles: [
                         for (final project in needing) _NeedingTile(project),
                       ],
                     ),
+                  ],
                   if (quiet.isNotEmpty)
                     _QuietProjects(quiet, areAll: needing.isEmpty),
                 ],

@@ -168,11 +168,15 @@ void main() {
     expect(find.text('Projects').hitTestable(), findsOneWidget);
   });
 
-  testWidgets('folds every project once none needs Didi', (tester) async {
+  testWidgets('folds every project, without a heading, once none needs Didi', (
+    tester,
+  ) async {
     await openApp(tester, at: '/needs-me');
     await tap(tester, 'Three in a row');
     await tap(tester, 'Menu');
+    expect(find.text('Projects'), findsNothing);
     expect(find.text('launchpad').hitTestable(), findsNothing);
+    await expectScreen(tester, 'menu-no-project-needs-me');
     await tap(tester, '3 projects');
     expect(find.text('launchpad').hitTestable(), findsOneWidget);
     expect(find.text('form-trial').hitTestable(), findsOneWidget);
