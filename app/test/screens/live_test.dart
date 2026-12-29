@@ -465,8 +465,8 @@ void main() {
     expect(find.text(r'$42.50'), findsOneWidget, reason: "DigitalOcean's bill");
 
     await open(tester, at: '/insights');
-    await scrollTo(tester, control(RegExp('^Servers\n')));
-    await tap(tester, RegExp('^Servers\n'));
+    await scrollTo(tester, control(RegExp('^Platform\n')));
+    await tap(tester, RegExp('^Platform\n'));
     expect(find.text('1.9 of 4 GB'), findsOneWidget);
     expect(find.text('github-receiver'), findsOneWidget);
 
@@ -484,7 +484,7 @@ void main() {
         ..remove('usage')
         ..remove('team');
       await open(tester, at: '/insights');
-      for (final other in ['Foreman', 'Quality', 'Servers']) {
+      for (final other in ['Foreman', 'Quality', 'Platform']) {
         expect(control(RegExp('^$other\n')), findsNothing);
       }
       expect(control(RegExp('^Product\n')), findsOneWidget);
@@ -513,9 +513,9 @@ void main() {
       service.workspace = {...service.workspace, 'usage': usage};
       await open(tester, at: '/insights');
       expect(find.textContaining('You spent about'), findsOneWidget);
-      await scrollTo(tester, control(RegExp('^Servers\n')));
+      await scrollTo(tester, control(RegExp('^Platform\n')));
       expect(find.textContaining('Foreman.'), findsWidgets);
-      await tap(tester, RegExp('^Servers\n'));
+      await tap(tester, RegExp('^Platform\n'));
       expect(find.text('github-receiver'), findsOneWidget);
       expect(find.text('Memory'), findsNothing);
       expect(find.text('Idle time'), findsNothing);
@@ -528,7 +528,7 @@ void main() {
     service.workspace = {...service.workspace, 'usage': usage};
     await open(tester, at: '/insights');
     expect(control(RegExp('^Foreman\n')), findsOneWidget);
-    expect(control(RegExp('^Servers\n')), findsNothing);
+    expect(control(RegExp('^Platform\n')), findsNothing);
   });
 
   testWidgets('counts only the models when a service sends no bills', (

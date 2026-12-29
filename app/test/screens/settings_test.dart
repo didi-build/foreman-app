@@ -95,12 +95,12 @@ void main() {
 
   testWidgets('opens the servers and what runs on each', (tester) async {
     await openApp(tester, at: '/insights');
-    await scrollTo(tester, control(RegExp('^Servers\n')));
+    await scrollTo(tester, control(RegExp('^Platform\n')));
     expect(
       find.text('The servers are idle 9 hours out of 10.'),
       findsOneWidget,
     );
-    await tap(tester, RegExp('^Servers\n'));
+    await tap(tester, RegExp('^Platform\n'));
     await scrollTo(tester, find.text('chat-proxy'));
     expect(
       find.text('Always on. It runs Foreman\'s own services.'),
@@ -120,8 +120,8 @@ void main() {
       expect(find.text('Bill for December'), findsOneWidget);
       expect(find.text(r'$38.42'), findsOneWidget);
       expect(find.text(r'$4.42'), findsOneWidget);
-      await scrollTo(tester, control(RegExp('^Servers\n')));
-      await tap(tester, RegExp('^Servers\n'));
+      await scrollTo(tester, control(RegExp('^Platform\n')));
+      await tap(tester, RegExp('^Platform\n'));
       expect(find.text('1.6 of 4 GB'), findsOneWidget);
       final chart = find.byType(LineChart);
       await tester.ensureVisible(chart);
@@ -392,7 +392,7 @@ void main() {
     }
     await openApp(tester, at: '/insights');
     await tap(tester, RegExp('^Foreman\n'));
-    for (final part in ['Models\n', 'Quality\nI sent back', 'Servers\n']) {
+    for (final part in ['Models\n', 'Quality\nI sent back', 'Platform\n']) {
       await scrollTo(tester, control(RegExp('^$part')));
       await tap(tester, RegExp('^$part'));
       await expectTappable(tester);
@@ -425,9 +425,9 @@ void main() {
       await showAtTop(tester, control(RegExp(r'^Models\n')));
       await expectScreen(tester, 'insights-models-$look');
       await open('/insights');
-      await scrollTo(tester, control(RegExp('^Servers\n')));
-      await tap(tester, RegExp('^Servers\n'));
-      await showAtTop(tester, control(RegExp('^Servers\n')));
+      await scrollTo(tester, control(RegExp('^Platform\n')));
+      await tap(tester, RegExp('^Platform\n'));
+      await showAtTop(tester, control(RegExp('^Platform\n')));
       await expectScreen(tester, 'insights-memory-$look');
       await tap(tester, 'Next: Idle time');
       await expectScreen(tester, 'insights-idle-$look');
