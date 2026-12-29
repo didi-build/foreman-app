@@ -4,18 +4,13 @@ abstract final class Paths {
 
   static String thread(String workId) => '/thread/$workId';
 
-  /// What waits for Didi, in every project or in one.
-  static String needsMe([String? projectId]) => _of('/needs-me', projectId);
-
-  /// Every plan by its stage, in every project or in one.
-  static String plans([String? projectId]) => _of('/plans', projectId);
-
-  static String _of(String path, String? projectId) => Uri(
-    path: path,
+  /// Every plan, what waits for Didi first, in every project or in one.
+  static String work([String? projectId]) => Uri(
+    path: '/work',
     queryParameters: projectId == null ? null : {project: projectId},
   ).toString();
 
-  /// The name of the project in the addresses above.
+  /// The name of the project in the address above.
   static const project = 'project';
 
   /// Where the browser returns to the Android app after signing in (AndroidManifest.xml).

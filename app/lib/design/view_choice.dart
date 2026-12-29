@@ -14,57 +14,6 @@ class ViewOption<T> {
   final int count;
 }
 
-/// A few views of the same thing, one shown at a time.
-class TabSwitch<T> extends StatelessWidget {
-  const TabSwitch({
-    required this.label,
-    required this.options,
-    required this.value,
-    required this.onChanged,
-    super.key,
-  });
-
-  final String label;
-  final List<ViewOption<T>> options;
-  final T value;
-  final ValueChanged<T> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Semantics(
-      container: true,
-      explicitChildNodes: true,
-      label: label,
-      child: Container(
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(
-          color: colors.soft,
-          borderRadius: Corners.small,
-        ),
-        child: Row(
-          children: [
-            for (final option in options)
-              Expanded(
-                // Longer names get more of the width.
-                flex: 4 + option.label.length + (option.count == 0 ? 0 : 4),
-                child: _Option(
-                  option,
-                  isChosen: option.value == value,
-                  onChanged: onChanged,
-                  chosenColor: colors.card,
-                  corners: const BorderRadius.all(Radius.circular(11)),
-                  padding: 6,
-                  style: context.text.labelMedium!,
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// One filter in a row that scrolls sideways when it is long.
 class FilterRow<T> extends StatelessWidget {
   const FilterRow({

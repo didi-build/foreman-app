@@ -1,9 +1,11 @@
 import 'package:foreman_app/design/composer.dart';
 import 'package:foreman_app/design/line_icon.dart';
+import 'package:foreman_app/design/needs_bar.dart';
 import 'package:foreman_app/design/page_header.dart';
 import 'package:foreman_app/design/persona_avatar.dart';
 import 'package:foreman_app/design/pills.dart';
 import 'package:foreman_app/design/tokens.dart';
+import 'package:foreman_app/design/work_card.dart';
 import 'package:foreman_app/screens/app_menu.dart';
 import 'package:foreman_app/screens/app_page.dart';
 import 'package:foreman_app/screens/error_line.dart';
@@ -22,6 +24,7 @@ class ChatPage extends StatefulWidget {
     required this.conversationId,
     required this.draft,
     required this.actions,
+    required this.needsActions,
     required this.onDraftChanged,
     required this.onSend,
     required this.onTryAgain,
@@ -45,6 +48,9 @@ class ChatPage extends StatefulWidget {
   final String? notice;
   final String? error;
   final WorkActions actions;
+
+  /// For the bar with what needs Didi, over the main chat.
+  final WorkActions needsActions;
   final ValueChanged<String> onDraftChanged;
 
   /// Whether the message was taken.
@@ -82,7 +88,7 @@ class _ChatPageState extends State<ChatPage> {
   Widget build(BuildContext context) {
     final ChatPage(:workspace, :conversationId, :actions, :error) = widget;
     final inMainChat = conversationId == mainChat;
-    final threads = inMainChat ? openThreads(workspace) : const <Work>[];
+    final needs = inMainChat ? needingDidi(workspace) : const <Work>[];
     return AppPage(
       menu: widget.menu,
       body: Column(
@@ -93,7 +99,7 @@ class _ChatPageState extends State<ChatPage> {
             onLeaveThread: widget.onLeaveThread,
           ),
           Expanded(
-            // The threads and the suggestions float over the messages.
+            // What needs Didi and the suggestions float over the messages.
             child: Stack(
               children: [
                 Positioned.fill(
@@ -101,7 +107,7 @@ class _ChatPageState extends State<ChatPage> {
                     workspace: workspace,
                     conversationId: conversationId,
                     notice: widget.notice,
-                    belowThreads: threads.isNotEmpty,
+                    belowNeeds: needs.isNotEmpty,
                     actions: inMainChat
                         ? actions
                         : actions.changingPlanWith(_messageBox.requestFocus),
@@ -110,24 +116,6 @@ class _ChatPageState extends State<ChatPage> {
                     onLoadOlder: widget.onLoadOlder,
                   ),
                 ),
-                if (threads.isNotEmpty)
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: FloatingPills(
-                      label: 'Open threads',
-                      pills: [
-                        for (final work in threads)
-                          ThreadPill(
-                            title: work.title,
-                            team: work.team,
-                            needsDidi: work.need != null,
-                            onTap: () => actions.openThread(work.id),
-                          ),
-                      ],
-                    ),
-                  ),
                 Positioned(
                   bottom: 0,
                   left: 0,
@@ -147,6 +135,25 @@ class _ChatPageState extends State<ChatPage> {
                     ],
                   ),
                 ),
+                if (needs.isNotEmpty)
+                  Positioned.fill(
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: NeedsBar(
+                        waiting: everyoneWaiting(workspace),
+                        works: [
+                          for (final Work(:id) in needs)
+                            WorkCardFor(
+                              id,
+                              key: ValueKey(id),
+                              workspace: workspace,
+                              actions: widget.needsActions,
+                              look: WorkCardLook.row,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),

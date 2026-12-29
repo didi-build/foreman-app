@@ -12,8 +12,8 @@ written here as Locked.
   screen and opens with no network.
 - Didi comes to do three things: talk an idea through with the team, see what needs them, and
   follow the work through to staging.
-- Sections, in the menu: Chat with its open threads, Needs me, Plans, Insights, Team, each
-  project, and Settings.
+- Sections, in the menu: Chat, Work with its open threads, Insights, Team, each project, and
+  Settings.
 
 ## 2. Personality
 
@@ -73,8 +73,9 @@ Avoid:
   and a home bar respected.
 - Locked: the app opens on the main chat. A menu button at the top left opens the sections and the
   projects, and there are no bottom tabs.
-- Locked: the open threads float over the top of the main chat, and the suggestions over its end,
-  as pills with nothing behind them, so the chat shows between them.
+- Locked: what needs Didi is one bar over the top of the main chat, such as "2 need you", which opens
+  in place. Didi picked it on 2026-12-29 over a row of thread pills. The suggestions float over the
+  end of the chat as pills with nothing behind them, so the chat shows between them.
 - Open: how wider screens use the space.
 
 ## 6. Motion
@@ -113,32 +114,38 @@ faster while they work. Reduced motion is always respected and stops all of it.
   - A thread shows only the newest card of its plan. An older one says "Plan updated below".
   - Suggestions start with the likeliest next steps. "What needs me?", "What is running?" and
     "What did it cost?" are always there.
-  - A number on the menu, its Needs me tile and each project says how many things wait for Didi.
+  - A number on the menu, its Work tile and each project says how many things wait for Didi.
   - A newer version of the app is a slim pill that floats over the header, so nothing moves when
     it appears. It keeps clear of the header's button and stays under an open menu. One tap
     downloads and installs it, the pill fills as it downloads, and its cross hides it.
   - Every page has the header of the chat: the menu on the left, no line under it and no settings
     on the right, as Didi asked on 2026-12-28. A page that another page opens, such as a thread or
     one project's settings, has the way back in place of the menu.
-  - The menu is tiles, as Didi picked on 2026-12-28. The Chat tile opens in place to its open
-    threads. A project that needs Didi is a short tile, with who waits, and the quiet projects fold
-    under them. When no project needs Didi there is no "Projects" heading, only the folded row, as
-    Didi asked on 2026-12-29. A thread shows every persona who waits, and a title that is too long slides to its
-    end and back once and can be swiped. Settings stays at the
-    bottom. With large text, each tile takes a whole row.
+  - The menu is tiles, as Didi picked on 2026-12-28. An arrow on the Work tile opens the open
+    threads in place, as Didi asked on 2026-12-29; the rest of the tile leads to the Work page, and
+    the Chat tile only to the chat. Insights and Team share the row under it. A project that needs
+    Didi is a short tile, with who waits, and the quiet projects fold under them. When no project
+    needs Didi there is no "Projects" heading, only the folded row, as Didi asked on 2026-12-29. A
+    thread shows every persona who waits, and a title that is too long slides to its end and back
+    once and can be swiped. Settings stays at the bottom. With large text, each tile takes a whole
+    row.
   - The threads in the menu are sorted by whose turn it is: "Waiting for you" with a dot, "The team
     is on it" with a progress ring, "Blocked" with a barred circle and what it waits for, and "Not
     moving now" with a pause and the reason.
   - A plan that waits for other work says "Blocked" and lists it under "Waits for". The work it
-    waits for lists the plan under "Holds up", and so does its thread in the menu. A tap on either
-    opens the other's thread. A blocked plan starts by itself, or at once with "Start it anyway".
+    waits for lists the plan under "Holds up". A line joins them, and a tap on either opens it right
+    there. A blocked plan starts by itself, or at once with "Start it anyway".
     When the work it waits for was stopped, it needs Didi, and the menu's dot says so.
-  - Plans has its own tile, which Didi picked on 2026-12-28 over a tab in a Dashboard. It sorts
-    every plan into Proposed, Active, Done and Closed, as a list or a board, and the last two start
-    folded. Needs me shows only what waits for Didi. There is no Dashboard any more.
+  - Work is one page, which Didi picked on 2026-12-29 in place of Needs me and Plans, because the two
+    overlapped. It sorts every plan into Needs you, Proposed, Active, Done and Closed. Each plan is
+    there once, and the last two start folded.
+  - An item opens in place, never on a new screen, as Didi asked on 2026-12-29. That holds on the Work
+    page, in the menu and in the bar over the chat. What Didi has to answer comes first and the
+    details after it, except for a plan, which Didi reads before "Build it". "Talk about it" is the
+    way to its thread.
   - An open plan can be closed from its card, as "Won't do" or "Already done", which Didi approved
     on 2026-12-28. The choice opens in place, and only "Close it" does it. A closed plan folds
-    under Done in Plans with "Reopen", and in a chat its card stays where it is.
+    under Closed in Work with "Reopen", and in a chat its card stays where it is.
   - A project is archived from its own settings, with no second question, since nothing is lost. It
     waits at the end of Settings with "Restore".
   - What closes or archives says so for a few seconds in a pill over the end of the page, with

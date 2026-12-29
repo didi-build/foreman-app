@@ -1,4 +1,6 @@
 import 'package:foreman_app/design/work_card.dart';
+import 'package:foreman_app/design/work_chain.dart';
+import 'package:foreman_app/screens/undo_pill.dart';
 import 'package:foreman_app/workspace/client.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:foreman_app/workspace/work.dart';
@@ -57,14 +59,22 @@ class WorkActions {
   WorkActions changingPlanWith(VoidCallback change) =>
       _copyWith(changePlan: (_) => change());
 
-  /// Calls [onClosed] after each plan that Didi closes.
-  WorkActions afterClosing(void Function(String workId) onClosed) => _copyWith(
-    close: (workId, mark, reason) async {
-      final taken = await close(workId, mark, reason);
-      if (taken) onClosed(workId);
-      return taken;
-    },
-  );
+  /// For a list that a closed plan leaves. In a chat its card stays where it is, so "Reopen" there
+  /// is enough.
+  WorkActions offeringUndo(BuildContext context, ForemanClient client) =>
+      _copyWith(
+        close: (workId, mark, reason) async {
+          final taken = await close(workId, mark, reason);
+          if (taken && context.mounted) {
+            showUndoPill(
+              context,
+              'Plan closed',
+              undo: () => client.reopenPlan(workId),
+            );
+          }
+          return taken;
+        },
+      );
 
   WorkActions _copyWith({
     void Function(String workId)? changePlan,
@@ -88,6 +98,7 @@ class WorkCardFor extends StatelessWidget {
     this.workId, {
     required this.workspace,
     required this.actions,
+    this.look = WorkCardLook.card,
     this.inOwnThread = false,
     super.key,
   });
@@ -95,6 +106,7 @@ class WorkCardFor extends StatelessWidget {
   final String workId;
   final Workspace workspace;
   final WorkActions actions;
+  final WorkCardLook look;
   final bool inOwnThread;
 
   @override
@@ -106,14 +118,14 @@ class WorkCardFor extends StatelessWidget {
       projectName: projectName(workspace, work.projectId),
       paused: isPaused(workspace, work),
       today: workspace.today,
+      look: look,
       inOwnThread: inOwnThread,
       waitsOn: [
         for (final Blocker(workId: id, :title, :ended) in work.waitsOn)
-          _link(id, title, stopped: ended),
+          if (ended) ChainLink.stopped(title) else _linked(id),
       ],
       holdsUp: [
-        for (final Work(:id, :title) in heldUpBy(workspace, work))
-          _link(id, title),
+        for (final other in heldUpBy(workspace, work)) _linked(other.id),
       ],
       actions: WorkCardActions(
         build: () => actions.build(workId, work.planVersion),
@@ -129,12 +141,13 @@ class WorkCardFor extends StatelessWidget {
     );
   }
 
-  /// Work that is over has no thread to open.
-  WorkLink _link(String id, String title, {bool stopped = false}) => WorkLink(
-    title,
-    stopped: stopped,
-    onOpen: workspace.works.any((work) => work.id == id)
-        ? () => actions.openThread(id)
-        : null,
+  Widget _linked(String id) => ChainLink(
+    child: WorkCardFor(
+      id,
+      key: ValueKey(id),
+      workspace: workspace,
+      actions: actions,
+      look: WorkCardLook.brief,
+    ),
   );
 }

@@ -1,7 +1,5 @@
-import 'package:foreman_app/design/persona_avatar.dart';
 import 'package:foreman_app/design/tappable.dart';
 import 'package:foreman_app/design/tokens.dart';
-import 'package:foreman_app/workspace/personas.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A row of pills that floats over the chat and scrolls sideways. Only the pills take taps and
@@ -46,87 +44,30 @@ class SuggestionPill extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => _Pill(
-    onTap: onTap,
-    accessibleLabel: accessibleLabel ?? label,
-    label: label,
-  );
-}
-
-/// An open thread: its team and its title, with a strong edge when it needs Didi.
-class ThreadPill extends StatelessWidget {
-  const ThreadPill({
-    required this.title,
-    required this.team,
-    required this.needsDidi,
-    required this.onTap,
-    super.key,
-  });
-
-  final String title;
-  final List<Persona> team;
-  final bool needsDidi;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => _Pill(
-    onTap: onTap,
-    accessibleLabel: 'Open thread: $title${needsDidi ? ', needs you' : ''}',
-    label: title,
-    strong: needsDidi,
-    leading: PersonaStack(
-      team.isEmpty ? const [Persona.foreman] : team,
-      edge: context.colors.floating,
-    ),
-  );
-}
-
-class _Pill extends StatelessWidget {
-  const _Pill({
-    required this.onTap,
-    required this.accessibleLabel,
-    required this.label,
-    this.strong = false,
-    this.leading,
-  });
-
-  final VoidCallback onTap;
-  final String accessibleLabel;
-  final String label;
-  final bool strong;
-  final Widget? leading;
-
-  @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Tappable(
       onTap: onTap,
-      label: accessibleLabel,
+      label: accessibleLabel ?? label,
       color: colors.floating,
       corners: Corners.pill,
       shadows: Shadows.floating,
-      border: strong
-          ? BorderSide(color: colors.action, width: 2)
-          : BorderSide(color: colors.line),
+      border: BorderSide(color: colors.line),
       child: Container(
         constraints: const BoxConstraints(
           minHeight: touchTarget,
           maxWidth: 290,
         ),
-        padding: EdgeInsets.only(left: leading == null ? 15 : 7, right: 15),
+        padding: const EdgeInsets.symmetric(horizontal: 15),
         child: Row(
           mainAxisSize: MainAxisSize.min,
-          spacing: 7,
           children: [
-            ?leading,
             Flexible(
               child: Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: context.text.labelMedium!.copyWith(
-                  fontWeight: strong ? FontWeight.w700 : null,
-                ),
+                style: context.text.labelMedium,
               ),
             ),
           ],
