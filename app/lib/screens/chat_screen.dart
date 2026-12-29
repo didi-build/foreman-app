@@ -47,18 +47,20 @@ class _ChatScreenState extends State<ChatScreen> with RunsCommands {
     if (!isThere || !workspace.conversations.containsKey(conversationId)) {
       return const MissingPage();
     }
+    final actions = WorkActions.through(
+      client,
+      run: run,
+      openPage: widget.openPage,
+      openThread: (workId) => context.go(Paths.thread(workId)),
+    );
     return ChatPage(
       workspace: workspace,
       conversationId: conversationId,
       draft: _draft,
       notice: conversationId == mainChat ? widget.notice : null,
       error: commandError,
-      actions: WorkActions.through(
-        client,
-        run: run,
-        openPage: widget.openPage,
-        openThread: (workId) => context.go(Paths.thread(workId)),
-      ),
+      actions: actions,
+      needsActions: actions.offeringUndo(context, client),
       onDraftChanged: (text) => drafts.save(conversationId, text),
       onSend: (text) => run(client.sendMessage(conversationId, text)),
       onTryAgain: () => run(client.tryAgain(conversationId)),

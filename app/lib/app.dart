@@ -7,6 +7,7 @@ import 'package:foreman_app/platform/updates/app_updates.dart';
 import 'package:foreman_app/platform/updates/update_controller.dart';
 import 'package:foreman_app/screens/appearance.dart';
 import 'package:foreman_app/screens/chat_screen.dart';
+import 'package:foreman_app/screens/client_scope.dart';
 import 'package:foreman_app/screens/drafts.dart';
 import 'package:foreman_app/screens/insights_page.dart';
 import 'package:foreman_app/screens/log_page.dart';
@@ -78,28 +79,24 @@ class _ForemanAppState extends State<ForemanApp> {
             path: 'thread/:workId',
             builder: (_, state) => _chat(state.pathParameters['workId']!),
           ),
-          for (final section in WorksSection.values)
-            GoRoute(
-              path: section.path().substring(1),
-              builder: (_, state) => _withWorkspace(
-                (workspace) => WorksScreen(
-                  section: section,
-                  workspace: workspace,
-                  projectId: state.uri.queryParameters[Paths.project],
-                  client: widget.client,
-                  openPage: widget.openPage,
-                ),
+          GoRoute(
+            path: 'work',
+            builder: (_, state) => _withWorkspace(
+              (workspace) => WorksScreen(
+                workspace: workspace,
+                projectId: state.uri.queryParameters[Paths.project],
+                client: widget.client,
+                openPage: widget.openPage,
               ),
             ),
-          // Where both were before, for an address that Didi kept.
-          GoRoute(
-            path: 'dashboard',
-            redirect: (_, state) =>
-                switch (state.uri.queryParameters[Paths.project]) {
-                  null => Paths.needsMe(),
-                  final projectId => Paths.plans(projectId),
-                },
           ),
+          // The pages it replaced, for an address that Didi kept.
+          for (final old in ['needs-me', 'plans', 'dashboard'])
+            GoRoute(
+              path: old,
+              redirect: (_, state) =>
+                  Paths.work(state.uri.queryParameters[Paths.project]),
+            ),
           GoRoute(
             path: 'insights',
             builder: (_, _) => _withWorkspace(InsightsPage.new),
@@ -194,7 +191,11 @@ class _ForemanAppState extends State<ForemanApp> {
         hasFailed: _feed.trouble == Trouble.signInFailed,
       ),
       null => OpeningPage(isUnreachable: _feed.trouble == Trouble.unreachable),
-      final workspace => build(workspace),
+      final workspace => ClientScope(
+        client: widget.client,
+        openPage: widget.openPage,
+        child: build(workspace),
+      ),
     },
   );
 

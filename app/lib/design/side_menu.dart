@@ -2,11 +2,9 @@ import 'package:foreman_app/design/count_badge.dart';
 import 'package:foreman_app/design/fold.dart';
 import 'package:foreman_app/design/line_icon.dart';
 import 'package:foreman_app/design/persona_avatar.dart';
-import 'package:foreman_app/design/sliding_text.dart';
 import 'package:foreman_app/design/tappable.dart';
 import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/workspace/personas.dart';
-import 'package:foreman_app/workspace/work.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A section or a project.
@@ -26,37 +24,19 @@ class MenuItem {
 
   /// Whose work waits for Didi there, each persona once.
   final List<Persona> waiting;
+
+  /// What a screen reader says.
+  String get spoken => count == 0 ? label : '$label, $count waiting for you';
 }
 
 /// Open threads that wait for the same side.
 class MenuThreads {
-  const MenuThreads(this.title, {required this.turn, required this.threads});
-
-  final String title;
-  final Turn turn;
-  final List<MenuThread> threads;
-}
-
-class MenuThread {
-  const MenuThread(
-    this.title, {
-    required this.detail,
-    required this.personas,
-    required this.onOpen,
-    this.progress,
-  });
+  const MenuThreads(this.title, this.threads);
 
   final String title;
 
-  /// What it waits for, or how far it is.
-  final String detail;
-
-  /// Everyone who waits for Didi there, or who is on it now when nobody does.
-  final List<Persona> personas;
-
-  /// 0 to 1, or null when it is not being built.
-  final double? progress;
-  final VoidCallback onOpen;
+  /// A row for each, which opens in place.
+  final List<Widget> threads;
 }
 
 /// The menu that slides over the page. Back, Escape or a tap beside it closes it.
@@ -66,21 +46,23 @@ class SideMenu extends StatelessWidget {
   const SideMenu({
     required this.onChat,
     required this.threads,
-    required this.needsMe,
-    required this.plans,
+    required this.work,
     required this.insights,
     required this.settings,
     required this.projects,
+    this.error,
     super.key,
   });
 
   final VoidCallback onChat;
   final List<MenuThreads> threads;
-  final MenuItem needsMe;
-  final MenuItem plans;
+  final MenuItem work;
   final MenuItem insights;
   final MenuItem settings;
   final List<MenuItem> projects;
+
+  /// Why Didi's last tap in the menu did nothing.
+  final Widget? error;
 
   @override
   Widget build(BuildContext context) {
@@ -108,16 +90,11 @@ class SideMenu extends StatelessWidget {
                   Space.s2,
                 ),
                 children: [
-                  _ChatTile(onChat: onChat, threads: threads),
+                  _ChatTile(onChat: onChat),
                   const SizedBox(height: _gap),
-                  _TileGrid(
-                    columns: 3,
-                    tiles: [
-                      _SectionTile(needsMe, icon: LineIcons.needsMe),
-                      _SectionTile(plans, icon: LineIcons.plans),
-                      _SectionTile(insights, icon: LineIcons.insights),
-                    ],
-                  ),
+                  _WorkTile(work, threads: threads),
+                  const SizedBox(height: _gap),
+                  _SectionTile(insights, icon: LineIcons.insights),
                   if (needing.isEmpty)
                     const SizedBox(height: _gap)
                   else ...[
@@ -133,6 +110,7 @@ class SideMenu extends StatelessWidget {
                 ],
               ),
             ),
+            ?error,
             Padding(
               padding: const EdgeInsets.fromLTRB(Space.s3, 0, Space.s3, 14),
               child: _SettingsRow(settings),
@@ -146,13 +124,14 @@ class SideMenu extends StatelessWidget {
 
 const double _gap = Space.s2;
 
+const _tilePadding = EdgeInsets.symmetric(horizontal: 12, vertical: 10);
+
 /// Tiles in rows, each row as tall as its tallest. A last row with fewer tiles shares the width
 /// among them, and each tile takes a whole row when Didi's text is large.
 class _TileGrid extends StatelessWidget {
-  const _TileGrid({required this.tiles, this.columns = 2});
+  const _TileGrid({required this.tiles});
 
   final List<Widget> tiles;
-  final int columns;
 
   static const double _largestTextForColumns = 1.3;
 
@@ -160,7 +139,7 @@ class _TileGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final textScale =
         MediaQuery.textScalerOf(context).scale(FontSizes.body) / FontSizes.body;
-    final perRow = textScale > _largestTextForColumns ? 1 : columns;
+    final perRow = textScale > _largestTextForColumns ? 1 : 2;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: _gap,
@@ -186,65 +165,79 @@ class _Tile extends StatelessWidget {
     required this.onTap,
     required this.minHeight,
     required this.child,
-    this.label,
   });
 
   final VoidCallback onTap;
   final double minHeight;
   final Widget child;
 
-  /// What a screen reader says instead of the text inside.
-  final String? label;
-
   @override
   Widget build(BuildContext context) {
     return Tappable(
       onTap: onTap,
-      label: label,
       color: context.colors.card,
       border: BorderSide(color: context.colors.line),
       corners: Corners.card,
       child: Container(
         constraints: BoxConstraints(minHeight: minHeight),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: _tilePadding,
         child: child,
       ),
     );
   }
 }
 
-/// The main chat, which Didi is in while the menu is open, and its open threads.
-class _ChatTile extends StatefulWidget {
-  const _ChatTile({required this.onChat, required this.threads});
+/// The main chat, which Didi is in while the menu is open.
+class _ChatTile extends StatelessWidget {
+  const _ChatTile({required this.onChat});
 
   final VoidCallback onChat;
-  final List<MenuThreads> threads;
-
-  /// "2 wait for you, 5 open".
-  String get _summary {
-    int count(Iterable<MenuThreads> groups) =>
-        groups.fold(0, (sum, group) => sum + group.threads.length);
-    final open = count(threads);
-    final waiting = count(threads.where((group) => group.turn == Turn.didi));
-    if (open == 0) return 'No open threads';
-    if (waiting == 0) return open == 1 ? '1 open thread' : '$open open threads';
-    return '$waiting ${waiting == 1 ? 'waits' : 'wait'} for you, $open open';
-  }
 
   @override
-  State<_ChatTile> createState() => _ChatTileState();
+  Widget build(BuildContext context) {
+    return Tappable(
+      onTap: onChat,
+      selected: true,
+      color: context.colors.soft,
+      corners: Corners.card,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          spacing: Space.s3,
+          children: [
+            const PersonaAvatar(Persona.foreman, size: PersonaAvatarSize.large),
+            Expanded(child: Text('Chat', style: context.text.titleMedium)),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _ChatTileState extends State<_ChatTile> {
+/// The Work page, and on its arrow the open threads in place.
+class _WorkTile extends StatefulWidget {
+  const _WorkTile(this.item, {required this.threads});
+
+  final MenuItem item;
+  final List<MenuThreads> threads;
+
+  @override
+  State<_WorkTile> createState() => _WorkTileState();
+}
+
+class _WorkTileState extends State<_WorkTile> {
   bool _isOpen = false;
 
   @override
   Widget build(BuildContext context) {
-    final _ChatTile(:onChat, :threads) = widget;
-    final muted = context.colors.textMuted;
+    final _WorkTile(:item, :threads) = widget;
+    final open = threads.fold(0, (sum, group) => sum + group.threads.length);
     return Material(
-      color: context.colors.soft,
-      borderRadius: Corners.card,
+      color: context.colors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: Corners.card,
+        side: BorderSide(color: context.colors.line),
+      ),
       child: Column(
         children: [
           IntrinsicHeight(
@@ -253,42 +246,20 @@ class _ChatTileState extends State<_ChatTile> {
               children: [
                 Expanded(
                   child: Tappable(
-                    onTap: onChat,
-                    selected: true,
+                    onTap: item.onOpen,
+                    label: item.spoken,
                     corners: Corners.card,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 10, 0, 10),
-                      child: Row(
-                        spacing: Space.s3,
-                        children: [
-                          const PersonaAvatar(
-                            Persona.foreman,
-                            size: PersonaAvatarSize.large,
-                          ),
-                          Expanded(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('Chat', style: context.text.titleMedium),
-                                Text(
-                                  widget._summary,
-                                  style: context.text.bodySmall!.copyWith(
-                                    color: muted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
+                    child: _SectionFace(
+                      item,
+                      icon: LineIcons.work,
+                      note: open == 0 ? null : '$open open',
                     ),
                   ),
                 ),
                 if (threads.isNotEmpty)
                   Tappable(
                     onTap: () => setState(() => _isOpen = !_isOpen),
-                    label: 'Open threads',
+                    label: 'Open work',
                     expanded: _isOpen,
                     corners: Corners.card,
                     child: SizedBox(
@@ -297,7 +268,7 @@ class _ChatTileState extends State<_ChatTile> {
                         child: LineIcon(
                           LineIcons.chevron,
                           flipped: _isOpen,
-                          color: muted,
+                          color: context.colors.textMuted,
                         ),
                       ),
                     ),
@@ -314,8 +285,7 @@ class _ChatTileState extends State<_ChatTile> {
                 children: [
                   for (final group in threads) ...[
                     _ThreadsHeading(group),
-                    for (final thread in group.threads)
-                      _ThreadRow(thread, turn: group.turn),
+                    ...group.threads,
                   ],
                 ],
               ),
@@ -353,95 +323,7 @@ class _ThreadsHeading extends StatelessWidget {
   }
 }
 
-class _ThreadRow extends StatelessWidget {
-  const _ThreadRow(this.thread, {required this.turn});
-
-  final MenuThread thread;
-  final Turn turn;
-
-  @override
-  Widget build(BuildContext context) {
-    final MenuThread(:title, :detail, :personas, :progress, :onOpen) = thread;
-    final needsYou = turn == Turn.didi ? ', needs you' : '';
-    return Tappable(
-      onTap: onOpen,
-      label: 'Open thread: $title$needsYou. $detail',
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 54),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-        child: Row(
-          spacing: 10,
-          children: [
-            PersonaStack(personas, edge: context.colors.soft),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SlidingText(title),
-                  Text(
-                    detail,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.text.labelSmall!.copyWith(
-                      color: context.colors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(
-              width: 18,
-              child: Center(child: _TurnMark(turn, progress: progress)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A dot when it waits for Didi, a ring while the team is on it, a barred circle when other work
-/// comes first, and a pause when nobody is on it.
-/// Decorative: the row says the same in words.
-class _TurnMark extends StatelessWidget {
-  const _TurnMark(this.turn, {required this.progress});
-
-  final Turn turn;
-  final double? progress;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return switch (turn) {
-      Turn.didi => Container(
-        width: 8,
-        height: 8,
-        decoration: BoxDecoration(color: colors.action, shape: BoxShape.circle),
-      ),
-      Turn.team => SizedBox.square(
-        dimension: 15,
-        child: CircularProgressIndicator(
-          value: progress ?? 0,
-          strokeWidth: 2.5,
-          color: colors.textMuted,
-          backgroundColor: colors.line,
-        ),
-      ),
-      Turn.otherWork => LineIcon(
-        LineIcons.blocked,
-        size: 17,
-        color: colors.textMuted,
-      ),
-      Turn.nobody => LineIcon(
-        LineIcons.pause,
-        size: 16,
-        color: colors.textMuted,
-      ),
-    };
-  }
-}
-
-/// One of the app's sections, three to a row.
+/// One of the app's sections.
 class _SectionTile extends StatelessWidget {
   const _SectionTile(this.item, {required this.icon});
 
@@ -449,25 +331,56 @@ class _SectionTile extends StatelessWidget {
   final LineIcons icon;
 
   @override
+  Widget build(BuildContext context) => Tappable(
+    onTap: item.onOpen,
+    label: item.spoken,
+    color: context.colors.card,
+    border: BorderSide(color: context.colors.line),
+    corners: Corners.card,
+    child: _SectionFace(item, icon: icon),
+  );
+}
+
+/// What a section's tile shows.
+class _SectionFace extends StatelessWidget {
+  const _SectionFace(this.item, {required this.icon, this.note});
+
+  final MenuItem item;
+  final LineIcons icon;
+
+  /// Said after the section's name.
+  final String? note;
+
+  @override
   Widget build(BuildContext context) {
-    final MenuItem(:label, :onOpen, :count) = item;
-    return _Tile(
-      onTap: onOpen,
-      label: count == 0 ? label : '$label, $count waiting for you',
-      minHeight: 84,
+    final MenuItem(:label, :count, :waiting) = item;
+    final small = context.text.bodySmall!;
+    return Container(
+      constraints: const BoxConstraints(minHeight: 84),
+      padding: _tilePadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [LineIcon(icon), CountBadge(count, isLarge: true)],
+            spacing: Space.s2,
+            children: [
+              LineIcon(icon),
+              const Spacer(),
+              PersonaStack(waiting, edge: context.colors.card),
+              CountBadge(count, isLarge: true),
+            ],
           ),
-          Text(
-            label,
-            style: context.text.bodySmall!.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
+          Wrap(
+            spacing: Space.s2,
+            children: [
+              Text(label, style: small.copyWith(fontWeight: FontWeight.w700)),
+              if (note case final note?)
+                Text(
+                  note,
+                  style: small.copyWith(color: context.colors.textMuted),
+                ),
+            ],
           ),
         ],
       ),

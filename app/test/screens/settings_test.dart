@@ -316,7 +316,7 @@ void main() {
   testWidgets('goes from the menu to the settings of one project and back', (
     tester,
   ) async {
-    await openApp(tester, at: '/plans');
+    await openApp(tester, at: '/work');
     await tap(tester, RegExp('^Menu'));
     await tap(tester, 'Settings');
     await scrollTo(tester, find.text('form-trial'));
@@ -343,7 +343,7 @@ void main() {
       'restores it', (tester) async {
     final client = stillSample();
     await client.archiveProject('form-trial', archived: true);
-    await openApp(tester, client: client, at: '/plans');
+    await openApp(tester, client: client, at: '/work');
     expect(find.text('form-trial'), findsNothing);
     expect(find.text('Add a How it works section'), findsNothing);
     await openApp(tester, client: client, at: '/thread/how-it-works');
@@ -356,7 +356,7 @@ void main() {
     await scrollTo(tester, find.text('Archived today'));
     await tap(tester, 'Restore form-trial');
     expect(find.text('Archived'), findsNothing);
-    await openApp(tester, client: client, at: '/plans');
+    await openApp(tester, client: client, at: '/work');
     expect(find.text('Add a How it works section'), findsOneWidget);
   });
 

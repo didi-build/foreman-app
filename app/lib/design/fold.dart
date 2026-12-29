@@ -3,10 +3,18 @@ import 'package:material_ui/material_ui.dart';
 
 /// What opens in place under the control that opens it. While it is closed, [child] is not there.
 class Fold extends StatelessWidget {
-  const Fold({required this.isOpen, required this.child, super.key});
+  const Fold({
+    required this.isOpen,
+    required this.child,
+    this.onMoved,
+    super.key,
+  });
 
   final bool isOpen;
   final Widget child;
+
+  /// Called when it has opened or closed.
+  final VoidCallback? onMoved;
 
   @override
   Widget build(BuildContext context) {
@@ -14,6 +22,7 @@ class Fold extends StatelessWidget {
       duration: Motion.quick,
       curve: Motion.ease,
       alignment: Alignment.topCenter,
+      onEnd: onMoved,
       child: isOpen ? child : const SizedBox(width: double.infinity),
     );
   }

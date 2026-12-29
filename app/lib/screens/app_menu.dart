@@ -1,8 +1,12 @@
 import 'package:foreman_app/design/line_icon.dart';
 import 'package:foreman_app/design/page_header.dart';
 import 'package:foreman_app/design/side_menu.dart';
+import 'package:foreman_app/design/work_card.dart';
+import 'package:foreman_app/screens/client_scope.dart';
+import 'package:foreman_app/screens/error_line.dart';
 import 'package:foreman_app/screens/paths.dart';
-import 'package:foreman_app/workspace/personas.dart';
+import 'package:foreman_app/screens/runs_commands.dart';
+import 'package:foreman_app/screens/work_actions.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:foreman_app/workspace/work.dart';
 import 'package:go_router/go_router.dart';
@@ -18,32 +22,32 @@ HeaderAction openMenu(BuildContext context, Workspace workspace) =>
     );
 
 /// Every section of the app, every project and every open thread.
-class AppMenu extends StatelessWidget {
+class AppMenu extends StatefulWidget {
   const AppMenu(this.workspace, {super.key});
 
   final Workspace workspace;
 
   @override
+  State<AppMenu> createState() => _AppMenuState();
+}
+
+class _AppMenuState extends State<AppMenu> with RunsCommands {
+  @override
   Widget build(BuildContext context) {
+    final workspace = widget.workspace;
     final close = Scaffold.of(context).closeDrawer;
-    VoidCallback open(String path) => () {
+    void open(String path) {
       close();
       context.go(path);
-    };
-
-    MenuThread thread(Work work) {
-      final status = statusOf(work, paused: isPaused(workspace, work));
-      return MenuThread(
-        work.title,
-        detail: _withHeldUp(
-          _detailOf(work, status),
-          heldUpBy(workspace, work).length,
-        ),
-        personas: work.need == null ? [status.persona] : personasWaiting(work),
-        progress: status.progress,
-        onOpen: open(Paths.thread(work.id)),
-      );
     }
+
+    final ClientScope(:client, :openPage) = ClientScope.of(context);
+    final actions = WorkActions.through(
+      client,
+      run: run,
+      openPage: openPage,
+      openThread: (workId) => open(Paths.thread(workId)),
+    );
 
     MenuThreads? threads(String title, Turn turn) {
       final works = [
@@ -52,53 +56,47 @@ class AppMenu extends StatelessWidget {
       ];
       return works.isEmpty
           ? null
-          : MenuThreads(title, turn: turn, threads: works.map(thread).toList());
+          : MenuThreads(title, [
+              for (final Work(:id) in works)
+                WorkCardFor(
+                  id,
+                  key: ValueKey(id),
+                  workspace: workspace,
+                  actions: actions,
+                  look: WorkCardLook.brief,
+                ),
+            ]);
     }
 
     return SideMenu(
-      onChat: open(Paths.chat),
+      onChat: () => open(Paths.chat),
       threads: [
         ?threads('Waiting for you', Turn.didi),
         ?threads('The team is on it', Turn.team),
         ?threads('Blocked', Turn.otherWork),
         ?threads('Not moving now', Turn.nobody),
       ],
-      needsMe: MenuItem(
-        'Needs me',
+      work: MenuItem(
+        'Work',
         count: needingDidi(workspace).length,
-        onOpen: open(Paths.needsMe()),
+        waiting: everyoneWaiting(workspace),
+        onOpen: () => open(Paths.work()),
       ),
-      plans: MenuItem('Plans', onOpen: open(Paths.plans())),
-      insights: MenuItem('Insights', onOpen: open(Paths.insights)),
-      settings: MenuItem('Settings', onOpen: open(Paths.settings)),
+      insights: MenuItem('Insights', onOpen: () => open(Paths.insights)),
+      settings: MenuItem('Settings', onOpen: () => open(Paths.settings)),
       projects: [
         for (final Project(:id, :name) in workspace.projects)
           MenuItem(
             name,
             count: needingDidi(workspace, id).length,
-            waiting: _waitingIn(id),
-            onOpen: open(Paths.plans(id)),
+            waiting: everyoneWaiting(workspace, id),
+            onOpen: () => open(Paths.work(id)),
           ),
       ],
+      error: switch (commandError) {
+        null => null,
+        final error => ErrorLine(error),
+      },
     );
   }
-
-  List<Persona> _waitingIn(String projectId) => {
-    for (final work in needingDidi(workspace, projectId))
-      ...personasWaiting(work),
-  }.toList();
-
-  /// What other plans wait for is worth knowing before the thread is opened.
-  String _withHeldUp(String detail, int plans) => switch (plans) {
-    0 => detail,
-    1 => 'Holds up 1 plan. $detail',
-    _ => 'Holds up $plans plans. $detail',
-  };
-
-  String _detailOf(Work work, WorkStatus status) => switch (work.need) {
-    OpenRequests(requests: [_]) => '1 answer needed',
-    OpenRequests(:final requests) => '${requests.length} answers needed',
-    null when status.active && status.progress != null => status.phase,
-    _ => status.text,
-  };
 }
