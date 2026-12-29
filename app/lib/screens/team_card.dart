@@ -51,8 +51,6 @@ class TeamCard extends StatelessWidget {
             Slide('Sent back by Quality', _Reviews(team)),
             if (totals.isNotEmpty) ...[
               Slide('Runs that finish, by model', _Runs(totals)),
-              if (team.modelTest.isNotEmpty)
-                Slide('Weekly model test', _ModelTests(team.modelTest)),
               Slide(
                 'Cost per persona',
                 _Costs(totals, weeks: team.reviews.length),
@@ -158,34 +156,6 @@ class _Runs extends StatelessWidget {
       const QuietNote(
         'A clue, not a verdict: the models had different work, and fewer than '
         '30 runs is too few to be sure.',
-      ),
-    ],
-  );
-}
-
-class _ModelTests extends StatelessWidget {
-  const _ModelTests(this.tests);
-
-  final List<ModelTest> tests;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: Space.s3,
-    children: [
-      Text('Weekly model test', style: context.text.titleMedium),
-      BarList(full: 1, [
-        for (final ModelTest(:model, :correct, :total, :usd) in tests)
-          Bar(
-            label: modelName(model),
-            detail: '${formatUsd(usd)} for the test',
-            value: correct / total,
-            text: '$correct of $total',
-          ),
-      ]),
-      const QuietNote(
-        'Every model gets the same cases, so this is the fair comparison. It '
-        'has cases for Quality and Product only.',
       ),
     ],
   );

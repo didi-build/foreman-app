@@ -174,6 +174,11 @@ faster while they work. Reduced motion is always respected and stops all of it.
     tax (foreman D-649).
   - Quality tells how the team does, which answers one question, "Is the team set up well?", and
     says what its numbers cannot tell. The reason for the answer shows before the card opens.
+  - The team tells which model is best for which job, from the weekly model test. Didi picked this
+    from three drawings on 2026-12-29. Closed, each job shows the model in use and its score, and
+    names another model only when that one did clearly better. Opened, it is the scores by job, then
+    score and price, then the weeks. A model keeps its colour in all three, and Claude is grey. It
+    says when there are too few answers to compare.
   - Platform tells how the servers do: the memory in use and the idle time of each over 7 days (a tap
     picks other hours), with each server's highest memory in those days as a share and its time.
     Below it is a carousel of the servers: the price, the size and what runs on each.
