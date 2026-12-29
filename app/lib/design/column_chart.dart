@@ -155,6 +155,37 @@ class _ColumnChartState extends State<ColumnChart> {
   }
 }
 
+/// The shape of a [ColumnChart] in little room: no amounts, no dates and nothing to touch.
+class MiniColumnChart extends StatelessWidget {
+  const MiniColumnChart({required this.name, required this.columns, super.key});
+
+  /// What the chart shows, for a screen reader.
+  final String name;
+  final List<ChartColumn> columns;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: name,
+    child: SizedBox(
+      height: 72,
+      child: LayoutBuilder(
+        builder: (context, constraints) => CustomPaint(
+          size: constraints.biggest,
+          painter: _ChartPainter(
+            columns: columns,
+            top: columns.fold(
+              0,
+              (most, column) => math.max(most, column.total),
+            ),
+            plot: Offset.zero & constraints.biggest,
+            gridColor: context.colors.line,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 /// The distance between two grid lines: 1, 2 or 5 of a power of ten, for two or three lines.
 double _stepFor(double largest) {
   if (largest <= 0) return 1;
@@ -173,13 +204,13 @@ double _stepFor(double largest) {
 class _ChartPainter extends CustomPainter {
   _ChartPainter({
     required this.columns,
-    required this.lines,
-    required this.dates,
     required this.top,
-    required this.gutter,
     required this.plot,
-    required this.touched,
     required this.gridColor,
+    this.lines = const [],
+    this.dates = const [],
+    this.gutter = 0,
+    this.touched,
   });
 
   final List<ChartColumn> columns;
@@ -208,7 +239,7 @@ class _ChartPainter extends CustomPainter {
     for (final (index, column) in columns.indexed) {
       _paintColumn(canvas, column, plot.left + slot * index, slot, index);
     }
-    _paintDates(canvas, slot);
+    if (dates.isNotEmpty) _paintDates(canvas, slot);
   }
 
   void _paintColumn(

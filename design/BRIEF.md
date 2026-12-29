@@ -141,23 +141,28 @@ faster while they work. Reduced motion is always respected and stops all of it.
   - What closes or archives says so for a few seconds in a pill over the end of the page, with
     "Undo".
   - Insights is its own section. Each part says what it does not cover.
-  - Insights opens with one card of all costs, by day and by part. Didi approved this on
-    2026-12-28.
-  - Everything in Insights opens in place, never on a page of its own. What has several graphs shows
-    them as a carousel: a swipe or an arrow shows the next. Didi asked for this on 2026-12-28.
+  - Insights is told by the team, which Didi picked from four looks on 2026-12-29. Each card is in a
+    persona's colour, with their character, one sentence in their words and a small graph. The
+    sentence is made from the numbers, and says so when it is too early or nothing was measured.
+  - Everything in Insights opens in place, never on a page of its own: the details take the place of
+    the small graph. What has several graphs shows them as a carousel: a swipe or an arrow shows the
+    next. Didi asked for this on 2026-12-28.
+  - Foreman tells what everything costs. Opened, it is all costs by day and by part.
   - "Models" opens graphs of spending, requests and tokens. The projects are filters above them, and
     none switched on means everything. A touch on a column shows its amount. A model keeps its
     colour when a filter changes.
-  - "DigitalOcean" opens a carousel with its own bill for the month, the memory in use and the
-    idle time of each server over 7 days (a tap picks other hours), with
-    each server's highest memory in those days as a share and its time. Below it is a carousel of the
-    servers: the price, the size and what runs on each. Its cost in the overview is the real bill
-    with tax (foreman D-649).
-  - Team Insights answers one question, "Is the team set up well?", and says what its numbers cannot
-    tell. The reason for the answer shows before the card opens. Didi approved it on 2026-12-28.
-  - The daily report is a line for each measure over the days, each on its own scale because their
-    units differ. A touch on a day shows its details, and the newest day is chosen at first. The
-    number that waits for Didi is the live one.
+  - "DigitalOcean" opens its own bill for the month. Its cost in the overview is the real bill with
+    tax (foreman D-649).
+  - Quality tells how the team does, which answers one question, "Is the team set up well?", and
+    says what its numbers cannot tell. The reason for the answer shows before the card opens.
+  - The servers have a card with the memory in use and the idle time of each server over 7 days (a
+    tap picks other hours), with each server's highest memory in those days as a share and its time.
+    Below it is a carousel of the servers: the price, the size and what runs on each. The card has no
+    character until the persona who looks after the servers is in the app. Didi does not want
+    Developer to tell it (2026-12-29).
+  - Product tells how much waits for Didi, which is the live number. Opened, the daily report is a
+    line for each measure over the days, each on its own scale because their units differ. A touch on
+    a day shows its details, and the newest day is chosen at first.
   - A setting whose alert is not built says so.
 - Network states are part of the design: offline, a message waiting to send, and the chat catching
   up. They come with the real service.

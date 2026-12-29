@@ -51,6 +51,22 @@ Future<void> tap(WidgetTester tester, Pattern label) async {
   await tester.pumpAndSettle();
 }
 
+/// Scrolls a page until [found] is on it.
+Future<void> scrollTo(WidgetTester tester, Finder found) async {
+  await tester.scrollUntilVisible(
+    found,
+    200,
+    scrollable: find
+        .byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable &&
+              widget.axisDirection == AxisDirection.down,
+        )
+        .first,
+  );
+  await tester.pumpAndSettle();
+}
+
 Future<void> send(WidgetTester tester, String text) async {
   await tester.enterText(find.byType(TextField).hitTestable(), text);
   await tester.pump();

@@ -41,41 +41,49 @@ List<PersonaTotal> personaTotals(Team team) => [
       ),
 ];
 
-/// The answer to "Is the team set up well?": in short, and why.
-({String answer, String why}) teamVerdict(Team team) {
+/// Whether the team is set up well, in Quality's words, and why.
+({String sentence, String why}) teamVerdict(Team team) {
   final (passed: _, :sentBack, all: reviews) = reviewTotals(team);
+  final hasReviews = reviews >= enoughReviews;
   final personas = [
     for (final total in personaTotals(team))
       if (total.ended >= enoughRuns) total,
   ]..sort((a, b) => _share(a).compareTo(_share(b)));
-  if (reviews < enoughReviews && personas.isEmpty) {
+  if (!hasReviews && personas.isEmpty) {
     return (
-      answer: 'Too early to say',
+      sentence: 'It is too early to say how the team does.',
       why: 'There are too few reviews and runs so far.',
     );
   }
-  final back = reviews < enoughReviews ? 0.0 : sentBack / reviews;
   final weakest = personas.firstOrNull;
-  final problems = [
-    if (back >= 0.5)
-      'most work comes back from Quality'
-    else if (back >= _comingBackOften)
-      'Quality sent back $sentBack of $reviews reviews',
-    if (weakest != null && _share(weakest) < _finishingWell)
+  final comesBack = hasReviews && sentBack / reviews >= _comingBackOften;
+  final endsEarly = weakest != null && _share(weakest) < _finishingWell;
+  final reasons = [
+    if (comesBack) '$sentBack of $reviews reviews came back',
+    if (endsEarly)
       '${weakest.ended - weakest.finished} of ${weakest.ended} '
           '${weakest.persona.displayName} runs ended without a result',
   ];
-  if (problems.isEmpty) {
-    return (
-      answer: 'So far, yes',
-      why: 'Little work comes back, and most runs finish.',
-    );
-  }
-  final why = problems.join(', and ');
   return (
-    answer: 'Not yet',
-    why: '${why[0].toUpperCase()}${why.substring(1)}.',
+    sentence: [
+      if (hasReviews) 'I sent back ${_partOf(sentBack, reviews)} reviews.',
+      reasons.isEmpty
+          ? 'The team is set up well so far.'
+          : 'The team is not set up well yet.',
+    ].join(' '),
+    why: reasons.isEmpty
+        ? 'Little work comes back, and most runs finish.'
+        : '${reasons.join(', and ')}.',
   );
+}
+
+/// "1 in 3" when that is close enough, or else "20 of 47".
+String _partOf(int part, int all) {
+  if (part == 0) return 'none of $all';
+  final every = (all / part).round();
+  return every > 1 && (part / all - 1 / every).abs() < 0.02
+      ? '1 in $every'
+      : '$part of $all';
 }
 
 double _share(PersonaTotal total) => total.finished / total.ended;
