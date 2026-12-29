@@ -1,4 +1,4 @@
-/// The people in every chat: Foreman, who runs the main chat, the four personas (ADR 0119), and the
+/// The people in every chat: Foreman, who runs the main chat, the personas (ADR 0119), and the
 /// team, when they decided something together.
 enum Persona {
   foreman('Foreman'),
@@ -6,6 +6,7 @@ enum Persona {
   designer('Designer'),
   developer('Developer'),
   quality('Quality'),
+  platform('Platform'),
   team('The team');
 
   const Persona(this.displayName);

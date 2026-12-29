@@ -48,6 +48,7 @@ Avoid:
   | Designer  | #F58BD0 | #B3195D                  | #FF8DBD                 |
   | Developer | #6AA2FF | #1D4FD8                  | #93B4FF                 |
   | Quality   | #4FCF86 | #13733A                  | #74D699                 |
+  | Platform  | #35C4CF | #0B6870                  | #6FD6DE                 |
 
   A persona's bubbles are its tint mixed into the card colour, 30 percent in light and 20 in dark.
   A work card's edge and progress take the colour of whoever is on it now. Didi's own messages and
@@ -57,7 +58,8 @@ Avoid:
   then orange, and grey for the rest (`chartColors` in `tokens.dart`). They were checked for colour blindness, and each
   is at least 3:1 on a card. The list under a chart names them.
 - Characters: Locked. Each persona is a blob character with one accessory: Foreman's hard hat,
-  Product's leaf, the Designer's beret, the Developer's headphones and Quality's glasses. A thread
+  Product's leaf, the Designer's beret, the Developer's headphones, Quality's glasses and
+  Platform's tool belt (added 2026-12-29). A thread
   with more than one persona shows them stacked.
 - Typeface: Locked. Nunito, part of the same look, shipped inside the app so it opens with no network, with
   the system fonts behind it. Body text is 16 pixels at the phone's default text size.

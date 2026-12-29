@@ -50,6 +50,7 @@ class ForemanColors extends ThemeExtension<ForemanColors> {
       Persona.designer: Color(0xFFB3195D),
       Persona.developer: Color(0xFF1D4FD8),
       Persona.quality: Color(0xFF13733A),
+      Persona.platform: Color(0xFF0B6870),
       Persona.team: Color(0xFF5F5480),
     },
   );
@@ -77,6 +78,7 @@ class ForemanColors extends ThemeExtension<ForemanColors> {
       Persona.designer: Color(0xFFFF8DBD),
       Persona.developer: Color(0xFF93B4FF),
       Persona.quality: Color(0xFF74D699),
+      Persona.platform: Color(0xFF6FD6DE),
       Persona.team: Color(0xFFC3B8E6),
     },
   );
@@ -87,6 +89,7 @@ class ForemanColors extends ThemeExtension<ForemanColors> {
     Persona.designer: Color(0xFFF58BD0),
     Persona.developer: Color(0xFF6AA2FF),
     Persona.quality: Color(0xFF4FCF86),
+    Persona.platform: Color(0xFF35C4CF),
     Persona.team: Color(0xFFB3A6DC),
   };
 

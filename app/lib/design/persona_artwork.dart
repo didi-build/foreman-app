@@ -70,7 +70,7 @@ ArtworkShape _lensRim(Offset center) => _line(
 /// How much of the square each of the team's four faces takes. They overlap a little.
 const double _teamFace = 0.54;
 
-/// The four personas, two over two.
+/// Four of the personas, two over two. A fifth face would be too small to tell apart.
 PersonaArtwork _together(List<PersonaArtwork> four) {
   const step = artworkSize * (1 - _teamFace);
   final places = [
@@ -187,5 +187,22 @@ final Map<Persona, PersonaArtwork> _characters = {
       _line(svgPath('M20 37h8'), 2, faceColor),
     ],
     eyes: const [Offset(17.6, 26), Offset(30.4, 26)],
+  ),
+  Persona.platform: PersonaArtwork(
+    shapes: [
+      _fill(
+        'M24 7c10 0 17 6 18 16 1 8 2 12 1 16-1 4-5 5-19 5S6 43 5 39c-1-4 0-8 1-16C7 13 14 7 24 7Z',
+        0xFF35C4CF,
+      ),
+      _smile(24, 27),
+      _fill(
+        'M4.7 33.5c12 2.5 26.6 2.5 38.6 0l0.1 5.5c-12 2.5-26.8 2.5-38.8 0Z',
+        0xFF0E6570,
+      ),
+      _bar(const Rect.fromLTWH(19.5, 33, 9, 8.5), 2.5, 0xFFFFD27A),
+      _line(svgPath('M12 40.5l0-9'), 3, const Color(0xFFD9E3E6)),
+      _line(svgPath('M36 40.5l0-8'), 3.4, const Color(0xFFFF9A5C)),
+    ],
+    eyes: const [Offset(18, 21), Offset(30, 21)],
   ),
 };
