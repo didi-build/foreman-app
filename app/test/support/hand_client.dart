@@ -1,4 +1,6 @@
 import 'package:foreman_app/workspace/client.dart';
+import 'package:foreman_app/workspace/sample/sample_team_guide.dart';
+import 'package:foreman_app/workspace/team_guide.dart';
 import 'package:foreman_app/workspace/types.dart';
 
 /// A client a test drives by hand: it says what the test tells it to, and takes or refuses every
@@ -31,6 +33,12 @@ class HandClient implements ForemanClient {
     _onTrouble = onTrouble;
     if (workspace case final workspace?) onUpdate(workspace);
     return () {};
+  }
+
+  @override
+  Future<TeamGuide> readTeamGuide() async {
+    await _take('team guide');
+    return sampleTeamGuide;
   }
 
   @override

@@ -46,6 +46,7 @@ const _team = {
   Persona.designer: 'Draws the screens and how it feels',
   Persona.developer: 'Builds it and keeps the code clean',
   Persona.quality: 'Tests it and tries to break it',
+  Persona.platform: 'Looks after the servers and the deploys',
 };
 
 /// What holds for every project.

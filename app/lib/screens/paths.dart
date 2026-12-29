@@ -17,6 +17,7 @@ abstract final class Paths {
   static const signedIn = '/signed-in';
 
   static const passkeys = '/settings/passkeys';
+  static const team = '/team';
   static const insights = '/insights';
   static const settings = '/settings';
   static const log = '/settings/log';

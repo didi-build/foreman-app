@@ -48,6 +48,7 @@ class SideMenu extends StatelessWidget {
     required this.threads,
     required this.work,
     required this.insights,
+    required this.team,
     required this.settings,
     required this.projects,
     this.error,
@@ -58,6 +59,7 @@ class SideMenu extends StatelessWidget {
   final List<MenuThreads> threads;
   final MenuItem work;
   final MenuItem insights;
+  final MenuItem team;
   final MenuItem settings;
   final List<MenuItem> projects;
 
@@ -94,7 +96,15 @@ class SideMenu extends StatelessWidget {
                   const SizedBox(height: _gap),
                   _WorkTile(work, threads: threads),
                   const SizedBox(height: _gap),
-                  _SectionTile(insights, icon: LineIcons.insights),
+                  _TileGrid(
+                    tiles: [
+                      _SectionTile(
+                        insights,
+                        mark: const LineIcon(LineIcons.insights),
+                      ),
+                      _SectionTile(team, mark: const _TeamFaces()),
+                    ],
+                  ),
                   if (needing.isEmpty)
                     const SizedBox(height: _gap)
                   else ...[
@@ -251,7 +261,7 @@ class _WorkTileState extends State<_WorkTile> {
                     corners: Corners.card,
                     child: _SectionFace(
                       item,
-                      icon: LineIcons.work,
+                      mark: const LineIcon(LineIcons.work),
                       note: open == 0 ? null : '$open open',
                     ),
                   ),
@@ -325,10 +335,10 @@ class _ThreadsHeading extends StatelessWidget {
 
 /// One of the app's sections.
 class _SectionTile extends StatelessWidget {
-  const _SectionTile(this.item, {required this.icon});
+  const _SectionTile(this.item, {required this.mark});
 
   final MenuItem item;
-  final LineIcons icon;
+  final Widget mark;
 
   @override
   Widget build(BuildContext context) => Tappable(
@@ -337,16 +347,16 @@ class _SectionTile extends StatelessWidget {
     color: context.colors.card,
     border: BorderSide(color: context.colors.line),
     corners: Corners.card,
-    child: _SectionFace(item, icon: icon),
+    child: _SectionFace(item, mark: mark),
   );
 }
 
 /// What a section's tile shows.
 class _SectionFace extends StatelessWidget {
-  const _SectionFace(this.item, {required this.icon, this.note});
+  const _SectionFace(this.item, {required this.mark, this.note});
 
   final MenuItem item;
-  final LineIcons icon;
+  final Widget mark;
 
   /// Said after the section's name.
   final String? note;
@@ -365,7 +375,7 @@ class _SectionFace extends StatelessWidget {
           Row(
             spacing: Space.s2,
             children: [
-              LineIcon(icon),
+              mark,
               const Spacer(),
               PersonaStack(waiting, edge: context.colors.card),
               CountBadge(count, isLarge: true),
@@ -386,6 +396,25 @@ class _SectionFace extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Everyone who does the work. Foreman is on the Chat tile.
+class _TeamFaces extends StatelessWidget {
+  const _TeamFaces();
+
+  @override
+  Widget build(BuildContext context) => PersonaStack(
+    const [
+      Persona.product,
+      Persona.designer,
+      Persona.developer,
+      Persona.quality,
+      Persona.platform,
+    ],
+    edge: context.colors.card,
+    size: PersonaAvatarSize.tiny,
+    overlap: 8,
+  );
 }
 
 class _ProjectsHeading extends StatelessWidget {

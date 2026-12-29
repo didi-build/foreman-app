@@ -83,6 +83,7 @@ class _AppMenuState extends State<AppMenu> with RunsCommands {
         onOpen: () => open(Paths.work()),
       ),
       insights: MenuItem('Insights', onOpen: () => open(Paths.insights)),
+      team: MenuItem('Team', onOpen: () => open(Paths.team)),
       settings: MenuItem('Settings', onOpen: () => open(Paths.settings)),
       projects: [
         for (final Project(:id, :name) in workspace.projects)
