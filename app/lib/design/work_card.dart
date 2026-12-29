@@ -359,7 +359,11 @@ class _RowSurface extends StatelessWidget {
     final isBrief = look == WorkCardLook.brief;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: isBrief && !isOpen ? null : colors.card,
+        color: !isBrief
+            ? colors.card
+            : isOpen
+            ? colors.soft
+            : null,
         border: isBrief
             ? null
             : needsDidi

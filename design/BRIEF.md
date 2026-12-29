@@ -12,7 +12,7 @@ written here as Locked.
   screen and opens with no network.
 - Didi comes to do three things: talk an idea through with the team, see what needs them, and
   follow the work through to staging.
-- Sections, in the menu: Chat with its open threads, Work, Insights, each project, and Settings.
+- Sections, in the menu: Chat, Work with its open threads, Insights, each project, and Settings.
 
 ## 2. Personality
 
@@ -120,8 +120,9 @@ faster while they work. Reduced motion is always respected and stops all of it.
   - Every page has the header of the chat: the menu on the left, no line under it and no settings
     on the right, as Didi asked on 2026-12-28. A page that another page opens, such as a thread or
     one project's settings, has the way back in place of the menu.
-  - The menu is tiles, as Didi picked on 2026-12-28. The Chat tile opens in place to its open
-    threads. A project that needs Didi is a short tile, with who waits, and the quiet projects fold
+  - The menu is tiles, as Didi picked on 2026-12-28. An arrow on the Work
+    tile opens the open threads in place, as Didi asked on 2026-12-29; the rest of the tile leads to
+    the Work page, and the Chat tile only to the chat. A project that needs Didi is a short tile, with who waits, and the quiet projects fold
     under them. When no project needs Didi there is no "Projects" heading, only the folded row, as
     Didi asked on 2026-12-29. A thread shows every persona who waits, and a title that is too long slides to its
     end and back once and can be swiped. Settings stays at the

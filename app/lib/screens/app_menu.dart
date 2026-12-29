@@ -56,20 +56,16 @@ class _AppMenuState extends State<AppMenu> with RunsCommands {
       ];
       return works.isEmpty
           ? null
-          : MenuThreads(
-              title,
-              turn: turn,
-              threads: [
-                for (final Work(:id) in works)
-                  WorkCardFor(
-                    id,
-                    key: ValueKey(id),
-                    workspace: workspace,
-                    actions: actions,
-                    look: WorkCardLook.brief,
-                  ),
-              ],
-            );
+          : MenuThreads(title, [
+              for (final Work(:id) in works)
+                WorkCardFor(
+                  id,
+                  key: ValueKey(id),
+                  workspace: workspace,
+                  actions: actions,
+                  look: WorkCardLook.brief,
+                ),
+            ]);
     }
 
     return SideMenu(

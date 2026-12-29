@@ -42,7 +42,7 @@ Future<void> talkAbout(WidgetTester tester, String title) async {
 
 Future<void> openThreadFromMenu(WidgetTester tester, String title) async {
   await tap(tester, RegExp('^Menu'));
-  await tap(tester, 'Open threads');
+  await tap(tester, 'Open work');
   await tap(tester, RegExp('^$title'));
   await tap(tester, 'Talk about it');
 }

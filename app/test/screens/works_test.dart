@@ -14,7 +14,7 @@ import '../support/screen_images.dart';
 /// The menu with everything in it unfolded.
 Future<void> openWholeMenu(WidgetTester tester) async {
   await tap(tester, RegExp('^Menu'));
-  await tap(tester, 'Open threads');
+  await tap(tester, 'Open work');
   await tester.drag(find.byType(Drawer), const Offset(0, -600));
   await tester.pumpAndSettle();
   await tap(tester, '2 quiet projects');
@@ -75,14 +75,14 @@ void main() {
     }
   });
 
-  testWidgets('opens a thread in place in the Chat tile, then its chat', (
+  testWidgets('opens a thread in place in the Work tile, then its chat', (
     tester,
   ) async {
     final thread = RegExp('^Dark theme\\. ');
     await openApp(tester);
     await tap(tester, RegExp('^Menu'));
     expect(control(thread).hitTestable(), findsNothing);
-    await tap(tester, 'Open threads');
+    await tap(tester, 'Open work');
     await tap(tester, thread);
     expect(control('Thread'), findsNothing);
     await tap(tester, 'Talk about it');
@@ -114,8 +114,8 @@ void main() {
   testWidgets('sorts the open threads by whose turn it is', (tester) async {
     await openApp(tester, client: HandClient(workspace: busyWorkspace()));
     await tap(tester, RegExp('^Menu'));
-    expect(find.text('4 wait for you, 7 open'), findsOneWidget);
-    await tap(tester, 'Open threads');
+    expect(find.text('7 open'), findsOneWidget);
+    await tap(tester, 'Open work');
     for (final label in [
       'Waiting for you\n4',
       '$longTitle, needs you. 2 answers needed',
@@ -138,7 +138,7 @@ void main() {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures();
     await tester.pump();
-    await tester.tap(control('Open threads').hitTestable());
+    await tester.tap(control('Open work').hitTestable());
     await tester.pump();
     final title = find.descendant(
       of: find.byType(SlidingText),
@@ -163,7 +163,7 @@ void main() {
   ) async {
     await openApp(tester, client: HandClient(workspace: busyWorkspace()));
     await tap(tester, RegExp('^Menu'));
-    await tap(tester, 'Open threads');
+    await tap(tester, 'Open work');
     final title = find.descendant(
       of: find.byType(SlidingText),
       matching: find.text(longTitle),
@@ -445,7 +445,7 @@ void main() {
       await openApp(tester, brightness: brightness);
       await tap(tester, RegExp('^Menu'));
       await expectScreen(tester, 'menu-$look');
-      await tap(tester, 'Open threads');
+      await tap(tester, 'Open work');
       await tap(tester, '2 quiet projects');
       await expectScreen(tester, 'menu-open-$look');
       await openApp(
@@ -455,7 +455,7 @@ void main() {
       );
       await tap(tester, RegExp('^Menu'));
       await expectScreen(tester, 'menu-busy-$look');
-      await tap(tester, 'Open threads');
+      await tap(tester, 'Open work');
       await expectScreen(tester, 'menu-busy-open-$look');
       await tap(tester, RegExp('^Export the graphs'));
       await expectScreen(tester, 'menu-item-open-$look');
