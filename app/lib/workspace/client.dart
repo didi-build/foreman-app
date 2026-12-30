@@ -66,6 +66,10 @@ abstract interface class ForemanClient {
   /// Starts a plan that Didi approved without waiting for the work it names.
   Future<void> startAnyway(String workId);
 
+  /// Creates the project on the card of that message, or goes on with one that stopped. Fails when
+  /// the card was replaced since.
+  Future<void> createProject(String messageId);
+
   /// Answers an open request. Fails when it was answered or replaced in the meantime.
   Future<void> answerRequest(String requestId, Answer answer);
 

@@ -58,6 +58,9 @@ class HandClient implements ForemanClient {
       _take('build $workId $planVersion');
 
   @override
+  Future<void> createProject(String messageId) => _take('create $messageId');
+
+  @override
   Future<void> startAnyway(String workId) => _take('start anyway $workId');
 
   @override

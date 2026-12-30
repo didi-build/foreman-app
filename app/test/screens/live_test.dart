@@ -26,6 +26,7 @@ void main() {
     WidgetTester tester, {
     String? at,
     Brightness brightness = Brightness.light,
+    double textScale = 1,
     Future<void> Function(Uri)? openPage,
   }) async {
     final live = service.connect(way);
@@ -35,6 +36,7 @@ void main() {
       client: live,
       account: live,
       brightness: brightness,
+      textScale: textScale,
       openPage: openPage,
     );
   }
@@ -793,6 +795,119 @@ void main() {
     });
   });
 
+  group('a new project', () {
+    /// The main chat with Product's card, changed by [over].
+    void proposes([Map<String, Object?> over = const {}]) =>
+        service.workspace = {
+          ...serviceExample,
+          'conversations': _conversations(
+            main: [
+              {
+                'kind': 'didi',
+                'id': 'd1',
+                'text':
+                    'I want an app where my garden club shares notes and '
+                    'photos of their plants',
+              },
+              {
+                'kind': 'persona',
+                'id': 'n1',
+                'persona': 'product',
+                'text':
+                    'That needs a project of its own. Here is what I would '
+                    'set up. Is the name right?',
+                'card': {..._gardenNotes, ...over},
+              },
+            ],
+          ),
+          'works': <Object>[],
+        };
+
+    testWidgets('is made from one tap on its card', (tester) async {
+      proposes();
+      await open(tester);
+      expect(find.text('garden-notes.didi.build'), findsOneWidget);
+      await expectTappable(tester);
+      await tap(tester, 'Create project');
+      expect(_sentTo(service, 'projects/create'), [
+        {'messageId': 'n1'},
+      ]);
+      proposes(_making);
+      await wait(tester);
+      expect(find.text('Create project'), findsNothing);
+      expect(find.bySemanticsLabel('Code repository: done'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Web address: not there yet'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('changes by talking about it', (tester) async {
+      proposes();
+      await open(tester);
+      await tap(tester, 'Change');
+      expect(tester.testTextInput.isVisible, isTrue);
+      expect(_sentTo(service, 'projects/create'), isEmpty);
+      proposes({'state': 'replaced'});
+      await wait(tester);
+      expect(find.text('Project updated below'), findsOneWidget);
+      expect(find.text('Create project'), findsNothing);
+    });
+
+    testWidgets('says so when its card was replaced before the tap', (
+      tester,
+    ) async {
+      proposes();
+      await open(tester);
+      service.answer = (request) async => request.method == 'POST'
+          ? http.Response('', 409)
+          : await service.holdsUntilChanged(request);
+      await tap(tester, 'Create project');
+      expect(find.textContaining('This project has changed.'), findsOneWidget);
+      expect(find.text('Create project'), findsOneWidget);
+    });
+
+    testWidgets('goes on after a stop, unless its name is taken', (
+      tester,
+    ) async {
+      proposes(_stopped);
+      await open(tester);
+      await tap(tester, 'Try again');
+      expect(_sentTo(service, 'projects/create'), hasLength(1));
+      proposes({
+        ..._stopped,
+        'problem': {
+          'text': 'This name is already taken. Tell Product another one.',
+          'canTryAgain': false,
+        },
+      });
+      await wait(tester);
+      expect(find.textContaining('already taken'), findsOneWidget);
+      expect(find.text('Try again'), findsNothing);
+    });
+
+    for (final brightness in Brightness.values) {
+      testWidgets('looks right in ${brightness.name}', (tester) async {
+        for (final (name, over) in [
+          ('new-project', const <String, Object?>{}),
+          ('new-project-making', _making),
+          ('new-project-stopped', _stopped),
+          ('new-project-made', _made),
+        ]) {
+          proposes(over);
+          await open(tester, brightness: brightness);
+          await expectScreen(tester, '$name-${brightness.name}');
+        }
+      });
+    }
+
+    testWidgets('looks right with large text', (tester) async {
+      proposes();
+      await open(tester, textScale: 2);
+      await expectScreen(tester, 'new-project-large-text');
+    });
+  });
+
   for (final brightness in Brightness.values) {
     testWidgets('looks right in ${brightness.name}', (tester) async {
       await open(tester, brightness: brightness, at: '/thread/thread-1');
@@ -852,6 +967,48 @@ const _stuck = {
     {'title': 'What happened', 'text': 'The linked file is not there.'},
   ],
   'link': null,
+};
+
+/// A proposed project, as Foreman's service sends it (its test/app-chat.test.ts).
+const _gardenNotes = {
+  'kind': 'newProject',
+  'name': 'Garden Notes',
+  'purpose': 'Shared notes and photos for a garden club.',
+  'address': 'garden-notes.didi.build',
+  'holdsPersonalData': true,
+  'storesFiles': true,
+  'state': 'open',
+  'steps': <Object>[],
+  'problem': null,
+};
+
+const _making = <String, Object?>{
+  'state': 'making',
+  'steps': [
+    {'title': 'Database and photo storage', 'done': true},
+    {'title': 'Code repository', 'done': true},
+    {'title': 'Web address', 'done': false},
+    {'title': 'First version of the site', 'done': false},
+  ],
+};
+
+final _made = <String, Object?>{
+  'state': 'made',
+  'steps': [
+    for (final step in _making['steps']! as List<Map<String, Object>>)
+      {...step, 'done': true},
+  ],
+};
+
+final _stopped = <String, Object?>{
+  ..._making,
+  'state': 'stopped',
+  'problem': {
+    'text':
+        'This did not finish. What is made is kept, and trying again does '
+        'the rest.',
+    'canTryAgain': true,
+  },
 };
 
 final _isUuid = matches(

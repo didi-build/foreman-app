@@ -342,6 +342,15 @@ class LiveClient implements ForemanClient, Account {
     'The plan has changed. Look at the new one first.',
   );
 
+  @override
+  Future<void> createProject(String messageId) => _post(
+    'projects/create',
+    {'messageId': messageId},
+    outdated: const Problem(
+      'This project has changed. Look at the newest card first.',
+    ),
+  );
+
   // Answering
 
   @override

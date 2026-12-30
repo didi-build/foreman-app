@@ -261,10 +261,35 @@ Message _message(_Json message) {
       card: switch (message['card']) {
         {'kind': 'work', 'workId': final String workId} => WorkCardRef(workId),
         {'kind': 'cost'} => const CostCardRef(),
+        final _Json card when card['kind'] == 'newProject' => _newProject(card),
         _ => null,
       },
     ),
   };
+}
+
+NewProject _newProject(_Json card) {
+  final problem = card['problem'] as _Json?;
+  return NewProject(
+    name: card['name'] as String,
+    purpose: card['purpose'] as String,
+    address: card['address'] as String,
+    holdsPersonalData: card['holdsPersonalData'] as bool,
+    storesFiles: card['storesFiles'] as bool,
+    // A state from a newer Foreman offers no button.
+    state: _named(
+      NewProjectState.values,
+      card['state'],
+      otherwise: NewProjectState.making,
+    ),
+    parts: _each(
+      card['steps'],
+      (step) =>
+          ProjectPart(step['title'] as String, done: step['done'] as bool),
+    ),
+    problem: problem?['text'] as String? ?? '',
+    canTryAgain: problem?['canTryAgain'] as bool? ?? false,
+  );
 }
 
 Step _step(_Json step) => Step(

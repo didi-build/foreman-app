@@ -194,3 +194,61 @@ List<Step> atTask(List<Step> steps, int doneTasks) {
 
 int taskCount(List<Step> steps) =>
     steps.fold(0, (count, step) => count + step.tasks.length);
+
+const projectParts = [
+  'Database',
+  'Code repository',
+  'Web address',
+  'First version of the site',
+];
+
+/// Foreman knows a project once its repository is there.
+const recordedAfter = 2;
+
+const _nameWords = 3;
+
+NewProject projectFor(String idea) {
+  final words = RegExp('[a-z0-9]+')
+      .allMatches(idea.toLowerCase())
+      .map((match) => match[0]!)
+      .take(_nameWords);
+  return NewProject(
+    name: [
+      for (final word in words)
+        word.substring(0, 1).toUpperCase() + word.substring(1),
+    ].join(' '),
+    purpose: titleFrom(idea),
+    address: '${words.join('-')}.didi.build',
+    holdsPersonalData: true,
+    storesFiles: false,
+  );
+}
+
+NewProject withPartsDone(NewProject project, int done) => NewProject(
+  name: project.name,
+  purpose: project.purpose,
+  address: project.address,
+  holdsPersonalData: project.holdsPersonalData,
+  storesFiles: project.storesFiles,
+  state: done == projectParts.length
+      ? NewProjectState.made
+      : NewProjectState.making,
+  parts: [
+    for (final (index, title) in projectParts.indexed)
+      ProjectPart(title, done: index < done),
+  ],
+);
+
+Project projectFrom(NewProject made) {
+  final id = made.address.split('.').first;
+  return Project(
+    id: id,
+    name: id,
+    repository: 'didi-build/$id',
+    holdsPersonalData: made.holdsPersonalData,
+    packageRegistries: const ['npm'],
+    hosting: 'Cloudflare',
+    hasFileStorage: made.storesFiles,
+    canArchive: true,
+  );
+}

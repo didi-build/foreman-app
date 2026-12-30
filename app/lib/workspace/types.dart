@@ -391,6 +391,45 @@ class CostCardRef extends ChatCard {
   const CostCardRef();
 }
 
+/// `open` waits for Didi's tap. `replaced` has a newer card below it.
+enum NewProjectState { open, replaced, making, stopped, made }
+
+/// A project the team proposes, and what became of it (Foreman's ADR 0139).
+class NewProject extends ChatCard {
+  const NewProject({
+    required this.name,
+    required this.purpose,
+    required this.address,
+    required this.holdsPersonalData,
+    required this.storesFiles,
+    this.state = NewProjectState.open,
+    this.parts = const [],
+    this.problem = '',
+    this.canTryAgain = false,
+  });
+
+  final String name;
+  final String purpose;
+  final String address;
+  final bool holdsPersonalData;
+  final bool storesFiles;
+  final NewProjectState state;
+
+  /// What it is made of. Empty until Didi's tap.
+  final List<ProjectPart> parts;
+
+  /// Why it stopped. Empty when it did not.
+  final String problem;
+  final bool canTryAgain;
+}
+
+class ProjectPart {
+  const ProjectPart(this.title, {required this.done});
+
+  final String title;
+  final bool done;
+}
+
 sealed class Message {
   const Message(this.id);
 

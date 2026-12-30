@@ -25,6 +25,7 @@ class ChatPage extends StatefulWidget {
     required this.draft,
     required this.actions,
     required this.needsActions,
+    required this.onCreateProject,
     required this.onDraftChanged,
     required this.onSend,
     required this.onTryAgain,
@@ -51,6 +52,7 @@ class ChatPage extends StatefulWidget {
 
   /// For the bar with what needs Didi, over the main chat.
   final WorkActions needsActions;
+  final Future<bool> Function(String messageId) onCreateProject;
   final ValueChanged<String> onDraftChanged;
 
   /// Whether the message was taken.
@@ -111,6 +113,9 @@ class _ChatPageState extends State<ChatPage> {
                     actions: inMainChat
                         ? actions
                         : actions.changingPlanWith(_messageBox.requestFocus),
+                    onCreateProject: widget.onCreateProject,
+                    // A card changes by talking about it.
+                    onChangeProject: _messageBox.requestFocus,
                     onSay: widget.onSend,
                     onTryAgain: widget.onTryAgain,
                     onLoadOlder: widget.onLoadOlder,
