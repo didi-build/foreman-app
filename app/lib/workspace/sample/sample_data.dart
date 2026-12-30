@@ -17,6 +17,25 @@ const _projects = [
     hasFileStorage: false,
     canArchive: true,
     memory: 'You prefer the smallest first version. Costs are shown in small print.',
+    health: Health(
+      mainPasses: true,
+      pullRequests: [
+        PullRequest(
+          number: 71,
+          title: 'build(deps): Bump the actions-patch group with 2 updates',
+          isUpdate: true,
+          passes: true,
+        ),
+        PullRequest(
+          number: 72,
+          title: 'build(deps): Bump the npm-minor group with 3 updates',
+          isUpdate: true,
+          passes: true,
+        ),
+      ],
+      securityHoles: 0,
+      codeFindings: 0,
+    ),
   ),
   Project(
     id: 'form-trial',
@@ -28,6 +47,25 @@ const _projects = [
     hasFileStorage: false,
     canArchive: true,
     memory: 'You already decided against accounts for visitors.',
+    health: Health(
+      mainPasses: true,
+      pullRequests: [
+        PullRequest(
+          number: 35,
+          title: 'build(deps-dev): Bump the npm-minor group with 4 updates',
+          isUpdate: true,
+          passes: false,
+        ),
+        PullRequest(
+          number: 36,
+          title: 'build(deps): Bump the actions-patch group with 2 updates',
+          isUpdate: true,
+          passes: true,
+        ),
+      ],
+      securityHoles: 0,
+      codeFindings: null,
+    ),
   ),
   Project(
     id: 'launchpad',
@@ -38,6 +76,12 @@ const _projects = [
     hosting: 'Cloudflare',
     hasFileStorage: false,
     canArchive: true,
+    health: Health(
+      mainPasses: true,
+      pullRequests: [],
+      securityHoles: 0,
+      codeFindings: 0,
+    ),
   ),
 ];
 

@@ -3,6 +3,7 @@ import 'package:foreman_app/screens/runs_commands.dart';
 import 'package:foreman_app/screens/work_actions.dart';
 import 'package:foreman_app/screens/works_page.dart';
 import 'package:foreman_app/workspace/client.dart';
+import 'package:foreman_app/workspace/health.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,6 +28,14 @@ class WorksScreen extends StatefulWidget {
 }
 
 class _WorksScreenState extends State<WorksScreen> with RunsCommands {
+  /// Didi's own words in the main chat, as a suggestion there would be.
+  Future<void> _askToFix(HealthProblem problem) async {
+    final wasSent = await run(
+      widget.client.sendMessage(mainChat, problem.request),
+    );
+    if (wasSent && mounted) context.go(Paths.chat);
+  }
+
   @override
   Widget build(BuildContext context) {
     return WorksPage(
@@ -41,6 +50,8 @@ class _WorksScreenState extends State<WorksScreen> with RunsCommands {
         openThread: (workId) => context.push(Paths.thread(workId)),
       ).offeringUndo(context, widget.client),
       onFilter: (projectId) => context.go(Paths.work(projectId)),
+      openPage: (page) => run(widget.openPage(page)),
+      onFix: _askToFix,
     );
   }
 }

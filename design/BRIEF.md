@@ -144,6 +144,13 @@ faster while they work. Reduced motion is always respected and stops all of it.
   - Work is one page, which Didi picked on 2026-12-29 in place of Needs me and Plans, because the two
     overlapped. It sorts every plan into Needs you, Proposed, Active, Done and Closed. Each plan is
     there once, and the last two start folded.
+  - On top of Work is the projects' health (foreman ADR 0140), which Didi picked on 2026-12-30 after
+    earlier drawings were too much to take in. The worst thing that is broken is the only large and
+    coloured tile, coral with dark text in light and dark, and "Fix it" asks for it in the main chat
+    in Didi's name. Everything else is a small grey tile: bold when something waits, coral when it is
+    broken too, muted when it is fine or off. In all projects there is one per project; in one
+    project they are Updates, Security and Code scan, and each opens in place. With nothing broken
+    only the small ones show. Three in a row, two or one with large text.
   - An item opens in place, never on a new screen, as Didi asked on 2026-12-29. That holds on the Work
     page, in the menu and in the bar over the chat. What Didi has to answer comes first and the
     details after it, except for a plan, which Didi reads before "Build it". "Talk about it" is the

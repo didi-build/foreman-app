@@ -445,7 +445,7 @@ void main() {
 
       await open('/insights');
       await expectScreen(tester, 'insights-$look');
-      await scrollTo(tester, find.text('Scans come next.'));
+      await scrollTo(tester, control(RegExp('^Product\n')));
       await expectScreen(tester, 'insights-end-$look');
       await open('/insights');
       await tap(tester, RegExp('^Foreman\n'));

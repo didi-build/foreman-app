@@ -15,6 +15,7 @@ class Project {
     this.repository,
     this.canArchive = false,
     this.archivedOn,
+    this.health,
   });
 
   final String id;
@@ -38,6 +39,9 @@ class Project {
   /// The day Didi archived it, as YYYY-MM-DD, or null.
   final String? archivedOn;
 
+  /// What needs a look in its repository. Null until Foreman has looked once.
+  final Health? health;
+
   /// This project with some of it changed. Pass functions, so a value can become null.
   Project copyWith({
     String? Function()? memory,
@@ -53,7 +57,49 @@ class Project {
     repository: repository,
     canArchive: canArchive,
     archivedOn: archivedOn == null ? this.archivedOn : archivedOn(),
+    health: health,
   );
+}
+
+/// What needs a look in a project's repository (Foreman's ADR 0140).
+class Health {
+  const Health({
+    required this.mainPasses,
+    required this.pullRequests,
+    required this.securityHoles,
+    required this.codeFindings,
+  });
+
+  /// Null while the checks run, or without any.
+  final bool? mainPasses;
+
+  /// Oldest first.
+  final List<PullRequest> pullRequests;
+
+  /// The serious ones. Null when GitHub does not look for them.
+  final int? securityHoles;
+
+  /// The serious ones. Null when there is no code scan.
+  final int? codeFindings;
+}
+
+/// One that is open and belongs to no plan.
+class PullRequest {
+  const PullRequest({
+    required this.number,
+    required this.title,
+    required this.isUpdate,
+    required this.passes,
+  });
+
+  final int number;
+  final String title;
+
+  /// A version update that GitHub proposes by itself.
+  final bool isUpdate;
+
+  /// Null while its checks run, or without any.
+  final bool? passes;
 }
 
 enum TaskState { todo, active, done }

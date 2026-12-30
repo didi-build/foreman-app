@@ -96,6 +96,10 @@ class ForemanColors extends ThemeExtension<ForemanColors> {
   /// The focus ring, the same in both.
   static const focus = Color(0xFF3B82F6);
 
+  /// The one large tile for what is broken, and the text on it, the same in both.
+  static const alarm = Color(0xFFFF9B93);
+  static const onAlarm = Color(0xFF231C22);
+
   /// What dims the page behind the menu, the same in both.
   static const scrim = Color(0x77000000);
 
@@ -189,6 +193,7 @@ abstract final class FontSizes {
   static const double body = 16;
   static const double heading = 18;
   static const double figure = 24;
+  static const double alarm = 27;
 }
 
 const _fontFamily = 'Nunito';
