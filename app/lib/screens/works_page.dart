@@ -5,8 +5,10 @@ import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/design/work_card.dart';
 import 'package:foreman_app/screens/page_frame.dart';
 import 'package:foreman_app/screens/project_filter.dart';
+import 'package:foreman_app/screens/project_health.dart';
 import 'package:foreman_app/screens/undo_pill.dart';
 import 'package:foreman_app/screens/work_actions.dart';
+import 'package:foreman_app/workspace/health.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,6 +19,8 @@ class WorksPage extends StatelessWidget {
     required this.projectId,
     required this.actions,
     required this.onFilter,
+    required this.openPage,
+    required this.onFix,
     this.error,
     super.key,
   });
@@ -27,6 +31,10 @@ class WorksPage extends StatelessWidget {
   final String? projectId;
   final WorkActions actions;
   final ValueChanged<String?> onFilter;
+
+  /// Opens a page outside the app.
+  final ValueChanged<Uri> openPage;
+  final ValueChanged<HealthProblem> onFix;
   final String? error;
 
   @override
@@ -51,17 +59,19 @@ class WorksPage extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: works.isEmpty
-                ? ListView(
-                    padding: _belowFilter,
-                    children: const [
-                      EmptyCard(
-                        title: 'No plans yet',
-                        text: 'Tell Foreman an idea in the chat, and its plan shows here.',
-                      ),
-                    ],
-                  )
-                : _List(_groupsOf(works), _card),
+            child: _List(
+              _groupsOf(works),
+              _card,
+              // Keeps what is open in one project out of the next.
+              top: ProjectHealth(
+                key: ValueKey(projectId),
+                workspace.projects,
+                projectId: projectId,
+                onProject: onFilter,
+                openPage: openPage,
+                onFix: onFix,
+              ),
+            ),
           ),
         ],
       ),
@@ -118,10 +128,13 @@ Map<_Group, List<Work>> _groupsOf(List<Work> works) => {
 
 /// One group under the other.
 class _List extends StatefulWidget {
-  const _List(this.groups, this.card);
+  const _List(this.groups, this.card, {required this.top});
 
   final Map<_Group, List<Work>> groups;
   final Widget Function(Work work) card;
+
+  /// Above the groups.
+  final Widget top;
 
   @override
   State<_List> createState() => _ListState();
@@ -138,6 +151,12 @@ class _ListState extends State<_List> {
   @override
   Widget build(BuildContext context) {
     final rows = [
+      widget.top,
+      if (widget.groups.isEmpty)
+        const EmptyCard(
+          title: 'No plans yet',
+          text: 'Tell Foreman an idea in the chat, and its plan shows here.',
+        ),
       for (final MapEntry(key: group, value: works)
           in widget.groups.entries) ...[
         if (group.folds)

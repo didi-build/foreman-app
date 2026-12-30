@@ -79,6 +79,25 @@ Project _project(_Json project) => Project(
   // A service that is older than the app does not send the name at all.
   canArchive: project.containsKey('archivedAt'),
   archivedOn: _dayOf(project['archivedAt']),
+  health: switch (project['health']) {
+    final _Json health => _health(health),
+    _ => null,
+  },
+);
+
+Health _health(_Json health) => Health(
+  mainPasses: health['mainPasses'] as bool?,
+  pullRequests: _each(
+    health['pullRequests'],
+    (pull) => PullRequest(
+      number: pull['number'] as int,
+      title: pull['title'] as String,
+      isUpdate: pull['isUpdate'] as bool,
+      passes: pull['passes'] as bool?,
+    ),
+  ),
+  securityHoles: health['securityHoles'] as int?,
+  codeFindings: health['codeFindings'] as int?,
 );
 
 /// The day on Didi's own phone.

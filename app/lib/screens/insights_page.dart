@@ -1,4 +1,3 @@
-import 'package:foreman_app/design/quiet_note.dart';
 import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/screens/cost_overview.dart';
 import 'package:foreman_app/screens/model_tests_card.dart';
@@ -41,7 +40,6 @@ class InsightsPage extends StatelessWidget {
                 waitingNow: needingDidi(workspace).length,
                 today: today,
               ),
-              const QuietNote('Scans come next.'),
             ],
           ),
         ],
