@@ -37,6 +37,7 @@ class SampleClient implements ForemanClient {
   static const _longestLog = 60;
   static const _openThreadAnswer = 'Yes, open a thread';
   static const _leaveItAnswer = 'No, leave it';
+  static const _newProjectAnswer = 'A new project';
 
   final SamplePace _pace;
   final DateTime Function() _now;
@@ -56,6 +57,9 @@ class SampleClient implements ForemanClient {
 
   /// An idea that waits for a yes or a project's name, per conversation.
   final _waitingIdeas = <String, String>{};
+
+  /// The idea behind each proposed project, by its message.
+  final _ideas = <String, String>{};
   Timer? _ticking;
   int _lastId = 0;
 
@@ -508,6 +512,9 @@ class SampleClient implements ForemanClient {
     final waitingIdea = _waitingIdeas.remove(mainChat);
     _closeChoices(mainChat);
     if (named != null) return _openThread(waitingIdea ?? text, named.id);
+    if (waitingIdea != null && text == _newProjectAnswer) {
+      return _propose(waitingIdea);
+    }
     if (_greeting.hasMatch(text) && text.length < 20) {
       return _speak(
         mainChat,
@@ -522,8 +529,63 @@ class SampleClient implements ForemanClient {
       'I like it. Which project is it for?',
       choices: Choices([
         for (final project in _workspace.projects) project.name,
+        _newProjectAnswer,
       ]),
     );
+  }
+
+  // New projects
+
+  Future<void> _propose(String idea) async {
+    await _speak(
+      mainChat,
+      Persona.product,
+      'That needs a project of its own. Here is what I would set up. Is the name right?',
+    );
+    final id = _newId();
+    _ideas[id] = idea;
+    _addMessage(
+      mainChat,
+      PersonaMessage(id, Persona.product, card: projectFor(idea)),
+    );
+  }
+
+  @override
+  Future<void> createProject(String messageId) async {
+    final idea = _ideas.remove(messageId);
+    if (idea == null) throw const Problem('There is no such project');
+    _makeProject(messageId, partsDone: 0);
+    unawaited(_finishProject(messageId, idea));
+  }
+
+  Future<void> _finishProject(String messageId, String idea) async {
+    for (var done = 1; done <= projectParts.length; done++) {
+      await Future<void>.delayed(_pace.typing * 3);
+      final made = _makeProject(messageId, partsDone: done);
+      if (done != recordedAfter) continue;
+      final project = projectFrom(made);
+      _update(_workspace.copyWith(projects: [..._workspace.projects, project]));
+      _enqueue(mainChat, () => _openThread(idea, project.id));
+    }
+  }
+
+  NewProject _makeProject(String messageId, {required int partsDone}) {
+    final Conversation(:messages, :typing) = _conversationOf(mainChat);
+    final card = messages.firstWhere((message) => message.id == messageId);
+    final made = withPartsDone(
+      (card as PersonaMessage).card! as NewProject,
+      partsDone,
+    );
+    _updateConversation(
+      mainChat,
+      Conversation([
+        for (final message in messages)
+          message == card
+              ? PersonaMessage(messageId, card.persona, card: made)
+              : message,
+      ], typing: typing),
+    );
+    return made;
   }
 
   Future<void> _hearInThread(String workId, String text) async {

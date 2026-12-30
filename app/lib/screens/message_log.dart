@@ -1,6 +1,7 @@
 import 'package:foreman_app/design/choice_list.dart';
 import 'package:foreman_app/design/cost_card.dart';
 import 'package:foreman_app/design/message_bubble.dart';
+import 'package:foreman_app/design/new_project_card.dart';
 import 'package:foreman_app/design/pills.dart';
 import 'package:foreman_app/design/quiet_note.dart';
 import 'package:foreman_app/design/tokens.dart';
@@ -18,6 +19,8 @@ class MessageLog extends StatefulWidget {
     required this.workspace,
     required this.conversationId,
     required this.actions,
+    required this.onCreateProject,
+    required this.onChangeProject,
     required this.onSay,
     required this.onTryAgain,
     required this.onLoadOlder,
@@ -29,6 +32,10 @@ class MessageLog extends StatefulWidget {
   final Workspace workspace;
   final String conversationId;
   final WorkActions actions;
+
+  /// Creates the project on a message's card, and says whether the tap was taken.
+  final Future<bool> Function(String messageId) onCreateProject;
+  final VoidCallback onChangeProject;
   final ValueChanged<String> onSay;
   final VoidCallback onTryAgain;
   final VoidCallback onLoadOlder;
@@ -204,11 +211,16 @@ class _MessageLogState extends State<MessageLog> {
     final MessageLog(:workspace, :conversationId, :actions) = widget;
     return switch (message.card) {
       null => null,
-      _ when isOutdated => Text(
-        'Plan updated below',
-        style: context.text.bodySmall!.copyWith(
-          color: context.colors.textMuted,
-        ),
+      _ when isOutdated => const _Outdated('Plan updated below'),
+      NewProject(state: NewProjectState.replaced) => const _Outdated(
+        'Project updated below',
+      ),
+      final NewProject project => NewProjectCard(
+        project,
+        proposedBy: message.persona,
+        isPaused: workspace.settings.paused,
+        onCreate: () => widget.onCreateProject(message.id),
+        onChange: widget.onChangeProject,
       ),
       WorkCardRef(:final workId) => WorkCardFor(
         workId,
@@ -240,6 +252,19 @@ class _Row {
 
   final String id;
   final Widget child;
+}
+
+/// In place of a card that a newer one below replaced.
+class _Outdated extends StatelessWidget {
+  const _Outdated(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: context.text.bodySmall!.copyWith(color: context.colors.textMuted),
+  );
 }
 
 /// Who says a message: a persona, `'didi'`, or nobody for "joined" lines.

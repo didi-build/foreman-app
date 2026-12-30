@@ -111,6 +111,11 @@ faster while they work. Reduced motion is always respected and stops all of it.
     in Windmill" instead. Didi approved this on 2026-12-28.
   - What the personas decide as a group comes from "the team", with their four faces as one icon.
     Didi never reads "the Council".
+  - A new project starts in the main chat, which Didi approved from a picture on 2026-12-30. Its card
+    says the name, what it is for, the address, whether it holds personal data and stores photos or
+    files, and what can't be undone, above "Create project". "Change" goes to the message box, since
+    a card changes by talking. After the tap the same card ticks off what is there. A stop says so
+    in one sentence, with "Try again" when that helps. An older card says "Project updated below".
   - A thread shows only the newest card of its plan. An older one says "Plan updated below".
   - Suggestions start with the likeliest next steps. "What needs me?", "What is running?" and
     "What did it cost?" are always there.

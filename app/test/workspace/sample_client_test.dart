@@ -105,6 +105,7 @@ void main() {
       'foreman-app',
       'form-trial',
       'launchpad',
+      'A new project',
     ]);
     started.send('launchpad');
     expect(started.now.works.first.title, 'Add a search box');
@@ -113,6 +114,29 @@ void main() {
       (message) => message.choices != null,
     );
     expect(asked.choices!.answered, isTrue);
+  });
+
+  withClient('makes a new project from one tap, and plans its idea there', (
+    started,
+  ) {
+    started
+      ..send('Garden notes for my club')
+      ..send('A new project');
+    final PersonaMessage(:id, :card) =
+        started.messages().last as PersonaMessage;
+    expect((card! as NewProject).address, 'garden-notes-for.didi.build');
+    expect(started.refusal(() => started.client.createProject(id)), null);
+    started.time.elapse(_typing * 20);
+    final made = started.messages().whereType<PersonaMessage>().firstWhere(
+      (message) => message.id == id,
+    );
+    expect((made.card! as NewProject).state, NewProjectState.made);
+    expect(started.now.projects.last.name, 'garden-notes-for');
+    expect(started.now.works.first.projectId, 'garden-notes-for');
+    expect(
+      started.refusal(() => started.client.createProject(id)),
+      'There is no such project',
+    );
   });
 
   withClient('refuses to build a plan that changed after Didi saw it', (
