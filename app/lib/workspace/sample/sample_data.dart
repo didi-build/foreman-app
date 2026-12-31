@@ -332,6 +332,10 @@ Team _team(String today) => Team(
 const _deepSeekPro = 'deepseek-ai/DeepSeek-V4-Pro-0813';
 const _deepSeekFlash = 'deepseek-ai/DeepSeek-V4.1-Flash-1017';
 const _kimi = 'moonshotai/Kimi-K2.6';
+const _miMo = 'XiaomiMiMo/MiMo-V2.6-Pro';
+const _glm = 'zai-org/GLM-5.3-Flash';
+const _qwen = 'Qwen/Qwen3-Coder-480B-A35B-Instruct-Turbo';
+const _miniMax = 'MiniMaxAI/MiniMax-M3';
 
 /// The right answers of each week's test, of 7 reviews, 3 plans and 2 decisions a round. The
 /// newest week has 2 rounds. The null is a test that failed.
@@ -373,6 +377,7 @@ ModelTests _modelTests(String today) => ModelTests(
             ..._tested(_deepSeekPro, pro, rounds: rounds, usd: 0.79),
             ..._tested(_deepSeekFlash, flash, rounds: rounds, usd: 0.02),
             ..._tested(_kimi, kimi, rounds: rounds, usd: 0.28),
+            if (index == _testWeeks.length - 1) ..._builders,
             if (claude)
               ..._tested(
                 'claude-opus-5-5',
@@ -386,15 +391,51 @@ ModelTests _modelTests(String today) => ModelTests(
       ),
   ],
   choices: {
-    for (final job in TestedJob.values)
+    for (final job in [TestedJob.reviews, TestedJob.plans, TestedJob.decisions])
       job: const {_deepSeekPro, _deepSeekFlash, _kimi},
+    TestedJob.chat: const {_deepSeekPro, _deepSeekFlash, _kimi, _miMo, _glm},
+    for (final job in [TestedJob.code, TestedJob.servers, TestedJob.designs])
+      job: const {_kimi, _miMo, _glm, _qwen, _miniMax},
   },
   inUse: const {
     TestedJob.reviews: _deepSeekPro,
     TestedJob.plans: _kimi,
     TestedJob.decisions: _deepSeekPro,
+    TestedJob.chat: _deepSeekPro,
+    TestedJob.code: _qwen,
+    TestedJob.servers: _qwen,
+    TestedJob.designs: _miniMax,
   },
 );
+
+/// The first week's test of the chat and the builders, close to Foreman's own trial.
+final _builders = [
+  for (final (job, model, correct, total, usd) in [
+    (TestedJob.chat, _deepSeekPro, 36, 39, 0.078),
+    (TestedJob.chat, _miMo, 38, 39, 0.031),
+    (TestedJob.chat, _deepSeekFlash, 34, 39, 0.004),
+    (TestedJob.chat, _glm, 34, 39, 0.016),
+    (TestedJob.chat, _kimi, 37, 39, 0.18),
+    (TestedJob.code, _qwen, 4, 6, 0.18),
+    (TestedJob.code, _miMo, 6, 6, 0.14),
+    (TestedJob.code, _miniMax, 5, 6, 0.11),
+    (TestedJob.code, _glm, 3, 6, 0.03),
+    (TestedJob.servers, _qwen, 5, 6, 0.18),
+    (TestedJob.servers, _miMo, 5, 6, 0.13),
+    (TestedJob.servers, _miniMax, 5, 6, 0.12),
+    (TestedJob.servers, _glm, 4, 6, 0.03),
+    (TestedJob.designs, _miniMax, 2, 3, 0.16),
+    (TestedJob.designs, _glm, 2, 3, 0.04),
+    (TestedJob.designs, _miMo, 1, 3, 0.12),
+  ])
+    ModelTestResult(
+      job: job,
+      model: model,
+      correct: correct,
+      total: total,
+      usd: usd,
+    ),
+];
 
 /// One model's results, with [usd] for a round spread over the answers.
 List<ModelTestResult> _tested(

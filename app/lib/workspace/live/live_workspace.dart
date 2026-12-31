@@ -423,6 +423,10 @@ const testedJobs = {
   'qa': TestedJob.reviews,
   'triage': TestedJob.plans,
   'council': TestedJob.decisions,
+  'chat': TestedJob.chat,
+  'developer': TestedJob.code,
+  'platform': TestedJob.servers,
+  'designer': TestedJob.designs,
 };
 
 ModelTests _modelTests(_Json team) => ModelTests(

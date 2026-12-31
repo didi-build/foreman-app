@@ -189,11 +189,15 @@ faster while they work. Reduced motion is always respected and stops all of it.
   - Quality tells how the team does, which answers one question, "Is the team set up well?", and
     says what its numbers cannot tell. The reason for the answer shows before the card opens.
   - The team tells which model is best for which job, from the weekly model test. Didi picked this
-    from three drawings on 2026-12-29. Closed, each job shows the model in use and its score, and
-    names another model only when that one did clearly better. Opened, it is the scores by job, then
-    score and price, then the weeks. A model keeps its colour in all three, and Claude is grey. It
-    says when there are too few answers to compare. A model that a job could also use opens in place,
-    with what it cost in the test and a button that gives it the job. The change can be taken back.
+    from three drawings on 2026-12-29. Closed, it shows the three jobs with most to say, each with
+    the model in use and its score. It names another model only when that one did clearly better, or
+    as well for half the price or less. Opened, one of the seven jobs is picked above the graphs,
+    which are its right answers, the price of a right answer, and the weeks. That price is what Didi
+    asked the test to answer on 2026-12-31: all that a model cost, divided by its right answers. In a
+    job, a model keeps its colour in all three graphs, and Claude is grey. A model tested in an
+    earlier week keeps its last score, with that week named. It says when there are too few answers
+    to compare. A model that the job could also use opens in place, with what a right answer cost
+    and a button that gives it the job. The change can be taken back.
   - Platform tells how the servers do: the memory in use and the idle time of each over 7 days (a tap
     picks other hours), with each server's highest memory in those days as a share and its time.
     Below it is a carousel of the servers: the price, the size and what runs on each.

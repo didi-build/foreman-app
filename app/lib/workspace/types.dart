@@ -791,7 +791,11 @@ class PersonaRuns {
 enum TestedJob {
   reviews('Checking work', Persona.quality),
   plans('Splitting plans', Persona.product),
-  decisions('Deciding together', Persona.team);
+  decisions('Deciding together', Persona.team),
+  chat('Answering in the chat', Persona.foreman),
+  code('Writing code', Persona.developer),
+  servers('Working on servers', Persona.platform),
+  designs('Designing', Persona.designer);
 
   const TestedJob(this.title, this.persona);
 
