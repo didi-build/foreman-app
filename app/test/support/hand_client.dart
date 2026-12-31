@@ -91,5 +91,9 @@ class HandClient implements ForemanClient {
       _take('pause $projectId $paused');
 
   @override
+  Future<void> useModel(TestedJob job, String model) =>
+      _take('use $model for ${job.name}');
+
+  @override
   Future<void> forgetMemory(String projectId) => _take('forget $projectId');
 }

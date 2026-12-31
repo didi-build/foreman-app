@@ -831,11 +831,21 @@ class TestWeek {
 
 /// The weekly model tests, and the model each job uses now.
 class ModelTests {
-  const ModelTests({required this.weeks, required this.inUse});
+  const ModelTests({
+    required this.weeks,
+    required this.inUse,
+    this.choices = const {},
+  });
 
   /// Oldest first.
   final List<TestWeek> weeks;
   final Map<TestedJob, String> inUse;
+
+  /// The models that Didi may give each job.
+  final Map<TestedJob, Set<String>> choices;
+
+  bool canUse(String model, TestedJob job) =>
+      choices[job]?.contains(model) ?? false;
 }
 
 /// How well the team works, over the last twelve weeks.
@@ -968,6 +978,7 @@ class Workspace {
     Set<String>? pausedProjectIds,
     List<CostEntry>? costs,
     List<LogEvent>? log,
+    Team? team,
   }) => Workspace(
     today: today,
     projects: projects ?? this.projects,
@@ -980,6 +991,6 @@ class Workspace {
     reports: reports,
     log: log ?? this.log,
     usage: usage,
-    team: team,
+    team: team ?? this.team,
   );
 }

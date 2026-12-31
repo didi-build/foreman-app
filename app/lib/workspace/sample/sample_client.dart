@@ -255,6 +255,25 @@ class SampleClient implements ForemanClient {
   }
 
   @override
+  Future<void> useModel(TestedJob job, String model) async {
+    final team = _workspace.team!;
+    final ModelTests(:weeks, :inUse, :choices) = team.modelTests!;
+    _update(
+      _workspace.copyWith(
+        team: Team(
+          reviews: team.reviews,
+          runs: team.runs,
+          modelTests: ModelTests(
+            weeks: weeks,
+            inUse: {...inUse, job: model},
+            choices: choices,
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
   Future<void> pauseProject(String projectId, {required bool paused}) async {
     final others = _workspace.pausedProjectIds.where((id) => id != projectId);
     _update(

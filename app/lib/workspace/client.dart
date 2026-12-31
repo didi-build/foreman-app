@@ -87,5 +87,8 @@ abstract interface class ForemanClient {
 
   Future<void> pauseProject(String projectId, {required bool paused});
 
+  /// Gives a job another model, from its next run on.
+  Future<void> useModel(TestedJob job, String model);
+
   Future<void> forgetMemory(String projectId);
 }

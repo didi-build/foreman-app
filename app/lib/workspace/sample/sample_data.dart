@@ -385,6 +385,10 @@ ModelTests _modelTests(String today) => ModelTests(
         ],
       ),
   ],
+  choices: {
+    for (final job in TestedJob.values)
+      job: const {_deepSeekPro, _deepSeekFlash, _kimi},
+  },
   inUse: const {
     TestedJob.reviews: _deepSeekPro,
     TestedJob.plans: _kimi,

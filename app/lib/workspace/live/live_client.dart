@@ -415,6 +415,12 @@ class LiveClient implements ForemanClient, Account {
     {'name': 'paused', 'value': paused, 'projectId': projectId},
   );
 
+  @override
+  Future<void> useModel(TestedJob job, String model) => _post('models', {
+    'job': testedJobs.entries.firstWhere((entry) => entry.value == job).key,
+    'model': model,
+  }, outdated: const Problem('This job cannot use that model any more.'));
+
   // Not yet, and no screen offers these on real work
 
   Future<void> _notYet() async =>
