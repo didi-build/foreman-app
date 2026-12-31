@@ -192,7 +192,8 @@ faster while they work. Reduced motion is always respected and stops all of it.
     from three drawings on 2026-12-29. Closed, each job shows the model in use and its score, and
     names another model only when that one did clearly better. Opened, it is the scores by job, then
     score and price, then the weeks. A model keeps its colour in all three, and Claude is grey. It
-    says when there are too few answers to compare.
+    says when there are too few answers to compare. A model that a job could also use opens in place,
+    with what it cost in the test and a button that gives it the job. The change can be taken back.
   - Platform tells how the servers do: the memory in use and the idle time of each over 7 days (a tap
     picks other hours), with each server's highest memory in those days as a share and its time.
     Below it is a carousel of the servers: the price, the size and what runs on each.

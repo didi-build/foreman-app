@@ -5,6 +5,7 @@ import 'package:foreman_app/screens/page_frame.dart';
 import 'package:foreman_app/screens/reports_card.dart';
 import 'package:foreman_app/screens/servers_card.dart';
 import 'package:foreman_app/screens/team_card.dart';
+import 'package:foreman_app/screens/undo_pill.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:foreman_app/workspace/work.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,7 +25,7 @@ class InsightsPage extends StatelessWidget {
       title: 'Insights',
       workspace: workspace,
       body: ListView(
-        padding: pagePadding,
+        padding: pagePadding.copyWith(bottom: undoPillRoom),
         children: [
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

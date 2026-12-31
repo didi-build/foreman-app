@@ -5,6 +5,10 @@ import 'package:foreman_app/design/persona_avatar.dart';
 import 'package:foreman_app/design/quiet_note.dart';
 import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/design/told_card.dart';
+import 'package:foreman_app/screens/client_scope.dart';
+import 'package:foreman_app/screens/error_line.dart';
+import 'package:foreman_app/screens/runs_commands.dart';
+import 'package:foreman_app/screens/undo_pill.dart';
 import 'package:foreman_app/workspace/costs.dart';
 import 'package:foreman_app/workspace/model_tests.dart';
 import 'package:foreman_app/workspace/personas.dart';
@@ -160,37 +164,104 @@ class _Jobs extends StatelessWidget {
     spacing: Space.s4,
     children: [
       _WeekHeader('Which model for which job', week: latestTest(tests)),
-      for (final JobVerdict(:job, :scores, :inUse) in verdicts)
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: Space.s2,
-          children: [
-            Row(
-              spacing: Space.s2,
-              children: [
-                PersonaAvatar(job.persona, size: PersonaAvatarSize.small),
-                Expanded(
-                  child: Text(job.title, style: context.text.labelLarge),
-                ),
-              ],
-            ),
-            BarList(full: 1, [
-              for (final score in scores)
-                Bar(
-                  label: shortModelName(score.model),
-                  tag: score.model == inUse ? 'in use' : null,
-                  value: shareRight(score),
-                  text: _outOf(score),
-                  color: colors[score.model],
-                ),
-            ]),
-          ],
-        ),
-      const QuietNote(
-        'Few answers, so a clue and not proof. Three weeks in a row says more.',
+      for (final verdict in verdicts)
+        if (verdict case JobVerdict(:final job, :final scores, :final inUse))
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Space.s2,
+            children: [
+              Row(
+                spacing: Space.s2,
+                children: [
+                  PersonaAvatar(job.persona, size: PersonaAvatarSize.small),
+                  Expanded(
+                    child: Text(job.title, style: context.text.labelLarge),
+                  ),
+                ],
+              ),
+              BarList(full: 1, [
+                for (final score in scores)
+                  Bar(
+                    label: shortModelName(score.model),
+                    tag: score.model == inUse ? 'in use' : null,
+                    value: shareRight(score),
+                    text: _outOf(score),
+                    color: colors[score.model],
+                    inside:
+                        score.model != inUse && tests.canUse(score.model, job)
+                        ? _UseModel(verdict, score)
+                        : null,
+                  ),
+              ]),
+            ],
+          ),
+      QuietNote(
+        '${tests.choices.values.any((models) => models.isNotEmpty) ? 'Tap another model to give it the job. ' : ''}'
+        'These are few answers, so a clue and not proof. Three weeks in a row '
+        'says more.',
       ),
     ],
   );
+}
+
+/// What it means to give a job to another model, and the button that does it.
+class _UseModel extends StatefulWidget {
+  const _UseModel(this.verdict, this.score);
+
+  final JobVerdict verdict;
+  final ModelScore score;
+
+  @override
+  State<_UseModel> createState() => _UseModelState();
+}
+
+class _UseModelState extends State<_UseModel> with RunsCommands {
+  bool _isBusy = false;
+
+  Future<void> _use() async {
+    final _UseModel(:verdict, :score) = widget;
+    final JobVerdict(:job, inUse: before) = verdict;
+    final client = ClientScope.of(context).client;
+    setState(() => _isBusy = true);
+    final taken = await run(client.useModel(job, score.model));
+    if (!mounted) return;
+    setState(() => _isBusy = false);
+    if (!taken || before == null) return;
+    showUndoPill(
+      context,
+      '${job.title}: ${shortModelName(score.model)}',
+      undo: () => client.useModel(job, before),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final _UseModel(:verdict, :score) = widget;
+    final name = shortModelName(score.model);
+    final cost = switch (verdict.used) {
+      null => '',
+      final used =>
+        'In this test it cost ${formatUsd(score.usd)}, and '
+            '${shortModelName(used.model)} ${formatUsd(used.usd)}. ',
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: Space.s3,
+      children: [
+        Text(
+          '${cost}What runs now keeps its model. The next run uses $name.',
+          style: context.text.bodySmall!.copyWith(
+            color: context.colors.textMuted,
+          ),
+        ),
+        FilledButton(
+          onPressed: _isBusy ? null : _use,
+          child: Text('Use $name'),
+        ),
+        if (commandError case final error?) ErrorLine(error),
+      ],
+    );
+  }
 }
 
 class _Ranking extends StatelessWidget {

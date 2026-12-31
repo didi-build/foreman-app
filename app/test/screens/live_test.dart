@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:foreman_app/workspace/client.dart';
 import 'package:foreman_app/workspace/live/live_client.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:http/http.dart' as http;
@@ -793,6 +794,28 @@ void main() {
       'value': false,
       'projectId': project['id'],
     });
+  });
+
+  test('gives a job another model by the name Foreman has for it', () async {
+    final asked = <Object?>[];
+    var status = 204;
+    service.answer = (request) async {
+      if (request.url.path != '/api/app/models') {
+        return service.holdsUntilChanged(request);
+      }
+      asked.add(jsonDecode(request.body));
+      return http.Response('', status);
+    };
+    final client = service.connect(HandSignIn());
+    await client.useModel(TestedJob.plans, 'maker/model-2');
+    expect(asked, [
+      {'job': 'triage', 'model': 'maker/model-2'},
+    ]);
+    status = 409;
+    await expectLater(
+      client.useModel(TestedJob.plans, 'maker/model-3'),
+      throwsA(isA<Problem>()),
+    );
   });
 
   group('a new project', () {

@@ -203,6 +203,46 @@ void main() {
     expect(find.text('12 of 12'), findsOneWidget);
   });
 
+  testWidgets('gives a job another model, and takes it back', (tester) async {
+    await openApp(tester, at: '/insights');
+    await scrollTo(tester, control(RegExp('^The team\n')));
+    await tap(tester, RegExp('^The team\n'));
+    final flash = control(RegExp('^DeepSeek Flash\n14 of 14'));
+    await scrollTo(tester, flash);
+    await tap(tester, RegExp('^DeepSeek Flash\n14 of 14'));
+    expect(
+      find.text(
+        r'In this test it cost $0.02, and DeepSeek Pro $0.92. What runs now '
+        'keeps its model. The next run uses DeepSeek Flash.',
+      ),
+      findsOneWidget,
+    );
+    await tap(tester, 'Use DeepSeek Flash');
+    expect(find.text('Checking work: DeepSeek Flash'), findsOneWidget);
+    // The card's own sentence follows.
+    expect(
+      find.textContaining('No other model does clearly better'),
+      findsOneWidget,
+    );
+    await tap(tester, 'Undo');
+    expect(find.textContaining('Quality uses the weakest'), findsOneWidget);
+  });
+
+  testWidgets('says so when a model does not go through', (tester) async {
+    final client = HandClient(workspace: _sample, refuses: true);
+    await openApp(tester, client: client, at: '/insights');
+    await scrollTo(tester, control(RegExp('^The team\n')));
+    await tap(tester, RegExp('^The team\n'));
+    await scrollTo(tester, control(RegExp('^DeepSeek Flash\n14 of 14')));
+    await tap(tester, RegExp('^DeepSeek Flash\n14 of 14'));
+    await tap(tester, 'Use DeepSeek Flash');
+    expect(client.commands, [
+      'use deepseek-ai/DeepSeek-V4.1-Flash-1017 for reviews',
+    ]);
+    expect(find.text('That did not go through. Try again.'), findsOneWidget);
+    expect(find.text('Undo'), findsNothing);
+  });
+
   testWidgets('shows what a day cost when Didi touches its column', (
     tester,
   ) async {
@@ -478,6 +518,9 @@ void main() {
       await tap(tester, RegExp('^The team\n'));
       await showAtTop(tester, control(RegExp('^The team\n')));
       await expectScreen(tester, 'insights-model-jobs-$look');
+      await tap(tester, RegExp('^DeepSeek Flash\n14 of 14'));
+      await expectScreen(tester, 'insights-model-use-$look');
+      await tap(tester, RegExp('^DeepSeek Flash\n14 of 14'));
       await scrollTo(tester, control('Next: Score and price'));
       await tap(tester, 'Next: Score and price');
       await showAtTop(tester, control(RegExp('^The team\n')));

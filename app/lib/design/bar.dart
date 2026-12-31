@@ -138,11 +138,14 @@ class _OpeningBarState extends State<_OpeningBar> {
       Tappable(
         onTap: () => setState(() => _open = !_open),
         expanded: _open,
-        child: _BarLine(
-          widget.bar,
-          largest: widget.largest,
-          leavesRoom: true,
-          isOpen: _open,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: touchTarget),
+          child: _BarLine(
+            widget.bar,
+            largest: widget.largest,
+            leavesRoom: true,
+            isOpen: _open,
+          ),
         ),
       ),
       Fold(
@@ -176,6 +179,7 @@ class _BarLine extends StatelessWidget {
     final Bar(:label, :detail, :tag, :value, :text, :persona, :color) = bar;
     final muted = context.colors.textMuted;
     return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 5,
       children: [

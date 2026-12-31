@@ -418,7 +418,8 @@ Team? _team(_Json? team) => team == null
         modelTests: team['modelTestWeeks'] == null ? null : _modelTests(team),
       );
 
-const _testedJobs = {
+/// The jobs by the names that Foreman gives them.
+const testedJobs = {
   'qa': TestedJob.reviews,
   'triage': TestedJob.plans,
   'council': TestedJob.decisions,
@@ -432,7 +433,7 @@ ModelTests _modelTests(_Json team) => ModelTests(
       results: [
         for (final result in _each(week['results'], (result) => result))
           // A job this version does not know yet is left out.
-          if (_testedJobs[result['job']] case final job?)
+          if (testedJobs[result['job']] case final job?)
             ModelTestResult(
               job: job,
               model: result['model'] as String,
@@ -444,9 +445,19 @@ ModelTests _modelTests(_Json team) => ModelTests(
       ],
     ),
   ),
+  choices: {
+    for (final MapEntry(key: name, value: job) in testedJobs.entries)
+      job: {
+        for (final choice in _each(
+          team['modelChoices'] ?? const <Object?>[],
+          (choice) => choice,
+        ))
+          if (choice['job'] == name) choice['model'] as String,
+      },
+  },
   inUse: {
     for (final used in _each(team['modelsInUse'], (used) => used))
-      ?_testedJobs[used['job']]: used['model'] as String,
+      ?testedJobs[used['job']]: used['model'] as String,
   },
 );
 
