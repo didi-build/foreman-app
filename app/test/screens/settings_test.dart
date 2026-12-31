@@ -183,7 +183,7 @@ void main() {
     // The answer is there before the card opens.
     expect(find.text('DeepSeek Flash got 14 of 14'), findsOneWidget);
     await tap(tester, RegExp('^The team\n'));
-    for (final title in ['Score and price', 'Week by week']) {
+    for (final title in ['Price of a right answer', 'Week by week']) {
       await scrollTo(tester, control('Next: $title'));
       await tap(tester, 'Next: $title');
     }
@@ -200,32 +200,42 @@ void main() {
     await tester.tapAt(tester.getTopLeft(chart) + const Offset(50, 40));
     await tester.pumpAndSettle();
     expect(find.text('Claude'), findsOneWidget);
-    expect(find.text('12 of 12'), findsOneWidget);
+    expect(find.text('7 of 7'), findsOneWidget);
   });
 
   testWidgets('gives a job another model, and takes it back', (tester) async {
     await openApp(tester, at: '/insights');
     await scrollTo(tester, control(RegExp('^The team\n')));
     await tap(tester, RegExp('^The team\n'));
-    final flash = control(RegExp('^DeepSeek Flash\n14 of 14'));
+    final flash = control(RegExp('^DeepSeek Flash\n14 of 14')).first;
     await scrollTo(tester, flash);
     await tap(tester, RegExp('^DeepSeek Flash\n14 of 14'));
     expect(
       find.text(
-        r'In this test it cost $0.02, and DeepSeek Pro $0.92. What runs now '
-        'keeps its model. The next run uses DeepSeek Flash.',
+        'A right answer cost 0.17¢ in the test, and 13¢ with DeepSeek Pro. '
+        'What runs now keeps its model. The next run uses DeepSeek Flash.',
       ),
       findsOneWidget,
     );
     await tap(tester, 'Use DeepSeek Flash');
     expect(find.text('Checking work: DeepSeek Flash'), findsOneWidget);
     // The card's own sentence follows.
-    expect(
-      find.textContaining('No other model does clearly better'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('The Developer uses'), findsOneWidget);
     await tap(tester, 'Undo');
     expect(find.textContaining('Quality uses the weakest'), findsOneWidget);
+  });
+
+  testWidgets('shows the models of the job that Didi picks', (tester) async {
+    await openApp(tester, at: '/insights');
+    await scrollTo(tester, control(RegExp('^The team\n')));
+    // Three of the seven jobs show before the card opens.
+    expect(find.text('And 4 more jobs'), findsOneWidget);
+    await tap(tester, RegExp('^The team\n'));
+    expect(control(RegExp('^Qwen3 Coder\n')), findsNothing);
+    await tester.ensureVisible(control('Writing code'));
+    await tap(tester, 'Writing code');
+    expect(find.text('Qwen3 Coder'), findsWidgets);
+    expect(find.text('6 of 6'), findsWidgets);
   });
 
   testWidgets('says so when a model does not go through', (tester) async {
@@ -233,7 +243,7 @@ void main() {
     await openApp(tester, client: client, at: '/insights');
     await scrollTo(tester, control(RegExp('^The team\n')));
     await tap(tester, RegExp('^The team\n'));
-    await scrollTo(tester, control(RegExp('^DeepSeek Flash\n14 of 14')));
+    await scrollTo(tester, control(RegExp('^DeepSeek Flash\n14 of 14')).first);
     await tap(tester, RegExp('^DeepSeek Flash\n14 of 14'));
     await tap(tester, 'Use DeepSeek Flash');
     expect(client.commands, [
@@ -521,10 +531,10 @@ void main() {
       await tap(tester, RegExp('^DeepSeek Flash\n14 of 14'));
       await expectScreen(tester, 'insights-model-use-$look');
       await tap(tester, RegExp('^DeepSeek Flash\n14 of 14'));
-      await scrollTo(tester, control('Next: Score and price'));
-      await tap(tester, 'Next: Score and price');
+      await scrollTo(tester, control('Next: Price of a right answer'));
+      await tap(tester, 'Next: Price of a right answer');
       await showAtTop(tester, control(RegExp('^The team\n')));
-      await expectScreen(tester, 'insights-model-scores-$look');
+      await expectScreen(tester, 'insights-model-prices-$look');
       await scrollTo(tester, control('Next: Week by week'));
       await tap(tester, 'Next: Week by week');
       await showAtTop(tester, control(RegExp('^The team\n')));

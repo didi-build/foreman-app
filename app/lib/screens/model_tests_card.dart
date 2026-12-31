@@ -5,19 +5,22 @@ import 'package:foreman_app/design/persona_avatar.dart';
 import 'package:foreman_app/design/quiet_note.dart';
 import 'package:foreman_app/design/tokens.dart';
 import 'package:foreman_app/design/told_card.dart';
+import 'package:foreman_app/design/view_choice.dart';
 import 'package:foreman_app/screens/client_scope.dart';
 import 'package:foreman_app/screens/error_line.dart';
 import 'package:foreman_app/screens/runs_commands.dart';
 import 'package:foreman_app/screens/undo_pill.dart';
-import 'package:foreman_app/workspace/costs.dart';
 import 'package:foreman_app/workspace/model_tests.dart';
 import 'package:foreman_app/workspace/personas.dart';
 import 'package:foreman_app/workspace/types.dart';
 import 'package:foreman_app/workspace/usage.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Which model is best for which job, from the weekly model test (Foreman's ADR 0132, D-656),
-/// told by the team.
+/// How many jobs show before the card opens.
+const _jobsInPreview = 3;
+
+/// Which model is best for which job, from the weekly model test (Foreman's ADR 0132, D-656, and
+/// ADR 0141), told by the team.
 class ModelTestsCard extends StatelessWidget {
   const ModelTestsCard(this.tests, {super.key});
 
@@ -26,32 +29,89 @@ class ModelTestsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final verdicts = jobVerdicts(tests);
-    final chartColors = context.colors.chartColors;
-    // A model keeps its colour in every graph and every week.
-    final colors = {
-      for (final (index, model) in testedModels(tests).indexed)
-        model: index < chartColors.length
-            ? chartColors[index]
-            : context.colors.chartRest,
-    };
+    final more = verdicts.length - _jobsInPreview;
     return ToldCard(
       persona: Persona.team,
       sentence: modelTestSentence(tests),
       preview: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Space.s4,
-        children: [for (final verdict in verdicts) _JobRow(verdict)],
+        children: [
+          for (final verdict in verdicts.take(_jobsInPreview)) _JobRow(verdict),
+          if (more > 0)
+            Text(
+              more == 1 ? 'And 1 more job' : 'And $more more jobs',
+              style: context.text.bodySmall!.copyWith(
+                color: context.colors.textMuted,
+              ),
+            ),
+        ],
       ),
       details: [
+        if (verdicts.isEmpty)
+          const QuietNote('The first test runs on Sunday.')
+        else
+          _Details(tests, verdicts),
+      ],
+    );
+  }
+}
+
+/// One job at a time, picked above the graphs.
+class _Details extends StatefulWidget {
+  const _Details(this.tests, this.verdicts);
+
+  final ModelTests tests;
+  final List<JobVerdict> verdicts;
+
+  @override
+  State<_Details> createState() => _DetailsState();
+}
+
+class _DetailsState extends State<_Details> {
+  /// It starts at the job with most to say, and stays when Didi changes that job's model.
+  late TestedJob _job = widget.verdicts.first.job;
+
+  @override
+  Widget build(BuildContext context) {
+    final _Details(:tests, :verdicts) = widget;
+    final verdict = verdicts.firstWhere(
+      (one) => one.job == _job,
+      orElse: () => verdicts.first,
+    );
+    final chartColors = context.colors.chartColors;
+    // A model keeps its colour in a job's graphs. The one in use comes first, and the ones after
+    // the best few share a quiet colour.
+    final ranked = [
+      ?verdict.used,
+      ...verdict.scores.where((score) => score != verdict.used),
+    ];
+    final colors = {
+      for (final (index, score) in ranked.take(chartColors.length).indexed)
+        score.model: chartColors[index],
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.s4,
+      children: [
+        FilterRow<TestedJob>(
+          label: 'Jobs',
+          options: [
+            // In a fixed order, so that a job stays where it was.
+            for (final job in TestedJob.values)
+              if (verdicts.any((one) => one.job == job))
+                ViewOption(job, job.title),
+          ],
+          value: verdict.job,
+          onChanged: (job) => setState(() => _job = job),
+        ),
         Carousel(
+          key: ValueKey(verdict.job),
           label: 'Weekly model test',
           slides: [
-            Slide(
-              'Which model for which job',
-              _Jobs(tests, verdicts, colors: colors),
-            ),
-            Slide('Score and price', _Ranking(tests, colors: colors)),
-            Slide('Week by week', _Weeks(tests, colors: colors)),
+            Slide('Right answers', _Scores(tests, verdict, colors: colors)),
+            Slide('Price of a right answer', _Prices(verdict, colors: colors)),
+            Slide('Week by week', _Weeks(tests, verdict, colors: colors)),
           ],
         ),
       ],
@@ -71,18 +131,31 @@ class _JobRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final JobVerdict(:job, :inUse, :used, :better, :isTooEarly, :isBest) =
-        verdict;
+    final JobVerdict(
+      :job,
+      :inUse,
+      :used,
+      :better,
+      :cheaper,
+      :saving,
+      :isTooEarly,
+      :isBest,
+    ) = verdict;
     final muted = context.text.bodySmall!.copyWith(
       color: context.colors.textMuted,
+    );
+    final notable = muted.copyWith(
+      color: context.colors.warning,
+      fontWeight: FontWeight.w700,
     );
     final (words, style) = switch (better) {
       final other? => (
         '${shortModelName(other.model)} got ${_outOf(other)}',
-        muted.copyWith(
-          color: context.colors.warning,
-          fontWeight: FontWeight.w700,
-        ),
+        notable,
+      ),
+      null when cheaper != null => (
+        '${shortModelName(cheaper.model)} costs ${formatSaving(saving)} less',
+        notable,
       ),
       null when used == null => ('not tested', muted),
       null when isTooEarly => ('too few to say', muted),
@@ -131,7 +204,9 @@ class _WeekHeader extends StatelessWidget {
   const _WeekHeader(this.title, {required this.week});
 
   final String title;
-  final TestWeek? week;
+
+  /// Its Sunday, as YYYY-MM-DD.
+  final String week;
 
   @override
   Widget build(BuildContext context) => Wrap(
@@ -140,22 +215,63 @@ class _WeekHeader extends StatelessWidget {
     spacing: Space.s2,
     children: [
       Text(title, style: context.text.titleMedium),
-      if (week case TestWeek(:final week))
-        Text(
-          'week of ${shortDate(week)}',
-          style: context.text.bodySmall!.copyWith(
-            color: context.colors.textMuted,
-          ),
+      Text(
+        'week of ${shortDate(week)}',
+        style: context.text.bodySmall!.copyWith(
+          color: context.colors.textMuted,
         ),
+      ),
     ],
   );
 }
 
-class _Jobs extends StatelessWidget {
-  const _Jobs(this.tests, this.verdicts, {required this.colors});
+/// How many answers each model got right at the job, and the button that gives it the job.
+class _Scores extends StatelessWidget {
+  const _Scores(this.tests, this.verdict, {required this.colors});
 
   final ModelTests tests;
-  final List<JobVerdict> verdicts;
+  final JobVerdict verdict;
+  final _ModelColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    final JobVerdict(:job, :scores, :inUse, :week) = verdict;
+    bool canUse(ModelScore score) =>
+        score.model != inUse && tests.canUse(score.model, job);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.s4,
+      children: [
+        _WeekHeader('Right answers', week: week),
+        BarList(full: 1, [
+          for (final score in scores)
+            Bar(
+              label: shortModelName(score.model),
+              tag: score.model == inUse ? 'in use' : null,
+              detail: score.week == week
+                  ? null
+                  : 'tested the week of ${shortDate(score.week)}',
+              value: shareRight(score),
+              text: _outOf(score),
+              color: colors[score.model] ?? context.colors.chartRest,
+              inside: canUse(score) ? _UseModel(verdict, score) : null,
+            ),
+        ]),
+        QuietNote(
+          '${scores.any(canUse) ? 'Tap another model to give it the job. ' : ''}'
+          'These are few answers, so a clue and not proof. Three weeks in a '
+          'row says more.',
+        ),
+      ],
+    );
+  }
+}
+
+/// What one right answer of each model costs, the cheapest first.
+class _Prices extends StatelessWidget {
+  const _Prices(this.verdict, {required this.colors});
+
+  final JobVerdict verdict;
   final _ModelColors colors;
 
   @override
@@ -163,42 +279,25 @@ class _Jobs extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: Space.s4,
     children: [
-      _WeekHeader('Which model for which job', week: latestTest(tests)),
-      for (final verdict in verdicts)
-        if (verdict case JobVerdict(:final job, :final scores, :final inUse))
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: Space.s2,
-            children: [
-              Row(
-                spacing: Space.s2,
-                children: [
-                  PersonaAvatar(job.persona, size: PersonaAvatarSize.small),
-                  Expanded(
-                    child: Text(job.title, style: context.text.labelLarge),
-                  ),
-                ],
-              ),
-              BarList(full: 1, [
-                for (final score in scores)
-                  Bar(
-                    label: shortModelName(score.model),
-                    tag: score.model == inUse ? 'in use' : null,
-                    value: shareRight(score),
-                    text: _outOf(score),
-                    color: colors[score.model],
-                    inside:
-                        score.model != inUse && tests.canUse(score.model, job)
-                        ? _UseModel(verdict, score)
-                        : null,
-                  ),
-              ]),
-            ],
+      _WeekHeader('Price of a right answer', week: verdict.week),
+      BarList([
+        for (final score in byPrice(verdict.scores))
+          Bar(
+            label: shortModelName(score.model),
+            tag: score.model == verdict.inUse ? 'in use' : null,
+            detail: '${_outOf(score)} right',
+            value: usdPerRight(score) ?? 0,
+            text: switch (usdPerRight(score)) {
+              null => 'none right',
+              final usd => formatSmallUsd(usd),
+            },
+            color: colors[score.model] ?? context.colors.chartRest,
           ),
-      QuietNote(
-        '${tests.choices.values.any((models) => models.isNotEmpty) ? 'Tap another model to give it the job. ' : ''}'
-        'These are few answers, so a clue and not proof. Three weeks in a row '
-        'says more.',
+      ]),
+      const QuietNote(
+        'This is all that a model cost in the test, divided by its right '
+        'answers, so a wrong try counts too. The checks and new tries that '
+        'follow a wrong answer come on top.',
       ),
     ],
   );
@@ -238,11 +337,12 @@ class _UseModelState extends State<_UseModel> with RunsCommands {
   Widget build(BuildContext context) {
     final _UseModel(:verdict, :score) = widget;
     final name = shortModelName(score.model);
-    final cost = switch (verdict.used) {
-      null => '',
-      final used =>
-        'In this test it cost ${formatUsd(score.usd)}, and '
-            '${shortModelName(used.model)} ${formatUsd(used.usd)}. ',
+    final cost = switch ((usdPerRight(score), verdict.used)) {
+      (final own?, final used?) when usdPerRight(used) != null =>
+        'A right answer cost ${formatSmallUsd(own)} in the test, and '
+            '${formatSmallUsd(usdPerRight(used)!)} with '
+            '${shortModelName(used.model)}. ',
+      _ => '',
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -264,53 +364,12 @@ class _UseModelState extends State<_UseModel> with RunsCommands {
   }
 }
 
-class _Ranking extends StatelessWidget {
-  const _Ranking(this.tests, {required this.colors});
-
-  final ModelTests tests;
-  final _ModelColors colors;
-
-  @override
-  Widget build(BuildContext context) {
-    final week = latestTest(tests);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: Space.s4,
-      children: [
-        _WeekHeader('Score and price', week: week),
-        BarList(full: 1, [
-          if (week != null)
-            for (final score in modelScores(week))
-              Bar(
-                label: shortModelName(score.model),
-                detail: '${formatUsd(score.usd)}, ${_usedFor(score.model)}',
-                value: shareRight(score),
-                text: _outOf(score),
-                color: colors[score.model],
-              ),
-        ]),
-        const QuietNote(
-          'Every model gets the same questions, so this is a fair comparison. '
-          'The price is for the whole test.',
-        ),
-      ],
-    );
-  }
-
-  String _usedFor(String model) {
-    final jobs = [
-      for (final job in TestedJob.values)
-        if (tests.inUse[job] == model) job.title.toLowerCase(),
-    ];
-    return jobs.isEmpty ? 'not in use' : 'used for ${jobs.join(' and ')}';
-  }
-}
-
 /// The share of right answers over the weeks, with the scores of the week Didi picks.
 class _Weeks extends StatefulWidget {
-  const _Weeks(this.tests, {required this.colors});
+  const _Weeks(this.tests, this.verdict, {required this.colors});
 
   final ModelTests tests;
+  final JobVerdict verdict;
   final _ModelColors colors;
 
   @override
@@ -323,21 +382,22 @@ class _WeeksState extends State<_Weeks> {
 
   @override
   Widget build(BuildContext context) {
-    final _Weeks(:tests, :colors) = widget;
+    final _Weeks(:tests, :verdict, :colors) = widget;
     final ModelTests(:weeks) = tests;
-    if (weeks.isEmpty) return const _WeekHeader('Week by week', week: null);
+    final JobVerdict(:job, week: newest) = verdict;
     final baselineColor = context.colors.chartRest;
     final chosen = weeks.firstWhere(
-      (week) => week.week == _picked,
+      (week) => week.week == (_picked ?? newest),
       orElse: () => weeks.last,
     );
-    final scores = modelScores(chosen);
-    final baseline = baselineScore(chosen);
+    final scores = weekScores(chosen, job);
+    final baseline = baselineScore(chosen, job);
+    final hasClaude = weeks.any((week) => baselineScore(week, job) != null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.s4,
       children: [
-        _WeekHeader('Week by week', week: chosen),
+        _WeekHeader('Week by week', week: chosen.week),
         LineChart(
           name: 'Right answers by week',
           days: [for (final TestWeek(:week) in weeks) shortDate(week)],
@@ -347,7 +407,9 @@ class _WeeksState extends State<_Weeks> {
           lines: [
             ChartLine(
               color: baselineColor,
-              values: [for (final week in weeks) _share(baselineScore(week))],
+              values: [
+                for (final week in weeks) _share(baselineScore(week, job)),
+              ],
             ),
             for (final MapEntry(key: model, value: color) in colors.entries)
               ChartLine(
@@ -355,9 +417,10 @@ class _WeeksState extends State<_Weeks> {
                 values: [
                   for (final week in weeks)
                     _share(
-                      modelScores(week)
-                          .where((score) => score.model == model)
-                          .firstOrNull,
+                      weekScores(
+                        week,
+                        job,
+                      ).where((score) => score.model == model).firstOrNull,
                     ),
                 ],
               ),
@@ -372,7 +435,7 @@ class _WeeksState extends State<_Weeks> {
                 label: shortModelName(score.model),
                 value: shareRight(score),
                 text: _outOf(score),
-                color: colors[score.model],
+                color: colors[score.model] ?? baselineColor,
               ),
             if (baseline != null)
               Bar(
@@ -382,9 +445,11 @@ class _WeeksState extends State<_Weeks> {
                 color: baselineColor,
               ),
           ]),
-        const QuietNote(
-          'Claude takes the test once a month, to compare with. A break in the '
-          'lines is a week without results.',
+        QuietNote(
+          '${hasClaude ? 'Claude takes the test once a month, to compare with. ' : ''}'
+          'The model in use and the cheaper ones are tested every week, the '
+          'dearer ones once a month. One that keeps losing to a cheaper model '
+          'is not tested again.',
         ),
       ],
     );
