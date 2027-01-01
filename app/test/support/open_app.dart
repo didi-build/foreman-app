@@ -38,11 +38,24 @@ Future<void> openApp(
       account: account,
       storage: storage ?? MemoryStorage(),
       openPage: openPage ?? (_) async {},
+      closedFrame: StillFrame.new,
       updates: updates,
       archiver: archiver,
     ),
   );
   await tester.pumpAndSettle();
+}
+
+/// In place of the web view, which tests do not have. It says what the page would be told.
+class StillFrame extends StatelessWidget {
+  const StillFrame(this.page, this.shown, {super.key});
+
+  final String page;
+  final Map<String, String> shown;
+
+  @override
+  Widget build(BuildContext context) =>
+      Center(child: Text('$page\n$shown', textAlign: TextAlign.center));
 }
 
 /// Finds a control by all that a screen reader says for it.

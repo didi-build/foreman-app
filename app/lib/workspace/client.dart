@@ -70,6 +70,18 @@ abstract interface class ForemanClient {
   /// the card was replaced since.
   Future<void> createProject(String messageId);
 
+  /// The picture of the drawing on that message: a page that a model wrote, so only for a closed
+  /// frame.
+  Future<String> readDrawing(String conversationId, String messageId);
+
+  /// Sends what Didi chose on a drawing, as an index for each part. Fails when a newer drawing took
+  /// its place.
+  Future<void> pickDrawing(
+    String conversationId,
+    String messageId,
+    List<int> choices,
+  );
+
   /// Answers an open request. Fails when it was answered or replaced in the meantime.
   Future<void> answerRequest(String requestId, Answer answer);
 

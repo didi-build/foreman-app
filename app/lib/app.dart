@@ -9,6 +9,7 @@ import 'package:foreman_app/screens/appearance.dart';
 import 'package:foreman_app/screens/chat_screen.dart';
 import 'package:foreman_app/screens/client_scope.dart';
 import 'package:foreman_app/screens/drafts.dart';
+import 'package:foreman_app/screens/drawing_picture.dart';
 import 'package:foreman_app/screens/insights_page.dart';
 import 'package:foreman_app/screens/log_page.dart';
 import 'package:foreman_app/screens/missing_page.dart';
@@ -35,6 +36,7 @@ class ForemanApp extends StatefulWidget {
     required this.client,
     required this.storage,
     required this.openPage,
+    required this.closedFrame,
     this.account,
     this.archiver,
     this.updates,
@@ -48,6 +50,9 @@ class ForemanApp extends StatefulWidget {
 
   /// Opens a page outside the app.
   final Future<void> Function(Uri page) openPage;
+
+  /// Shows a page that a model wrote.
+  final ClosedFrame closedFrame;
 
   /// Null when there is nothing to sign in to, as on sample data.
   final Account? account;
@@ -221,6 +226,7 @@ class _ForemanAppState extends State<ForemanApp> {
       final workspace => ClientScope(
         client: widget.client,
         openPage: widget.openPage,
+        closedFrame: widget.closedFrame,
         child: build(workspace),
       ),
     },

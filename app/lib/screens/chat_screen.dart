@@ -62,6 +62,8 @@ class _ChatScreenState extends State<ChatScreen> with RunsCommands {
       actions: actions,
       needsActions: actions.offeringUndo(context, client),
       onCreateProject: (messageId) => run(client.createProject(messageId)),
+      onPickDrawing: (messageId, choices) =>
+          run(client.pickDrawing(conversationId, messageId, choices)),
       onDraftChanged: (text) => drafts.save(conversationId, text),
       onSend: (text) => run(client.sendMessage(conversationId, text)),
       onTryAgain: () => run(client.tryAgain(conversationId)),

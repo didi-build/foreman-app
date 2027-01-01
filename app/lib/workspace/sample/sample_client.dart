@@ -577,6 +577,19 @@ class SampleClient implements ForemanClient {
     unawaited(_finishProject(messageId, idea));
   }
 
+  // The sample holds no drawings.
+
+  @override
+  Future<String> readDrawing(String conversationId, String messageId) async =>
+      throw const Problem('There is no such drawing');
+
+  @override
+  Future<void> pickDrawing(
+    String conversationId,
+    String messageId,
+    List<int> choices,
+  ) async => throw const Problem('There is no such drawing');
+
   Future<void> _finishProject(String messageId, String idea) async {
     for (var done = 1; done <= projectParts.length; done++) {
       await Future<void>.delayed(_pace.typing * 3);
