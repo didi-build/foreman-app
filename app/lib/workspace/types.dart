@@ -476,6 +476,41 @@ class ProjectPart {
   final bool done;
 }
 
+/// A screen that Didi shapes by choosing for each of its parts (Foreman's ADR 0142).
+class Drawing extends ChatCard {
+  const Drawing({
+    required this.title,
+    required this.height,
+    required this.parts,
+    this.picked,
+    this.isReplaced = false,
+  });
+
+  /// What every drawing is made for. Its [height] is measured at this width.
+  static const double width = 375;
+
+  final String title;
+  final double height;
+  final List<DrawingPart> parts;
+
+  /// What Didi sent last, as an index for each part. Null before the first time.
+  final List<int>? picked;
+
+  /// Whether a newer drawing took its place.
+  final bool isReplaced;
+}
+
+class DrawingPart {
+  const DrawingPart(this.name, {required this.choices, this.first = 0});
+
+  /// What is chosen here, such as "What is loudest".
+  final String name;
+  final List<String> choices;
+
+  /// The index of the one it opens with.
+  final int first;
+}
+
 sealed class Message {
   const Message(this.id);
 

@@ -97,7 +97,8 @@ faster while they work. Reduced motion is always respected and stops all of it.
 
 - Each component is a catalog component: the assistant composes chat screens from components and
   their inputs, so each one must stand alone and stay readable with any valid input, including
-  long text and empty values. A screen never draws markup a model wrote.
+  long text and empty values. A screen never draws markup a model wrote, except a drawing's picture,
+  in its closed frame ([ADR 0011](../docs/decisions/0011-drawings-in-a-closed-frame.md)).
 - Locked patterns, from the prototype Didi agreed to on 2026-12-22:
   - The main chat is never blocked by one task. An idea opens its own thread, and each thread has
     its own queue.
@@ -116,6 +117,11 @@ faster while they work. Reduced motion is always respected and stops all of it.
     files, and what can't be undone, above "Create project". "Change" goes to the message box, since
     a card changes by talking. After the tap the same card ticks off what is there. A stop says so
     in one sentence, with "Try again" when that helps. An older card says "Project updated below".
+  - A drawing is one large picture of a screen, as wide as the chat, which Didi asked for on
+    2027-01-01. Under it are the choices for each of its parts, side by side, and every tap changes
+    the picture at once. The choices are the app's own buttons. Only "Use this design" sends them,
+    so trying things out decides nothing. Then the card says "The team has this design" until Didi
+    chooses something else. An older drawing says "Drawing updated below".
   - A thread shows only the newest card of its plan. An older one says "Plan updated below".
   - Suggestions start with the likeliest next steps. "What needs me?", "What is running?" and
     "What did it cost?" are always there.

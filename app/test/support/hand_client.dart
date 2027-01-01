@@ -61,6 +61,19 @@ class HandClient implements ForemanClient {
   Future<void> createProject(String messageId) => _take('create $messageId');
 
   @override
+  Future<String> readDrawing(String conversationId, String messageId) async {
+    await _take('drawing $messageId');
+    return '';
+  }
+
+  @override
+  Future<void> pickDrawing(
+    String conversationId,
+    String messageId,
+    List<int> choices,
+  ) => _take('pick $messageId: $choices');
+
+  @override
   Future<void> startAnyway(String workId) => _take('start anyway $workId');
 
   @override

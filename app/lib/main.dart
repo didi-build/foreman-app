@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:foreman_app/app.dart';
+import 'package:foreman_app/platform/drawing/drawing_frame.dart';
 import 'package:foreman_app/platform/github/create_archiver.dart';
 import 'package:foreman_app/platform/phone/open_page.dart';
 import 'package:foreman_app/platform/phone/saved_storage.dart';
@@ -30,6 +31,8 @@ Future<void> main() async {
       archiver: live == null ? null : createArchiver(storage),
       storage: storage,
       openPage: openPage,
+      closedFrame: (page, shown, onBroken) =>
+          DrawingFrame(page: page, shown: shown, onBroken: onBroken),
       updates: createAppUpdates(),
       notice: live == null ? _sampleNotice : null,
     ),

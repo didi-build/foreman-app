@@ -281,11 +281,27 @@ Message _message(_Json message) {
         {'kind': 'work', 'workId': final String workId} => WorkCardRef(workId),
         {'kind': 'cost'} => const CostCardRef(),
         final _Json card when card['kind'] == 'newProject' => _newProject(card),
+        final _Json card when card['kind'] == 'drawing' => _drawing(card),
         _ => null,
       },
     ),
   };
 }
+
+Drawing _drawing(_Json card) => Drawing(
+  title: card['title'] as String,
+  height: (card['height'] as num).toDouble(),
+  parts: _each(
+    card['parts'],
+    (part) => DrawingPart(
+      part['name'] as String,
+      choices: (part['choices'] as List).cast(),
+      first: part['first'] as int,
+    ),
+  ),
+  picked: (card['picked'] as List?)?.cast(),
+  isReplaced: card['replaced'] as bool,
+);
 
 NewProject _newProject(_Json card) {
   final problem = card['problem'] as _Json?;

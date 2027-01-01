@@ -931,6 +931,133 @@ void main() {
     });
   });
 
+  group('a drawing', () {
+    /// The thread with the Designer's drawing, changed by [over].
+    void draws([Map<String, Object?> over = const {}]) => service.workspace = {
+      ...serviceExample,
+      'conversations': {
+        ..._conversations(),
+        'thread-1': {
+          'messages': [
+            {
+              'kind': 'persona',
+              'id': 'p1',
+              'persona': 'designer',
+              'text': 'Shape it with the choices under the picture.',
+              'card': {..._healthView, ...over},
+            },
+          ],
+          'hasOlder': false,
+          'typing': null,
+        },
+      },
+    };
+
+    Future<http.Response> sendsPicture(http.Request request) async =>
+        request.method == 'GET' && request.url.path.endsWith('/drawings')
+        ? FakeService.sends({'frame': 'The page'})
+        : await service.holdsUntilChanged(request);
+
+    setUp(() => service.answer = sendsPicture);
+
+    Map<String, String> shown(WidgetTester tester) =>
+        tester.widget<StillFrame>(find.byType(StillFrame)).shown;
+
+    testWidgets('changes with every choice, and sends them with one tap', (
+      tester,
+    ) async {
+      draws();
+      await open(tester, at: '/thread/thread-1');
+      expect(shown(tester), {'theme': 'light', 'part-1': '1', 'part-2': '2'});
+      await expectTappable(tester);
+      await tap(tester, 'Ring');
+      await tap(tester, 'Plain list');
+      expect(shown(tester), {'theme': 'light', 'part-1': '3', 'part-2': '1'});
+      expect(
+        find.bySemanticsLabel('Picture of Health view: Ring, Plain list'),
+        findsOneWidget,
+      );
+      expect(_sentTo(service, 'drawings/pick'), isEmpty);
+      final asked = service.requests.where(
+        (request) => request.url.path.endsWith('/drawings'),
+      );
+      expect(asked.single.url.queryParameters, {
+        'chatId': 'thread-1',
+        'messageId': 'p1',
+      });
+
+      await tap(tester, 'Use this design');
+      expect(_sentTo(service, 'drawings/pick'), [
+        {
+          'chatId': 'thread-1',
+          'id': _isUuid,
+          'messageId': 'p1',
+          'choices': [2, 0],
+        },
+      ]);
+    });
+
+    testWidgets('opens with what Didi sent, and takes another choice', (
+      tester,
+    ) async {
+      draws({
+        'picked': [1, 0],
+      });
+      await open(tester, at: '/thread/thread-1');
+      expect(shown(tester)['part-1'], '2');
+      expect(find.text('The team has this design'), findsOneWidget);
+      await tap(tester, 'Sentence');
+      expect(find.text('The team has this design'), findsNothing);
+      await tap(tester, 'Use this one now');
+      expect(_sentTo(service, 'drawings/pick').single['choices'], [0, 0]);
+    });
+
+    testWidgets('makes way for a newer one', (tester) async {
+      draws({'replaced': true});
+      await open(tester, at: '/thread/thread-1');
+      expect(find.text('Drawing updated below'), findsOneWidget);
+      expect(find.byType(StillFrame), findsNothing);
+    });
+
+    testWidgets('can be asked for again when its picture did not load', (
+      tester,
+    ) async {
+      draws();
+      service.answer = (request) async => request.url.path.endsWith('/drawings')
+          ? http.Response('', 502)
+          : await service.holdsUntilChanged(request);
+      await open(tester, at: '/thread/thread-1');
+      expect(find.text('The picture did not load.'), findsOneWidget);
+      service.answer = sendsPicture;
+      await tap(tester, 'Try again');
+      expect(find.byType(StillFrame), findsOneWidget);
+
+      tester.widget<StillFrame>(find.byType(StillFrame)).onBroken();
+      await tester.pumpAndSettle();
+      await tap(tester, 'Try again');
+      expect(find.byType(StillFrame), findsOneWidget);
+    });
+
+    for (final brightness in Brightness.values) {
+      testWidgets('looks right in ${brightness.name}', (tester) async {
+        draws();
+        await open(tester, brightness: brightness, at: '/thread/thread-1');
+        await expectScreen(tester, 'drawing-${brightness.name}');
+        draws({
+          'picked': [0, 1],
+        });
+        await open(tester, brightness: brightness, at: '/thread/thread-1');
+        await expectScreen(tester, 'drawing-sent-${brightness.name}');
+      });
+    }
+
+    testWidgets('looks right with large text', (tester) async {
+      draws();
+      await open(tester, textScale: 2, at: '/thread/thread-1');
+      await expectScreen(tester, 'drawing-large-text');
+    });
+  });
+
   for (final brightness in Brightness.values) {
     testWidgets('looks right in ${brightness.name}', (tester) async {
       await open(tester, brightness: brightness, at: '/thread/thread-1');
@@ -1003,6 +1130,27 @@ const _gardenNotes = {
   'state': 'open',
   'steps': <Object>[],
   'problem': null,
+};
+
+/// A drawing, as Foreman's service sends it (its src/core/drawings.ts).
+const _healthView = {
+  'kind': 'drawing',
+  'title': 'Health view',
+  'height': 380,
+  'parts': [
+    {
+      'name': 'What is loudest',
+      'choices': ['Sentence', 'Coral tile', 'Ring'],
+      'first': 0,
+    },
+    {
+      'name': 'The other projects',
+      'choices': ['Plain list', 'Small tiles'],
+      'first': 1,
+    },
+  ],
+  'picked': null,
+  'replaced': false,
 };
 
 const _making = <String, Object?>{

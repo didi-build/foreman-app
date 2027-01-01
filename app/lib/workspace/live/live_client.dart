@@ -351,6 +351,43 @@ class LiveClient implements ForemanClient, Account {
     ),
   );
 
+  // Drawings
+
+  @override
+  Future<String> readDrawing(String conversationId, String messageId) async {
+    final path = Uri(
+      path: 'drawings',
+      queryParameters: {'chatId': conversationId, 'messageId': messageId},
+    );
+    final answer = await _get('$path', giveUpAfter: _giveUpAfter);
+    if (answer.statusCode != 200) {
+      throw Exception('The drawing answered ${answer.statusCode}');
+    }
+    return _json(answer)['frame'] as String;
+  }
+
+  @override
+  Future<void> pickDrawing(
+    String conversationId,
+    String messageId,
+    List<int> choices,
+  ) async {
+    final what = (conversationId, '$messageId $choices');
+    await _post(
+      'drawings/pick',
+      {
+        'chatId': conversationId,
+        'id': _unsure.putIfAbsent(what, newMessageId),
+        'messageId': messageId,
+        'choices': choices,
+      },
+      outdated: const Problem(
+        'This drawing has changed. Look at the newest one first.',
+      ),
+    );
+    _unsure.remove(what);
+  }
+
   // Answering
 
   @override

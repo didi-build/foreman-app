@@ -13,6 +13,8 @@ class MainActivity : FlutterActivity() {
         UpdateInstaller(this).listen(messenger)
         Passkeys(this).listen(messenger)
         gitHubKey.listen(messenger)
+        flutterEngine.platformViewsController.registry
+            .registerViewFactory(DrawingFrames.NAME, DrawingFrames(messenger))
     }
 
     @Deprecated("Flutter's activity has no newer way to get an answer.")

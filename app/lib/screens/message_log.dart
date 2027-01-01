@@ -1,10 +1,12 @@
 import 'package:foreman_app/design/choice_list.dart';
 import 'package:foreman_app/design/cost_card.dart';
+import 'package:foreman_app/design/drawing_card.dart';
 import 'package:foreman_app/design/message_bubble.dart';
 import 'package:foreman_app/design/new_project_card.dart';
 import 'package:foreman_app/design/pills.dart';
 import 'package:foreman_app/design/quiet_note.dart';
 import 'package:foreman_app/design/tokens.dart';
+import 'package:foreman_app/screens/drawing_picture.dart';
 import 'package:foreman_app/screens/work_actions.dart';
 import 'package:foreman_app/workspace/personas.dart';
 import 'package:foreman_app/workspace/types.dart';
@@ -20,6 +22,7 @@ class MessageLog extends StatefulWidget {
     required this.conversationId,
     required this.actions,
     required this.onCreateProject,
+    required this.onPickDrawing,
     required this.onChangeProject,
     required this.onSay,
     required this.onTryAgain,
@@ -35,6 +38,10 @@ class MessageLog extends StatefulWidget {
 
   /// Creates the project on a message's card, and says whether the tap was taken.
   final Future<bool> Function(String messageId) onCreateProject;
+
+  /// Sends the choices on a message's drawing, and says whether they were taken.
+  final Future<bool> Function(String messageId, List<int> choices)
+  onPickDrawing;
   final VoidCallback onChangeProject;
   final ValueChanged<String> onSay;
   final VoidCallback onTryAgain;
@@ -181,7 +188,7 @@ class _MessageLogState extends State<MessageLog> {
       case PersonaMessage(:final persona, :final text):
         final isLast = index == messages.length - 1;
         final next = isLast ? typing : _speakerOf(messages[index + 1]);
-        return PersonaBubble(
+        final bubble = PersonaBubble(
           persona,
           text: text,
           startsRun: startsRun,
@@ -191,8 +198,27 @@ class _MessageLogState extends State<MessageLog> {
             ?_card(message, isOutdated: _hasNewerPlan(messages, index)),
           ],
         );
+        return switch (message.card) {
+          // As wide as the chat, so the picture is close to a phone's real size.
+          final Drawing drawing when !drawing.isReplaced => Column(
+            spacing: Space.s2,
+            children: [bubble, _drawing(message.id, drawing)],
+          ),
+          _ => bubble,
+        };
     }
   }
+
+  Widget _drawing(String messageId, Drawing drawing) => DrawingCard(
+    drawing,
+    picture: (choices, label) => DrawingPicture(
+      conversationId: widget.conversationId,
+      messageId: messageId,
+      choices: choices,
+      label: label,
+    ),
+    onPick: (choices) => widget.onPickDrawing(messageId, choices),
+  );
 
   Widget? _choices(PersonaMessage message) => switch (message.choices) {
     null || Choices(answered: true) => null,
@@ -215,6 +241,8 @@ class _MessageLogState extends State<MessageLog> {
       NewProject(state: NewProjectState.replaced) => const _Outdated(
         'Project updated below',
       ),
+      Drawing(isReplaced: true) => const _Outdated('Drawing updated below'),
+      Drawing() => null,
       final NewProject project => NewProjectCard(
         project,
         proposedBy: message.persona,
