@@ -1,63 +1,60 @@
 import 'dart:async';
-import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:webview_flutter/webview_flutter.dart';
 
-/// A page that a model wrote, in a web view that is closed off from the app (Foreman's ADR 0142).
-/// It takes no touch, goes nowhere and gets no answer. [shown] is all it is told: the theme and
-/// the choices.
-///
-/// The page has no address, so its origin is its own. There is no channel back to the app.
+/// A page that a model wrote, in a web view that is closed off from the app (ADR 0011). It takes no
+/// touch, goes nowhere and gets no answer. [shown] is all it is told: the theme and the choices.
 class DrawingFrame extends StatefulWidget {
-  const DrawingFrame({required this.page, required this.shown, super.key});
+  const DrawingFrame({
+    required this.page,
+    required this.shown,
+    required this.onBroken,
+    super.key,
+  });
 
   final String page;
   final Map<String, String> shown;
+
+  /// The page ended by itself, such as when the phone has no memory left for it.
+  final VoidCallback onBroken;
 
   @override
   State<DrawingFrame> createState() => _DrawingFrameState();
 }
 
 class _DrawingFrameState extends State<DrawingFrame> {
-  final _view = WebViewController();
+  /// The name that Android's side has for it (DrawingFrames.kt).
+  static const _name = 'build.didi.foreman/drawing';
+
+  MethodChannel? _view;
   bool _isLoaded = false;
 
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_open());
-  }
+  void _connect(int id) =>
+      _view = MethodChannel('$_name/$id')
+        ..setMethodCallHandler((call) async {
+          if (!mounted) return;
+          switch (call.method) {
+            case 'loaded':
+              await _tell();
+              if (mounted) setState(() => _isLoaded = true);
+            case 'broke':
+              widget.onBroken();
+          }
+        });
 
-  Future<void> _open() async {
-    // The page's only script is Foreman's own; its policy stops every other one.
-    await _view.setJavaScriptMode(JavaScriptMode.unrestricted);
-    await _view.setBackgroundColor(const Color(0x00000000));
-    await _view.setNavigationDelegate(
-      NavigationDelegate(
-        onNavigationRequest: (_) => NavigationDecision.prevent,
-        onPageFinished: (_) async {
-          await _tell();
-          if (mounted) setState(() => _isLoaded = true);
-        },
-      ),
-    );
-    await _view.loadHtmlString(widget.page);
-  }
-
-  Future<void> _tell() => _view.runJavaScript(
-    'window.postMessage(${jsonEncode(widget.shown)}, "*")',
-  );
+  Future<void> _tell() async => _view?.invokeMethod('show', widget.shown);
 
   @override
   void didUpdateWidget(DrawingFrame old) {
     super.didUpdateWidget(old);
-    if (widget.page != old.page) {
-      _isLoaded = false;
-      unawaited(_view.loadHtmlString(widget.page));
-    } else if (_isLoaded) {
-      unawaited(_tell());
-    }
+    if (_isLoaded) unawaited(_tell());
+  }
+
+  @override
+  void dispose() {
+    _view?.setMethodCallHandler(null);
+    super.dispose();
   }
 
   @override
@@ -65,7 +62,12 @@ class _DrawingFrameState extends State<DrawingFrame> {
     child: Opacity(
       // Its first look may not be the one that is chosen.
       opacity: _isLoaded ? 1 : 0,
-      child: WebViewWidget(controller: _view),
+      child: AndroidView(
+        viewType: _name,
+        creationParams: widget.page,
+        creationParamsCodec: const StandardMessageCodec(),
+        onPlatformViewCreated: _connect,
+      ),
     ),
   );
 }

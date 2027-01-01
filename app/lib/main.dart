@@ -31,7 +31,8 @@ Future<void> main() async {
       archiver: live == null ? null : createArchiver(storage),
       storage: storage,
       openPage: openPage,
-      closedFrame: (page, shown) => DrawingFrame(page: page, shown: shown),
+      closedFrame: (page, shown, onBroken) =>
+          DrawingFrame(page: page, shown: shown, onBroken: onBroken),
       updates: createAppUpdates(),
       notice: live == null ? _sampleNotice : null,
     ),

@@ -4,16 +4,24 @@ import 'dart:js_interop';
 import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
 
-/// A page that a model wrote, in a frame that is closed off from the app (Foreman's ADR 0142). It
+/// A page that a model wrote, in a frame that is closed off from the app (ADR 0011). It
 /// takes no touch and gets no answer. [shown] is all it is told: the theme and the choices.
 ///
 /// Without `allow-same-origin` the frame has an origin of its own, so nothing in it reaches the
 /// app's page or what the browser keeps for it.
 class DrawingFrame extends StatefulWidget {
-  const DrawingFrame({required this.page, required this.shown, super.key});
+  const DrawingFrame({
+    required this.page,
+    required this.shown,
+    required this.onBroken,
+    super.key,
+  });
 
   final String page;
   final Map<String, String> shown;
+
+  /// Never called here: a browser does not say when a frame ends.
+  final VoidCallback onBroken;
 
   @override
   State<DrawingFrame> createState() => _DrawingFrameState();
@@ -52,7 +60,6 @@ class _DrawingFrameState extends State<DrawingFrame> {
   @override
   void didUpdateWidget(DrawingFrame old) {
     super.didUpdateWidget(old);
-    if (widget.page != old.page) _frame?.srcdoc = widget.page.toJS;
     _tell();
   }
 

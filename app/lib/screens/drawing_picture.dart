@@ -3,8 +3,13 @@ import 'package:foreman_app/screens/client_scope.dart';
 import 'package:foreman_app/workspace/client.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Shows a page that a model wrote, closed off from the app. [shown] is all it is told.
-typedef ClosedFrame = Widget Function(String page, Map<String, String> shown);
+/// Shows a page that a model wrote, closed off from the app. [shown] is all it is told. It calls
+/// [onBroken] when the page ended by itself.
+typedef ClosedFrame = Widget Function(
+  String page,
+  Map<String, String> shown,
+  VoidCallback onBroken,
+);
 
 /// The live picture of a drawing. It asks Foreman for the page once.
 class DrawingPicture extends StatefulWidget {
@@ -32,6 +37,7 @@ class DrawingPicture extends StatefulWidget {
 class _DrawingPictureState extends State<DrawingPicture> {
   late final ForemanClient _client = ClientScope.of(context).client;
   late Future<String> _page = _read();
+  bool _isBroken = false;
 
   Future<String> _read() =>
       _client.readDrawing(widget.conversationId, widget.messageId);
@@ -40,6 +46,7 @@ class _DrawingPictureState extends State<DrawingPicture> {
     final page = _read();
     setState(() {
       _page = page;
+      _isBroken = false;
     });
   }
 
@@ -52,7 +59,7 @@ class _DrawingPictureState extends State<DrawingPicture> {
         if (read.connectionState != ConnectionState.done) {
           return const SizedBox.expand();
         }
-        return switch (read.data) {
+        return switch (_isBroken ? null : read.data) {
           null => Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -77,7 +84,7 @@ class _DrawingPictureState extends State<DrawingPicture> {
               'theme': context.colors.brightness.name,
               for (final (index, choice) in widget.choices.indexed)
                 'part-${index + 1}': '${choice + 1}',
-            }),
+            }, () => setState(() => _isBroken = true)),
           ),
         };
       },

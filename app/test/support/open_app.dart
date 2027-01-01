@@ -48,10 +48,11 @@ Future<void> openApp(
 
 /// In place of the web view, which tests do not have. It says what the page would be told.
 class StillFrame extends StatelessWidget {
-  const StillFrame(this.page, this.shown, {super.key});
+  const StillFrame(this.page, this.shown, this.onBroken, {super.key});
 
   final String page;
   final Map<String, String> shown;
+  final VoidCallback onBroken;
 
   @override
   Widget build(BuildContext context) =>

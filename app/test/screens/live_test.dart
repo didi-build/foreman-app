@@ -1031,6 +1031,11 @@ void main() {
       service.answer = sendsPicture;
       await tap(tester, 'Try again');
       expect(find.byType(StillFrame), findsOneWidget);
+
+      tester.widget<StillFrame>(find.byType(StillFrame)).onBroken();
+      await tester.pumpAndSettle();
+      await tap(tester, 'Try again');
+      expect(find.byType(StillFrame), findsOneWidget);
     });
 
     for (final brightness in Brightness.values) {

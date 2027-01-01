@@ -10,15 +10,20 @@ Didi picks designs on one large picture that changes with every choice. A model 
 
 ## Decision
 
-1. In a browser the picture is an `iframe` with `sandbox="allow-scripts"` and no address. On Android it is a web view from `webview_flutter`, the Flutter team's own package, loaded without an address. Both are in `app/lib/platform/drawing/`.
+1. In a browser the picture is an `iframe` with `sandbox="allow-scripts"` and no address. On Android it is the phone's web view, in a small view of our own (`DrawingFrames.kt`), loaded without an address. The Flutter side of both is in `app/lib/platform/drawing/`.
 2. The frame takes no touch and has no way to answer. The app tells it the theme and the number of each choice, and nothing else.
-3. Foreman's service puts a policy in front of the page that stops every script but our own and every request. The Android web view also refuses to go anywhere.
+3. Foreman's service puts a policy in front of the page that stops every script but our own and every request. The Android web view also has no network and no files, and refuses to go anywhere.
 4. The choices and the button are the app's own, so a picture can never send anything.
-5. Screens get the frame from `ForemanApp`, because tests have no web view.
+5. When the page breaks, the app goes on, and the card says that the picture did not load, with "Try again".
+6. Screens get the frame from `ForemanApp`, because tests have no web view.
+
+## Reasons
+
+- **Our own Android view, not `webview_flutter`.** That package, 4.14.1, does not catch a page whose process ends, and Android then ends the whole app. This happened in an emulator. A page that a model wrote must not be able to do that. Ours also turns the network off, which the package does not offer. It is about 80 lines.
 
 ## Consequences
 
-- The Android app grows by the package. The web view itself is the phone's own.
+- We look after those 80 lines of Kotlin ourselves.
 - A screen reader gets the picture's title and the choices that are on, not what is drawn.
 - The picture needs a connection the first time it shows.
 
